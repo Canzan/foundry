@@ -33,7 +33,7 @@ use foundry_integrations::{
 };
 use foundry_services::integrations::{
     DestinationCatalogs, EmailChoiceInput, IntegrationError, RouteAction, RouteDraft,
-    RouteEditDraft, MATRIX,
+    RouteEditDraft, MATRIX, SLACK,
 };
 use foundry_services::{Principal, Services};
 use foundry_store::integrations::{
@@ -53,6 +53,7 @@ const USAGE: &str = "usage:
   foundry integrations email list --as <email>
   foundry integrations email save --as <email> --project <uuid> --event <event> --scope <all|mine>
   foundry integrations email stop --as <email> --project <uuid> --event <event>
+  foundry integrations route create --workspace <id|name> --team <slug> --project <slug> --kind <slack|matrix> --destination <ref> --events <a,b> --content-level <level> [--lanes <a,b>] [--shared-confirmed] --as <email>
   foundry integrations route list --workspace <id|name> --team <slug> --project <slug> --as <email>
   foundry integrations route history --workspace <id|name> --team <slug> --project <slug> --route <uuid> --as <email>
   foundry integrations route <pause|resume|delete> --workspace <id|name> --team <slug> --project <slug> --route <uuid> --as <email>
@@ -119,7 +120,8 @@ enum Command {
         event: String,
     },
     /// A Matrix route: the room is joined and read, and saved only when it is
-    /// unencrypted. Slack routes are not in this slice.
+    /// unencrypted. A Slack route needs a channel the bot can post to; a channel
+    /// shared with another organisation needs `shared_confirmed`.
     RouteCreate {
         scope: ProjectScope,
         kind: String,
@@ -127,6 +129,7 @@ enum Command {
         events: Vec<String>,
         content_level: String,
         lanes: Vec<String>,
+        shared_confirmed: bool,
         email: String,
     },
     RouteList {
@@ -290,6 +293,7 @@ fn plan(args: &[String]) -> Result<Command, String> {
                     destination: flags.required("--destination")?,
                     events: list_flag(&flags, "--events")?,
                     content_level: flags.required("--content-level")?,
+                    shared_confirmed: flags.present("--shared-confirmed"),
                     lanes: flags
                         .optional("--lanes")
                         .map(split_list)
@@ -535,6 +539,7 @@ async fn perform(command: Command, store: Store) -> i32 {
             events,
             content_level,
             lanes,
+            shared_confirmed,
             email,
         } => match principal(&store, &scope.workspace, &email).await {
             Ok(principal) if kind == "matrix" => {
@@ -549,8 +554,20 @@ async fn perform(command: Command, store: Store) -> i32 {
                 )
                 .await
             }
+            Ok(principal) if kind == "slack" => {
+                route_create_slack(
+                    &services,
+                    &store,
+                    &principal,
+                    &scope,
+                    &destination,
+                    (events, content_level, lanes, shared_confirmed),
+                    name,
+                )
+                .await
+            }
             Ok(_) => {
-                eprintln!("{name}: only matrix routes are created here; Slack routes are made on the project page");
+                eprintln!("{name}: --kind must be slack or matrix");
                 2
             }
             Err(code) => code,
@@ -1283,6 +1300,89 @@ fn room_words(refusal: RoomRefusal, room: &str) -> String {
         RoomRefusal::Unreachable => {
             "Foundry could not reach the homeserver. Nothing was saved.".to_string()
         }
+    }
+}
+
+/// Save a Slack route to a channel the bot can post to, as the project page
+/// does: the channel must be listed for the bot, and a channel shared with
+/// another organisation needs the admin's confirmation.
+async fn route_create_slack(
+    services: &Services,
+    store: &Arc<Store>,
+    principal: &Principal,
+    scope: &ProjectScope,
+    channel: &str,
+    (events, content_level, lanes, shared_confirmed): (Vec<String>, String, Vec<String>, bool),
+    name: &str,
+) -> i32 {
+    let view = match services
+        .project_integrations(principal, &scope.team, &scope.project)
+        .await
+    {
+        Ok(view) => view,
+        Err(err) => return fail(name, err),
+    };
+    let Some(connection) = view.slack_connection else {
+        eprintln!("{name}: Slack is not connected on this workspace");
+        return 4;
+    };
+    let integrations = match boot(store.clone()).await {
+        Ok(integrations) => integrations,
+        Err(code) => return code,
+    };
+    let Some(catalog) = integrations.catalogue(SLACK, &connection) else {
+        eprintln!(
+            "{name}: this Foundry cannot open the saved Slack bot token; check the secrets key"
+        );
+        return 4;
+    };
+    let listed = match catalog.list_destinations().await {
+        Ok(listed) => listed,
+        Err(reason) => {
+            eprintln!("{name}: could not list the Slack channels ({reason:?})");
+            return 4;
+        }
+    };
+    let Some(destination) = listed
+        .into_iter()
+        .find(|destination| destination.reference.0 == channel)
+    else {
+        eprintln!("{name}: the Slack bot cannot post to {channel}; invite it to the channel first");
+        return 4;
+    };
+    if destination.shared_with_another_organisation && !shared_confirmed {
+        eprintln!(
+            "{name}: {channel} is shared with another organisation; pass --shared-confirmed to route to it"
+        );
+        return 2;
+    }
+    let label = destination.label.clone();
+    let draft = RouteDraft {
+        kind: SLACK.to_string(),
+        destination_ref: destination.reference.0,
+        destination_label: destination.label,
+        events,
+        content_level,
+        lanes,
+        shared_confirmed,
+    };
+    match services
+        .create_route(
+            principal,
+            &scope.team,
+            &scope.project,
+            draft,
+            OffsetDateTime::now_utc(),
+        )
+        .await
+    {
+        Ok(route) => {
+            println!("route: {route}");
+            println!("channel: {label}");
+            println!("status: OK");
+            0
+        }
+        Err(err) => fail(name, err),
     }
 }
 
