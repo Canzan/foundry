@@ -7,6 +7,20 @@ minor-version breaking changes, flagged with a `BREAKING` heading.
 
 ## [Unreleased]
 
+## [v0.22.0] - 2026-11-28
+
+### Added
+
+- **`foundry integrations`, an operator CLI for integrations.** Each command runs as
+  `--as <email>` through the same services the web pages call, with the server's instance
+  keys. It covers: workspace status; Slack and Matrix disconnect (a preview unless
+  `--yes`); Matrix connect and test (the token is read from standard input); member email
+  choices (list, save, stop); the instance Slack app (save, from standard input); the
+  secrets key (create); and project routes (list, history, create for Slack and Matrix,
+  pause, resume, edit, delete). Run `foundry integrations` with no arguments for the usage.
+  Not yet in the CLI: confirming a held Slack app, secrets-key replace and start-over, and
+  Slack install (a browser login).
+
 ## [v0.21.0] - 2026-11-27
 
 ### Added
