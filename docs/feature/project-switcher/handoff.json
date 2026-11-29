@@ -1,0 +1,1158 @@
+{
+"counters": {
+"B": 3,
+"C": 1,
+"E": 5,
+"F": 192,
+"L": 6,
+"N": 5,
+"P": 1,
+"S": 1,
+"T": 1,
+"Y": 6
+},
+"design": {
+"adrs": [
+{
+"key": "004",
+"status": "Accepted",
+"title": "Board page offers every other visible board"
+}
+],
+"paradigm": "procedural",
+"slices": {
+"S1": {
+"oracle": "crates/foundry-acceptance/tests/features/project-switcher.feature",
+"public_oracle": {
+"expected": "F26",
+"falsifier": "F27",
+"promises": [
+"P1"
+],
+"stimulus": "F25"
+},
+"records": {
+"agreement": [
+{
+"contract": "the board address /team/{team_slug}/project/{project_slug}",
+"decision": "UnchangedCompatible",
+"locator": "crates/foundry-app/src/nav.rs:320",
+"party": "Producer",
+"reason": "F69"
+},
+{
+"contract": "the board address /team/{team_slug}/project/{project_slug}",
+"decision": "UnchangedCompatible",
+"locator": "crates/foundry-app/src/signin.rs:413",
+"party": "Producer",
+"reason": "F70"
+},
+{
+"contract": "the board address /team/{team_slug}/project/{project_slug}",
+"decision": "UnchangedCompatible",
+"locator": "crates/foundry-app/src/project_switcher.rs:1",
+"party": "Producer",
+"reason": "F71"
+},
+{
+"contract": "the board address /team/{team_slug}/project/{project_slug}",
+"decision": "UnchangedCompatible",
+"locator": "crates/foundry-app/src/projects.rs:238",
+"party": "Consumer",
+"reason": "F72"
+},
+{
+"contract": "the BoardPage fields board.html reads",
+"decision": "Migrated",
+"locator": "crates/foundry-app/src/views.rs:665",
+"party": "Producer",
+"reason": "F73"
+},
+{
+"contract": "the BoardPage fields board.html reads",
+"decision": "Migrated",
+"locator": "crates/foundry-app/templates/board.html:4",
+"party": "Consumer",
+"reason": "F74"
+},
+{
+"contract": "the list_projects_for_workspace row tuple (team_slug, project_slug, name, key_prefix)",
+"decision": "UnchangedCompatible",
+"locator": "crates/foundry-store/src/lib.rs:1075",
+"party": "Producer",
+"reason": "F75"
+},
+{
+"contract": "the list_projects_for_workspace row tuple (team_slug, project_slug, name, key_prefix)",
+"decision": "UnchangedCompatible",
+"locator": "crates/foundry-app/src/nav.rs:343",
+"party": "Consumer",
+"reason": "F76"
+},
+{
+"contract": "the list_projects_for_workspace row tuple (team_slug, project_slug, name, key_prefix)",
+"decision": "UnchangedCompatible",
+"locator": "crates/foundry-app/src/signin.rs:413",
+"party": "Consumer",
+"reason": "F77"
+},
+{
+"contract": "the list_projects_for_workspace row tuple (team_slug, project_slug, name, key_prefix)",
+"decision": "UnchangedCompatible",
+"locator": "crates/foundry-app/src/project_switcher.rs:1",
+"party": "Consumer",
+"reason": "F78"
+}
+],
+"architectural_tests": [
+{
+"command": "scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo xtask check-arch",
+"id": "T1",
+"obligation": "F192",
+"oracle": "xtask/src/check_arch.rs"
+}
+],
+"boundaries": {
+"dependency_direction": "F84",
+"driven_ports": [
+"F82",
+"F83"
+],
+"driving_port": "F81",
+"failures": [
+{
+"condition": "F85",
+"id": "B1",
+"observation": "F86",
+"outcome": "Indeterminate"
+},
+{
+"condition": "F87",
+"id": "B2",
+"observation": "F88",
+"outcome": "Refusal"
+},
+{
+"condition": "F89",
+"id": "B3",
+"observation": "F90",
+"outcome": "Refusal"
+}
+]
+},
+"claims": [
+{
+"admitted_input": "F129",
+"bypass": "F131",
+"constructor": "project_switcher_options",
+"consumer": "crates/foundry-app/src/views.rs BoardPage.project_switcher, rendered by crates/foundry-app/templates/board.html",
+"harm": "F128",
+"id": "C1",
+"owner": "crates/foundry-app/src/project_switcher.rs",
+"proposition": "F127",
+"public_observation": "F130"
+}
+],
+"closure": [
+{
+"axis": "Safety",
+"basis": "F158",
+"design": "Pass",
+"evidence": [
+"docs/feature/project-switcher/design/project_switcher.qnt",
+"docs/feature/project-switcher/design/verification-receipt.md"
+],
+"runtime": "DesignedNotBuilt",
+"subject": "F157"
+},
+{
+"axis": "Inhabitation",
+"basis": "F159",
+"design": "Pass",
+"evidence": [
+"docs/feature/project-switcher/design/project_switcher.qnt",
+"docs/feature/project-switcher/design/verification-receipt.md"
+],
+"runtime": "DesignedNotBuilt",
+"subject": "F157"
+},
+{
+"axis": "PublicReachability",
+"basis": "F160",
+"design": "Pass",
+"evidence": [
+"docs/feature/project-switcher/design/project_switcher.qnt",
+"docs/feature/project-switcher/design/verification-receipt.md"
+],
+"runtime": "DesignedNotBuilt",
+"subject": "F157"
+},
+{
+"axis": "Liveness",
+"basis": "F161",
+"design": "Pass",
+"evidence": [
+"docs/feature/project-switcher/design/project_switcher.qnt",
+"docs/feature/project-switcher/design/verification-receipt.md"
+],
+"runtime": "DesignedNotBuilt",
+"subject": "F157"
+}
+],
+"constraints": [
+"F38",
+"F39",
+"F40",
+"F41",
+"F42"
+],
+"constructors": [
+{
+"name": "ProjectSwitcherOption",
+"signature": "struct ProjectSwitcherOption { name: String, href: String }"
+},
+{
+"name": "project_switcher_options",
+"signature": "fn project_switcher_options(rows: &[(String, String, String, String)], current: (&str, &str)) -> Vec<ProjectSwitcherOption>"
+},
+{
+"name": "resolve_project_switcher",
+"signature": "async fn resolve_project_switcher(state: &AppState, workspace_id: Uuid, user_id: Uuid, current: (&str, &str)) -> Vec<ProjectSwitcherOption>"
+}
+],
+"decisions": [
+"F28",
+"F29",
+"F30",
+"F31",
+"F32",
+"F33",
+"F34",
+"F35",
+"F36",
+"F37"
+],
+"equality": [
+{
+"definition": "F95",
+"under": "the offered destinations of a rendered board page"
+}
+],
+"impact": [
+{
+"decision": "Changed",
+"kind": "implementation module",
+"locator": "crates/foundry-app/src/project_switcher.rs:1",
+"reason": "F51"
+},
+{
+"decision": "Changed",
+"kind": "route handler",
+"locator": "crates/foundry-app/src/projects.rs:238",
+"reason": "F52"
+},
+{
+"decision": "Changed",
+"kind": "view-model builder",
+"locator": "crates/foundry-app/src/projects.rs:871",
+"reason": "F53"
+},
+{
+"decision": "Changed",
+"kind": "template struct",
+"locator": "crates/foundry-app/src/views.rs:665",
+"reason": "F54"
+},
+{
+"decision": "Changed",
+"kind": "crate module list",
+"locator": "crates/foundry-app/src/lib.rs:34",
+"reason": "F55"
+},
+{
+"decision": "Changed",
+"kind": "page template",
+"locator": "crates/foundry-app/templates/board.html:4",
+"reason": "F56"
+},
+{
+"decision": "Changed",
+"kind": "architecture gate",
+"locator": "xtask/src/check_arch.rs:182",
+"reason": "F57"
+},
+{
+"decision": "Migrated",
+"kind": "existing unit tests",
+"locator": "crates/foundry-app/src/projects.rs:966",
+"reason": "F58"
+},
+{
+"decision": "Changed",
+"kind": "acceptance oracle",
+"locator": "crates/foundry-acceptance/tests/features/project-switcher.feature:1",
+"reason": "F59"
+},
+{
+"decision": "Changed",
+"kind": "acceptance support",
+"locator": "crates/foundry-acceptance/src/steps/feature_project_switcher.rs:1",
+"reason": "F60"
+},
+{
+"decision": "Changed",
+"kind": "acceptance module list",
+"locator": "crates/foundry-acceptance/src/lib.rs:12",
+"reason": "F61"
+},
+{
+"decision": "Changed",
+"kind": "acceptance force-link",
+"locator": "crates/foundry-acceptance/tests/acceptance.rs:122",
+"reason": "F62"
+},
+{
+"decision": "UnchangedCompatible",
+"kind": "sidebar rail resolution",
+"locator": "crates/foundry-app/src/nav.rs:336",
+"reason": "F63"
+},
+{
+"decision": "UnchangedCompatible",
+"kind": "sidebar partial",
+"locator": "crates/foundry-app/templates/partials/sidebar.html:47",
+"reason": "F64"
+},
+{
+"decision": "UnchangedCompatible",
+"kind": "navigation oracle",
+"locator": "crates/foundry-acceptance/src/steps/feature_navigation_bar.rs:75",
+"reason": "F65"
+},
+{
+"decision": "UnchangedCompatible",
+"kind": "page frame oracle",
+"locator": "crates/foundry-acceptance/src/steps/feature_ui_page_frame.rs:3416",
+"reason": "F66"
+},
+{
+"decision": "UnchangedCompatible",
+"kind": "stylesheet",
+"locator": "crates/foundry-app/static/css/foundry.241c0712.css:503",
+"reason": "F67"
+},
+{
+"decision": "UnchangedCompatible",
+"kind": "crate manifest",
+"locator": "crates/foundry-app/Cargo.toml:115",
+"reason": "F68"
+}
+],
+"laws": [
+{
+"evidence": [
+"docs/feature/project-switcher/design/project_switcher.qnt",
+"docs/feature/project-switcher/design/verification-receipt.md"
+],
+"id": "L1",
+"kind": "Invariant",
+"layer": "Domain",
+"owner": "crates/foundry-app/src/project_switcher.rs project_switcher_options",
+"statement": "F96",
+"treatment": {
+"falsifier": "F104",
+"generator": {
+"depth_bound": "flat rows, no nesting",
+"domain": "F97",
+"must_include": [
+"F98",
+"F99",
+"F100",
+"F101"
+],
+"seed_policy": "proptest deterministic default seed; a failure replays from the printed seed and its shrunk case is pinned as a regression example",
+"shrinking": "F102",
+"size_bound": "8 rows per case, 256 cases"
+},
+"independent_observation": "F103",
+"kind": "Broad"
+}
+},
+{
+"evidence": [
+"docs/feature/project-switcher/design/project_switcher.qnt",
+"docs/feature/project-switcher/design/verification-receipt.md"
+],
+"id": "L2",
+"kind": "Invariant",
+"layer": "Domain",
+"owner": "crates/foundry-app/src/project_switcher.rs project_switcher_options",
+"statement": "F105",
+"treatment": {
+"falsifier": "F107",
+"generator": {
+"depth_bound": "flat rows, no nesting",
+"domain": "F97",
+"must_include": [
+"F98",
+"F99",
+"F100",
+"F101"
+],
+"seed_policy": "proptest deterministic default seed; a failure replays from the printed seed and its shrunk case is pinned as a regression example",
+"shrinking": "F102",
+"size_bound": "8 rows per case, 256 cases"
+},
+"independent_observation": "F106",
+"kind": "Broad"
+}
+},
+{
+"evidence": [
+"docs/feature/project-switcher/design/project_switcher.qnt",
+"docs/feature/project-switcher/design/verification-receipt.md"
+],
+"id": "L3",
+"kind": "Invariant",
+"layer": "Domain",
+"owner": "crates/foundry-app/src/project_switcher.rs project_switcher_options",
+"statement": "F108",
+"treatment": {
+"falsifier": "F110",
+"generator": {
+"depth_bound": "flat rows, no nesting",
+"domain": "F97",
+"must_include": [
+"F98",
+"F99",
+"F100",
+"F101"
+],
+"seed_policy": "proptest deterministic default seed; a failure replays from the printed seed and its shrunk case is pinned as a regression example",
+"shrinking": "F102",
+"size_bound": "8 rows per case, 256 cases"
+},
+"independent_observation": "F109",
+"kind": "Broad"
+}
+},
+{
+"evidence": [
+"docs/feature/project-switcher/design/project_switcher.qnt",
+"docs/feature/project-switcher/design/verification-receipt.md"
+],
+"id": "L4",
+"kind": "Invariant",
+"layer": "Adapter",
+"owner": "crates/foundry-app/src/project_switcher.rs project_switcher_options",
+"statement": "F111",
+"treatment": {
+"falsifier": "F113",
+"generator": {
+"depth_bound": "flat rows, no nesting",
+"domain": "F97",
+"must_include": [
+"F98",
+"F99",
+"F100",
+"F101"
+],
+"seed_policy": "proptest deterministic default seed; a failure replays from the printed seed and its shrunk case is pinned as a regression example",
+"shrinking": "F102",
+"size_bound": "8 rows per case, 256 cases"
+},
+"independent_observation": "F112",
+"kind": "Broad"
+}
+},
+{
+"evidence": [
+"docs/feature/project-switcher/design/project_switcher.qnt",
+"docs/feature/project-switcher/design/verification-receipt.md"
+],
+"id": "L5",
+"kind": "Invariant",
+"layer": "Infrastructure",
+"owner": "crates/foundry-app/src/project_switcher.rs resolve_project_switcher",
+"statement": "F114",
+"treatment": {
+"cases": [
+"F115",
+"F116"
+],
+"kind": "Finite",
+"reason": "F117"
+}
+},
+{
+"id": "L6",
+"kind": "Invariant",
+"layer": "Application",
+"owner": "crates/foundry-app/src/project_switcher.rs project_switcher_options",
+"statement": "F118",
+"treatment": {
+"falsifier": "F120",
+"generator": {
+"depth_bound": "flat rows, no nesting",
+"domain": "F97",
+"must_include": [
+"F98",
+"F99",
+"F100",
+"F101"
+],
+"seed_policy": "proptest deterministic default seed; a failure replays from the printed seed and its shrunk case is pinned as a regression example",
+"shrinking": "F102",
+"size_bound": "8 rows per case, 256 cases"
+},
+"independent_observation": "F119",
+"kind": "Broad"
+}
+}
+],
+"models": [
+{
+"assumptions": [
+"F147",
+"F148",
+"F149",
+"F150",
+"F151"
+],
+"atoms": [
+{
+"kind": "State",
+"name": "visible",
+"site": "crates/foundry-store/src/lib.rs:1075",
+"symbol": "the rows of Store::list_projects_for_workspace(workspace_id, user_id)"
+},
+{
+"kind": "State",
+"name": "current",
+"site": "crates/foundry-app/src/projects.rs:240",
+"symbol": "the (team_slug, project_slug) pair show_board resolved from the request path"
+},
+{
+"kind": "State",
+"name": "readOk",
+"site": "crates/foundry-app/src/project_switcher.rs",
+"symbol": "whether that read answered, at the degradation site of resolve_project_switcher"
+},
+{
+"kind": "State",
+"name": "offered",
+"site": "crates/foundry-app/src/views.rs:665",
+"symbol": "BoardPage.project_switcher as rendered"
+},
+{
+"kind": "Constant",
+"name": "allProjects",
+"site": "docs/feature/project-switcher/design/project_switcher.qnt",
+"symbol": "model-only: no runtime symbol holds the workspace project universe"
+},
+{
+"atomicity": "F146",
+"kind": "Action",
+"name": "arrive",
+"site": "crates/foundry-app/src/projects.rs:238",
+"symbol": "one show_board render"
+}
+],
+"language": "Quint",
+"mutants": [
+{
+"description": "F152",
+"id": "N1",
+"kills": [
+"everyOtherOpenableBoardIsOnePressAway"
+]
+},
+{
+"description": "F153",
+"id": "N2",
+"kills": [
+"everyOfferedBoardIsOneTheViewerCanOpen"
+]
+},
+{
+"description": "F154",
+"id": "N3",
+"kills": [
+"noOfferLeadsBackToTheCurrentBoard"
+]
+},
+{
+"description": "F155",
+"id": "N4",
+"kills": [
+"everyAddressIsItsOwnStoredBoard"
+]
+},
+{
+"description": "F156",
+"id": "N5",
+"kills": [
+"aFailedListReadOffersNoBoard"
+]
+}
+],
+"path": "docs/feature/project-switcher/design/project_switcher.qnt",
+"properties": [
+{
+"kind": "Invariant",
+"name": "everyOtherOpenableBoardIsOnePressAway",
+"site": "crates/foundry-app/src/project_switcher.rs",
+"statement": "F141",
+"symbol": "project_switcher_options"
+},
+{
+"kind": "Invariant",
+"name": "everyOfferedBoardIsOneTheViewerCanOpen",
+"site": "crates/foundry-app/src/project_switcher.rs",
+"statement": "F142",
+"symbol": "project_switcher_options"
+},
+{
+"kind": "Invariant",
+"name": "noOfferLeadsBackToTheCurrentBoard",
+"site": "crates/foundry-app/src/project_switcher.rs",
+"statement": "F143",
+"symbol": "project_switcher_options"
+},
+{
+"kind": "Invariant",
+"name": "everyAddressIsItsOwnStoredBoard",
+"site": "crates/foundry-app/src/project_switcher.rs",
+"statement": "F144",
+"symbol": "ProjectSwitcherOption.href"
+},
+{
+"kind": "Invariant",
+"name": "aFailedListReadOffersNoBoard",
+"site": "crates/foundry-app/src/project_switcher.rs",
+"statement": "F145",
+"symbol": "resolve_project_switcher"
+}
+]
+}
+],
+"not_applicable": [
+{
+"analysis": "contract_tests",
+"reason": "F79"
+},
+{
+"analysis": "prefactoring",
+"reason": "F80"
+}
+],
+"observations": [
+{
+"cannot_distinguish": "F92",
+"description": "F91",
+"result_type": "ordered list of (word, address)"
+},
+{
+"cannot_distinguish": "F94",
+"description": "F93",
+"result_type": "(status code, heading text)"
+}
+],
+"refuted": [
+{
+"cause": "F122",
+"counterexample": "F123",
+"statement": "F121"
+},
+{
+"cause": "F125",
+"counterexample": "F126",
+"statement": "F124"
+}
+],
+"reuse": [
+{
+"decision": "Reuse",
+"locator": "crates/foundry-store/src/lib.rs:1075",
+"reason": "F43",
+"symbol": "list_projects_for_workspace"
+},
+{
+"decision": "CreateNew",
+"locator": "crates/foundry-app/src/project_switcher.rs:1",
+"reason": "F44",
+"symbol": "project_switcher_options"
+},
+{
+"decision": "Extend",
+"locator": "crates/foundry-app/src/projects.rs:238",
+"reason": "F45",
+"symbol": "show_board"
+},
+{
+"decision": "Extend",
+"locator": "crates/foundry-app/src/projects.rs:871",
+"reason": "F46",
+"symbol": "build_board_page"
+},
+{
+"decision": "Extend",
+"locator": "crates/foundry-app/src/views.rs:665",
+"reason": "F47",
+"symbol": "BoardPage"
+},
+{
+"decision": "Extend",
+"locator": "crates/foundry-app/templates/board.html:5",
+"reason": "F48",
+"symbol": "board-actions"
+},
+{
+"decision": "Extend",
+"locator": "crates/foundry-app/src/lib.rs:34",
+"reason": "F49",
+"symbol": "pub mod nav"
+},
+{
+"decision": "Extend",
+"locator": "xtask/src/check_arch.rs:182",
+"reason": "F50",
+"symbol": "check_arch"
+}
+],
+"risks": [
+{
+"allowed": "F164",
+"forbidden": "F165",
+"id": "Y1",
+"kind": "Stressor",
+"owner": "crates/foundry-app/src/project_switcher.rs",
+"preserved": "F163",
+"residue": "F166",
+"source": "F162"
+},
+{
+"allowed": "F169",
+"forbidden": "F170",
+"id": "Y2",
+"kind": "Stressor",
+"owner": "product owner",
+"preserved": "F168",
+"residue": "F171",
+"source": "F167"
+},
+{
+"allowed": "F174",
+"forbidden": "F175",
+"id": "Y3",
+"kind": "Stressor",
+"owner": "crates/foundry-app/src/projects.rs:238",
+"preserved": "F173",
+"residue": "F176",
+"source": "F172"
+},
+{
+"allowed": "F179",
+"forbidden": "F180",
+"id": "Y4",
+"kind": "Stressor",
+"owner": "crates/foundry-app/src/project_switcher.rs",
+"preserved": "F178",
+"residue": "F181",
+"source": "F177"
+},
+{
+"allowed": "F184",
+"forbidden": "F185",
+"id": "Y5",
+"kind": "SinglePointOfFailure",
+"owner": "crates/foundry-store/src/lib.rs:1075",
+"preserved": "F183",
+"residue": "F186",
+"source": "F182"
+},
+{
+"allowed": "F189",
+"forbidden": "F190",
+"id": "Y6",
+"kind": "Bypass",
+"owner": "xtask/src/check_arch.rs",
+"preserved": "F188",
+"residue": "F191",
+"source": "F187"
+}
+],
+"states": [
+{
+"kind": "Admitted",
+"owner": "crates/foundry-app/src/project_switcher.rs",
+"state": "F132"
+},
+{
+"kind": "Admitted",
+"owner": "crates/foundry-app/src/project_switcher.rs",
+"state": "F133"
+},
+{
+"kind": "Admitted",
+"owner": "crates/foundry-app/src/project_switcher.rs",
+"state": "F134"
+},
+{
+"kind": "Excluded",
+"owner": "crates/foundry-app/src/project_switcher.rs",
+"state": "F135"
+},
+{
+"kind": "Excluded",
+"owner": "crates/foundry-app/src/project_switcher.rs",
+"state": "F136"
+},
+{
+"kind": "Excluded",
+"owner": "crates/foundry-app/templates/board.html",
+"state": "F137"
+},
+{
+"kind": "Unknown",
+"owner": "product owner",
+"state": "F138"
+},
+{
+"kind": "Unknown",
+"owner": "product owner",
+"state": "F139"
+},
+{
+"kind": "Unknown",
+"owner": "product owner",
+"state": "F140"
+}
+]
+},
+"supports": [
+"crates/foundry-acceptance/src/steps/feature_project_switcher.rs",
+"crates/foundry-acceptance/src/lib.rs",
+"crates/foundry-acceptance/tests/acceptance.rs"
+],
+"targets": [
+{
+"change": "Create",
+"path": "crates/foundry-app/src/project_switcher.rs",
+"reason": "F19"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/src/lib.rs",
+"reason": "F20"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/src/projects.rs",
+"reason": "F21"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/src/views.rs",
+"reason": "F22"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/templates/board.html",
+"reason": "F23"
+},
+{
+"change": "Extend",
+"path": "xtask/src/check_arch.rs",
+"reason": "F24"
+}
+],
+"verification": [
+"scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=project-switcher CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance",
+"scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-app --lib project_switcher",
+"scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo xtask check-arch",
+"scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=nav-quick-actions CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance"
+]
+}
+}
+},
+"expectations": {
+"rows": [
+{
+"id": "E1",
+"lacuna": "F10",
+"promises": [
+"P1"
+],
+"text": "F9"
+},
+{
+"id": "E2",
+"lacuna": "F12",
+"promises": [
+"P1"
+],
+"text": "F11"
+},
+{
+"id": "E3",
+"lacuna": "F14",
+"promises": [
+"P1"
+],
+"text": "F13"
+},
+{
+"id": "E4",
+"lacuna": "F16",
+"promises": [
+"P1"
+],
+"text": "F15"
+},
+{
+"id": "E5",
+"lacuna": "F18",
+"promises": [
+"P1"
+],
+"text": "F17"
+}
+]
+},
+"facts": {
+"F1": "allow someone to switch project boards, can't get back to the default project from here",
+"F10": "The oracle can confirm the control is present and named on the page, but it does not see whether a person scanning the board actually notices it (placement, prominence, wording), nor that it is reachable by keyboard or on a narrow screen.",
+"F100": "a row whose name-derived slug differs from its project slug",
+"F101": "two rows carrying the same name",
+"F102": "proptest shrinks the row list and the current index toward the shortest list that still omits, duplicates or mis-addresses a reachable board",
+"F103": "the expected words and addresses are computed in the test from the generated rows minus the current pair, never by calling the production rule",
+"F104": "a rule that offers only the first row, the shipped ADR-003 rail resolution, leaves every other visible board unoffered",
+"F105": "No destination is offered that is not one of the rows the member-scoped read answered.",
+"F106": "every offered address is matched back against the generated rows by its two address segments",
+"F107": "destinations built from the workspace-wide list_projects_for_instance rows offer a board the team-scoped gate answers not-found, the shipped fix-hide-unreachable-boards incident",
+"F108": "No destination addresses the board the viewer is already on.",
+"F109": "the current pair is compared against each offered address by its two segments",
+"F11": "The control lists the other workspace projects the viewer can see by their human-readable names, including the default project, so the viewer recognises the project they want without decoding ids.",
+"F110": "a rule that forgets the exclusion offers the current board, so a destination reloads the page the viewer is looking at",
+"F111": "Every destination address is its own project stored team and project slug pair, never one derived from a display name.",
+"F112": "each address is rebuilt in the test from the row two slug fields and compared, with a row whose name-derived slug differs from its slug always present",
+"F113": "an address built with slugify(name) answers not-found for a project renamed after creation",
+"F114": "A list read that does not answer offers no destination, and the board page still answers 200 with its columns.",
+"F115": "the read returns an error: the board page answers 200 with its columns and offers no destination",
+"F116": "the read answers only the current project row: the board page answers 200 and offers no destination",
+"F117": "the domain at this seam is closed: the read either answered its rows or it did not, so two examples exhaust it",
+"F118": "The destinations appear in the same relative order as the rows the read answered, which is the shipped name order.",
+"F119": "the offered words are compared against the generated row names with the current row removed, as a sequence",
+"F12": "The oracle sees a small fixture workspace: it does not see list behaviour at realistic project counts (ordering, truncation, scrolling, projects with similar or duplicate names), nor that the names shown match the names the app uses elsewhere.",
+"F120": "a rule that collects destinations into a set or sorts them by slug puts a later name before an earlier one",
+"F121": "The switcher offers every project of the workspace.",
+"F122": "Law scope, not a missing guard: the board gate is team-scoped (board_view then is_team_member), so the workspace project set is strictly wider than the set of boards a viewer can open. The carrier for the offered set must therefore be the member-scoped read, not the workspace.",
+"F123": "A viewer on team general only, in a workspace that also holds project infra on team platform: the offered infra destination answers the uniform not-found page, which is the shipped fix-hide-unreachable-boards incident reproduced on a new surface.",
+"F124": "The rail resolved Board href can supply the switcher destinations.",
+"F125": "Carrier, not scope: ADR-003 resolves that href to the workspace first project only and NavContext holds one href string, so the carrier cannot express a destination list at all.",
+"F126": "From the auth-v2 board with sandbox and infra both visible, the rail href names sandbox alone, so infra stays unreachable - the model mutant that routes the rule through that resolution violates everyOtherOpenableBoardIsOnePressAway.",
+"F127": "A destination cannot be built without an address: ProjectSwitcherOption has two required String fields and no constructor that omits the href, and Rust refuses a literal that leaves either field out.",
+"F128": "A destination with an empty or guessed address is a dead link on the one affordance the viewer is given for leaving the board.",
+"F129": "the member-scoped rows (team_slug, project_slug, name, key_prefix) and the current board slug pair",
+"F13": "Choosing another project from the control lands the viewer on that project's own board, showing that project's items, and the page then identifies the chosen project as the current one.",
+"F130": "the destinations of the served board page",
+"F131": "Rust refuses a missing field but not a wrong string: a hand-built ProjectSwitcherOption literal or a format! address anywhere in foundry-app is still representable, and the Askama template is text, so a literal address typed into the switcher region compiles. The check-arch owner law and the acceptance oracle are what keep the producer single; mainstream Rust types centralise the construction, they do not prove the address right.",
+"F132": "a viewer whose only visible project is the board they are on: the page renders with no destination",
+"F133": "a viewer with several visible projects across several teams: every other one is a destination, in name order",
+"F134": "a member-scoped read that does not answer: the page renders 200 with no destination and the failure is logged",
+"F135": "a destination addressing a board the team-scoped gate answers not-found",
+"F136": "a destination addressing the board the viewer is already on",
+"F137": "a second aria-current page mark on the board document",
+"F138": "how the header reads for a viewer who can see dozens of projects: every one is rendered, with no overflow, grouping or search affordance",
+"F139": "whether the sibling board-family pages, the change report and the issue detail, need the same affordance",
+"F14": "The oracle checks the landing page for one chosen project: it does not see whether leftover state of the previous board (filters, columns, cached cards) is still shown, nor what a reload or the browser back button lands on afterwards.",
+"F140": "whether a viewer wants the current board named in the switcher region as well as in the board heading",
+"F141": "When the read answered, every board the viewer can open except the current one is in the offered set.",
+"F142": "The projects of the offered set are a subset of the boards the viewer can open.",
+"F143": "The current board is not among the projects of the offered set.",
+"F144": "Each offered address is the stored team and project slug pair of its own project.",
+"F145": "When the read did not answer, the offered set is empty.",
+"F146": "one HTTP GET render: the member-scoped read and the page render both happen inside it and the model collapses them into a single step, so it claims nothing about a change between them",
+"F147": "the board gate already admitted the current board, so the viewer can open it",
+"F148": "the member-scoped read rows are exactly the boards the team-scoped gate admits, which is what fix-hide-unreachable-boards established",
+"F149": "a board address is the stored (team_slug, project_slug) pair of a row",
+"F15": "Switching works from any project board as the starting point, not only from the default or first project, and the viewer can also return to the default project's board this way.",
+"F150": "the list read either answers its rows or answers nothing at all",
+"F151": "one state is one rendered board page: the model carries no ordering, no markup and no concurrency",
+"F152": "The rule offers only the default project, the shipped ADR-003 first-project-only rail resolution; killed by a counterexample where a second visible board is left unoffered.",
+"F153": "The rule offers the workspace project universe instead of the member-scoped rows; killed by a counterexample offering a board of a team the viewer is not on.",
+"F154": "The rule drops the exclusion of the current board; killed by a counterexample offering the board the viewer is on.",
+"F155": "The rule addresses each board with the slug its display name would produce; killed by a counterexample on the renamed project.",
+"F156": "The rule ignores the failed read and offers the rows anyway; killed by a counterexample offering destinations while the read did not answer.",
+"F157": "the board page project-switcher destinations",
+"F158": "The three exclusions - a board the viewer cannot open, the current board, an address derived from a display name - hold as invariants under quint verify on the Apalache backend and quint run --invariant, each killed by its own mutant. No production code exists yet.",
+"F159": "An intended non-empty destination list is constructible from admitted input: three member-scoped rows on two teams with the middle row current yield two destinations through project_switcher_options; the model carries a non-empty offered set in every non-degraded state with two openable boards.",
+"F16": "Observations start from one or two chosen boards: the oracle does not see every start point, the case of arriving directly on a non-default board by link, or repeated switching back and forth.",
+"F160": "The chain is acyclic and buildable: the rows of Store::list_projects_for_workspace (crates/foundry-store/src/lib.rs:1075) reach project_switcher_options (crates/foundry-app/src/project_switcher.rs, to be created), then BoardPage.project_switcher (crates/foundry-app/src/views.rs:665), then crates/foundry-app/templates/board.html, observed by HTTP GET /team/{team_slug}/project/{project_slug} at crates/foundry-app/src/projects.rs:238. Every hop but the new module is an existing symbol.",
+"F161": "No liveness claim applies: one synchronous render answers or degrades inside the request, and the slice has no queue, retry, background step, lock or eventual state, so nothing must eventually happen. The model carries no temporal property and no fairness assumption.",
+"F162": "Negates the assumption that the list read answers: the member-scoped read errors or times out.",
+"F163": "The board page answers 200 with its heading and its columns.",
+"F164": "No destination is offered at all.",
+"F165": "A 500, a stale destination list, or an address built from anything but a stored row.",
+"F166": "While the read keeps failing the viewer can leave the board only by the rail Board item or the dashboard; nothing tells them the switcher is degraded rather than empty.",
+"F167": "Negates the assumption that a workspace holds a handful of projects: the viewer can see dozens.",
+"F168": "Every visible board stays one press away.",
+"F169": "The switcher row wraps and the page header grows.",
+"F17": "The control offers no project the viewer cannot open, and a viewer who reaches such a board directly is refused instead of being shown its contents.",
+"F170": "The board columns becoming unreachable, or the page failing to render.",
+"F171": "No overflow, grouping, search or pagination affordance; the header cost grows linearly with the project count.",
+"F172": "Negates the assumption that team membership holds still: the viewer is removed from a team between the render and the press.",
+"F173": "The team-scoped gate still decides who enters a board.",
+"F174": "The offered destination answers the shipped uniform not-found page with no slug echoed.",
+"F175": "The destination opening a board the gate would now refuse.",
+"F176": "The page is a snapshot and is never revalidated after render; the stale destination survives until the next load.",
+"F177": "Second stressor set, walked over the finished design: negates the assumption that a project slug outlives the render - a project is renamed, soft-deleted or restored after the page was served.",
+"F178": "Every destination keeps addressing its own stored slug pair, which a rename does not change.",
+"F179": "A destination to a project deleted after the render answers the uniform not-found page.",
+"F18": "The oracle can check that one unauthorised project is absent from the list and refused: it does not see permission changes during a session, other viewer roles, or whether the refusal still discloses the project's name or existence.",
+"F180": "An address re-derived from a display name, which a name-only rename would break.",
+"F181": "A destination can address a project that no longer exists; the viewer sees the uniform not-found page and must reload the board.",
+"F182": "Store::list_projects_for_workspace now feeds three surfaces: the dashboard project list, the rail Board href and the switcher.",
+"F183": "One owner decides which boards may be offered, so the three surfaces cannot disagree.",
+"F184": "All three degrade together when that read fails.",
+"F185": "A second project-list query for any of the three surfaces.",
+"F186": "A wrong filter in that one query mis-offers boards on three surfaces at once; the store test crates/foundry-store/tests/list_projects_for_workspace.rs and the new check-arch owner law are its only guards.",
+"F187": "The template is text and Rust refuses only a missing field: a literal address typed into the switcher region, or a hand-built ProjectSwitcherOption or format! address elsewhere in foundry-app, is representable and compiles.",
+"F188": "The single producer stays the only intended path.",
+"F189": "Nothing: the bypass has no legitimate use on this surface.",
+"F19": "The cohesive owner of which other boards are reachable from a board: the pure total rule project_switcher_options, the thin async resolve_project_switcher, the ProjectSwitcherOption value and their default-suite unit and property tests.",
+"F190": "A destination address that no stored row produced.",
+"F191": "No type refuses it; the acceptance oracle two-project scenario and the check-arch owner law are what catch it.",
+"F192": "The member-scoped read is the single owner of which boards may be offered: no production source under crates/foundry-app/src outside instance_admin.rs may name Store::list_projects_for_instance or any workspace-wide project read, so no surface that offers a board can be built from rows the team-scoped gate would refuse. The law is enumerated from the crate sources, so a surface added later is governed without editing the rule, and an unreadable source tree is itself the violation.",
+"F2": "Switch project boards",
+"F20": "Declares the new module beside pub mod nav.",
+"F21": "show_board resolves the destinations beside the rail, and build_board_page materializes them into the view model; the existing module tests pass an empty list.",
+"F22": "BoardPage gains the destination list field, following the nav carrier pattern.",
+"F23": "Renders one nav.board-actions.project-switcher element whose anchors loop over the destinations, reusing the shipped styled row so the content-hashed stylesheet is untouched.",
+"F24": "Adds the member-scoped read owner law and names it in the gate summary line.",
+"F25": "A member of the Acme workspace who belongs to the team that owns the Default Project board and to the team that owns the Platform board, and not to the team that owns the Closed board, is signed in. She opens the Platform board and presses the destination named Default Project in the board switcher region of that page.",
+"F26": "The Default Project board answers 200 and names Default Project as its own board heading. The Platform board offered a destination for every board she can see except the one she was on - Default Project and not Platform - named the Closed board nowhere, and addressed each destination at that project own board.",
+"F27": "With the shipped first-project-only rail resolution and no switcher, the Platform board offers no destination named Default Project, so the press has nothing to open and the scenario fails on the missing destination, not on a setup, signin or seeding error.",
+"F28": "Board page owns the project switcher: the shipped rail resolves Board to the workspace first project only (ADR-003) and its partial carries the glyph-and-word and mark-carrier laws, so the new affordance lands on the board page where the viewer already is, and sidebar.html and nav.rs stay untouched under their concurrent uncommitted work.",
+"F29": "New module owns the reachable-boards decision: crates/foundry-app/src/project_switcher.rs holds the pure total rule project_switcher_options and the thin async read resolve_project_switcher, beside nav.rs which owns the rail; no existing owner decides which other boards are reachable from a board, and views.rs owns template structs rather than domain rules.",
+"F3": "From any project board, the viewer can open the board of any other project in the workspace that they can see, including the default project",
+"F30": "Domain layer states operations and observations: the state is the viewer member-scoped project rows plus the current board team and project slugs, the operation is project_switcher_options, the observation is the ordered destination list of word and address, and the rule is total and infallible so this layer has no error outcome.",
+"F31": "Application layer adds no route: show_board resolves the destinations from Store::list_projects_for_workspace with the session-resolved workspace and user ids, adds no route, form or authorization, and carries them on BoardPage.project_switcher; its outcomes are the resolved list or the empty list, never a refusal of the page.",
+"F32": "Adapter layer renders links not script: each destination is an anchor inside one nav.board-actions.project-switcher element of board.html, reusing the shipped board-actions and button secondary rules, so the content-hashed stylesheet keeps its name and the colour-token regions stay untouched.",
+"F33": "Failed read offers no destination: the list read degrades to an empty destination list and logs at error exactly as resolve_board_href does, the board still answers 200 with its columns, and no retry, cache or per-process state is introduced.",
+"F34": "Current board is never offered: promise P1 names any other project, the board heading already names where the viewer is, and leaving the current board out keeps the page free of a second aria-current so the shipped one-mark law keeps its population of .sidebar__nav .sidebar__item.",
+"F35": "Quint covers the five render claims: the claims are state-free projections over the sets the board gate itself decides, so quint verify on the Apalache backend and quint run --invariant check docs/feature/project-switcher/design/project_switcher.qnt with one mutant per invariant; no TLA+ or TLC because no fairness or temporal claim exists, and no Agda because no type-level proof is owed.",
+"F36": "Order stays outside the model: the model carrier is a set, so the shipped ORDER BY p.name sequence cannot be stated there and the native property test owns that law instead.",
+"F37": "One extra read per board render: the rail resolves its own href inside NavContext::board_for, so the switcher issues its own member-scoped read rather than editing nav.rs under concurrent uncommitted work; it is the same cheap indexed query the page already issues once.",
+"F38": "No input is stored or validated: the slice reads the session-resolved workspace and user ids only, never a path or query id (ADR-002), and writes nothing, so no bound or range applies to a stored value.",
+"F39": "Authority sets no project-count bound: every visible project becomes a destination, so the header row grows with the list; this is a deliberately wider design than any fixed count, with no pagination, truncation or overflow affordance.",
+"F4": "A way to reach any visible project's board from a project board page",
+"F40": "Offered order is the shipped name order: destinations keep the ORDER BY p.name sequence of list_projects_for_workspace, so no new ordering is invented, as ADR-003 already requires of the rail.",
+"F41": "Only the board page gains the switcher: the brief scopes the affordance to a project board page, so the change report and issue detail pages of the same route family keep no switcher in this slice.",
+"F42": "Default test budgets apply with no derogation: the pure rule unit and property tests run in the default suite and the feature tag runs in the existing real-io acceptance lane, so no infrastructure suite and no extra budget is requested.",
+"F43": "The single owner of which boards a viewer may be offered: tenant-scoped by workspace and member-scoped by user, ordered by name, and already the source for the dashboard list and the rail href after the fix-hide-unreachable-boards incident. Signature, filter and ordering stay unchanged; the switcher becomes its third consumer.",
+"F44": "No existing owner decides which other boards are reachable from a board. nav.rs:320 board_href_for_first_project owns the opposite rule - ADR-003 resolves one href to the first project only - and its carrier NavContext holds a single href, so it cannot express a destination list without changing the rail law and editing files under concurrent uncommitted work. views.rs owns template structs rather than domain rules, and projects.rs owns the route. A sibling module beside nav.rs gives the decision one cohesive owner with its own data.",
+"F45": "The sole handler of the board route family and the only place that already assembles board page chrome from session-scoped reads (nav, csrf, can_manage), so the destination resolution attaches at an existing seam with no new route.",
+"F46": "The shipped view-model builder, kept separate from rendering so it is unit-testable without a running server; the destination list is one more field it materializes.",
+"F47": "The board page template struct already carries a projected carrier for the shared rail (nav: NavContext); the destination list follows that pattern as one more field rather than a second view model.",
+"F48": "Markup belongs in the template, not in format! strings (the shipped render contract), and the project-header region already hosts the styled nav.board-actions row, whose rules the switcher reuses so no stylesheet or content-hashed asset changes.",
+"F49": "The crate module list is the only discovery mechanism for a new module; the declaration sits beside pub mod nav.",
+"F5": "Creating, renaming or reordering projects; changing which projects a viewer can see",
+"F50": "The shipped architecture gate already owns laws of this class (rail-member, mark-carrier, project-lifecycle-live-reads), so the member-scoped read owner law is one more layer there rather than a new tool or a second gate.",
+"F51": "Created: the pure total rule, the thin async read and their unit and property tests.",
+"F52": "Resolves the destination list beside the rail and passes it to the view-model builder.",
+"F53": "Materializes the new BoardPage field from the resolved destinations.",
+"F54": "Gains the destination list field the template loops over.",
+"F55": "Declares the new module; without the declaration nothing compiles it.",
+"F56": "Renders one nav.board-actions.project-switcher element whose anchors loop over the destination list.",
+"F57": "Gains the member-scoped read owner law and names it in the gate summary line.",
+"F58": "The module local render_board helper builds BoardPage, so a required new field makes every existing board render test pass an empty destination list.",
+"F59": "The feature file the acceptance designer authors for this slice.",
+"F6": "The member lands on the Default Project board",
+"F60": "The step module for that feature file.",
+"F61": "Declares the new step module; step registration is not discovered.",
+"F62": "Force-links the new step module so its inventory registrations survive linking.",
+"F63": "ADR-003 keeps its first-project-only rule and NavContext keeps its single href field; the switcher reads the store itself.",
+"F64": "Not edited: its rail-member and mark-carrier laws keep their population, and the concurrent uncommitted work on that file in the main checkout is left alone.",
+"F65": "Its population is the selector .sidebar__nav .sidebar__item; the switcher joins neither class and carries no aria-current, so exactly one primary item stays marked.",
+"F66": "It selects nav.board-actions a.report-link, which only the first board nav carries.",
+"F67": "The switcher reuses .board-actions and .board-actions a.button, so the content-hashed filename keeps its sha256 prefix and no colour-token region changes.",
+"F68": "proptest 1 is already a dev-dependency of this crate, so no dependency, lockfile or build metadata changes.",
+"F69": "The rail href keeps the same shape from the same stored slugs.",
+"F7": "relieved",
+"F70": "The dashboard project cards keep the same shape from the same rows.",
+"F71": "A new producer of the unchanged shape, built from the row stored slugs and never from a display name.",
+"F72": "The route and its team-scoped gate parse the same two path segments; no route, parameter or gate changes.",
+"F73": "Gains the destination list field.",
+"F74": "Loops over the new field; Askama compiles the pairing, and both sides change in the same commit.",
+"F75": "Query, filter, ordering and tuple shape are unchanged.",
+"F76": "Keeps reading the first row only.",
+"F77": "Keeps reading every row for the dashboard list.",
+"F78": "A new consumer reading every row, using the first two fields as the address and the third as the word.",
+"F79": "Every party of the three touched contracts lives in the one foundry deployable and changes in the same commit: the BoardPage pairing is compile-checked by Askama, the board address and the row tuple are unchanged, and the slice persists, transmits and versions nothing that outlives a release. The board page HTML is observed by the acceptance oracle through the real driving port, which is where a producer-to-consumer mismatch would show.",
+"F8": "Switch project boards from a board",
+"F80": "No behaviour-preserving move is needed first: show_board already assembles page chrome from session-scoped reads, build_board_page is already separated from rendering, and board.html already hosts the styled nav.board-actions row, so the switcher attaches at three existing seams. The one candidate move, lifting the project-row read out of NavContext::board_for so a single read feeds both the rail href and the switcher, is deliberately refused: it would edit nav.rs and the rail carrier while the main checkout holds uncommitted work on that file, and it would buy one cheap indexed query already issued once per render.",
+"F81": "HTTP GET /team/{team_slug}/project/{project_slug} on the running application with the viewer session cookie, handled by show_board at crates/foundry-app/src/projects.rs:238",
+"F82": "Store::list_projects_for_workspace(workspace_id, user_id) at crates/foundry-store/src/lib.rs:1075 - the member-scoped project rows",
+"F83": "Askama render of crates/foundry-app/templates/board.html through views::BoardPage",
+"F84": "board.html reads views::BoardPage, which projects::build_board_page fills from project_switcher::project_switcher_options; the pure rule depends on nothing, the async resolve_project_switcher reaches the store through AppState, and neither foundry-store, foundry-core nor nav.rs depends on project_switcher.",
+"F85": "The member-scoped project read errors.",
+"F86": "The board page answers 200 with its columns and offers no destination; the failure is logged at error with the read name, exactly as the rail href degradation does.",
+"F87": "A destination is pressed after the viewer lost access to that team, or the project was deleted.",
+"F88": "The shipped uniform resource-not-found page, with no requested slug echoed, so a foreign reach and a missing one stay byte-identical.",
+"F89": "The board page render fails.",
+"F9": "On a project board page the viewer finds a visible, labelled control for changing project, without prior knowledge, a typed URL, a project id, or help from someone else.",
+"F90": "The shipped clean 500 full page, or the 500 error fragment for an htmx request, through the existing render-500 seam; never a half-emitted page.",
+"F91": "The destinations the served board page offers in its project-switcher region, in document order: each one word and the address it carries.",
+"F92": "project ids, key prefixes, team display names, lane and issue content, styling, which team row admitted the viewer, and two projects that carry the same name",
+"F93": "The HTTP status and the board heading of the page reached by following one offered destination.",
+"F94": "whether the board was reached from the switcher or by typing the address, and which of the viewer teams admitted it",
+"F95": "Two rendered switchers are equal when they offer the same words at the same addresses in the same order. Attribute order, class names, whitespace and surrounding markup do not distinguish them, and no identifier beyond the two address segments is observable.",
+"F96": "Every board the viewer can open other than the one they are on is offered exactly once.",
+"F97": "lists of 0 to 8 member-scoped rows (team_slug, project_slug, name, key_prefix) over a small slug and name alphabet, with the current pair drawn from the generated list",
+"F98": "a list whose only row is the current project",
+"F99": "two rows on different teams"
+},
+"product": {
+"journey": [
+{
+"emotion": "F7",
+"step": "F6"
+}
+],
+"promises": [
+{
+"id": "P1",
+"kind": "Outcome",
+"text": "F3"
+}
+],
+"scope_in": [
+"F4"
+],
+"scope_out": [
+"F5"
+],
+"slices": [
+{
+"id": "S1",
+"observation": "F8",
+"promises": [
+"P1"
+]
+}
+]
+},
+"request": "F1",
+"schema": "nwdes.handoff",
+"scope": {
+"id": "project-switcher",
+"kind": "Feature"
+},
+"version": 4,
+"work": {
+"size": "S",
+"value": "F2"
+}
+}

@@ -59,6 +59,7 @@ pub mod steps {
     pub mod feature_per_workspace_backup;
     pub mod feature_project_lifecycle;
     pub mod feature_project_name_rule;
+    pub mod feature_project_switcher;
     pub mod feature_pwa_mobile;
     pub mod feature_recipient_notification_preferences;
     pub mod feature_release_version_footer;
