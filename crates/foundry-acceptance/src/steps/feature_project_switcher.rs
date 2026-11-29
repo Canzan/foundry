@@ -491,6 +491,22 @@ async fn switcher_offers_these_destinations(world: &mut FoundryWorld, step: &Ste
          each named by its own word, addressed at its own board, in the order the names come \
          back. Body was:\n{body}"
     );
+    // The empty-state words and offered destinations are mutually exclusive: a
+    // line printed whatever the viewer can open would tell her there is nowhere
+    // else to go beside the boards it is offering her.
+    let doc = html::parse(&body);
+    let reads: String = html::select_all(&doc, SWITCHER_REGION)
+        .into_iter()
+        .map(|region| one_line(&region.text().collect::<String>()))
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        !reads.contains("No other boards"),
+        "WHAT: the region offers {found:?} and still reads {reads:?}. \
+         WHY: it tells her there are no other boards next to the boards it is offering her, so \
+         she cannot believe either of them. FIX: say there are no other boards only in place of \
+         the destinations, never beside them."
+    );
 }
 
 /// The empty case must read differently from a board page that never got a
