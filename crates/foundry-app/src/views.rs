@@ -1665,17 +1665,16 @@ pub struct InstanceDashboardPage {
     pub provision_email: String,
 }
 
-/// The htmx success FRAGMENT returned by `POST /admin/instance/workspaces`
-/// (web-provisioning-flow, US-MWT07 web leg). A BARE htmx fragment — it MUST NOT
-/// extend `base.html` (htmx swaps it into the live instance dashboard; extending
-/// base double-wraps the swap). Reports the newly-provisioned workspace's id +
-/// name + first-admin email and the (informational, D5) first-admin invite link.
+/// The success PAGE returned by `POST /admin/instance/workspaces`
+/// (web-provisioning-flow, US-MWT07 web leg). The provision form posts as a
+/// plain full-page submit (no htmx), so — like `MemberInviteSent` — this
+/// extends `app_shell.html` and carries the shared sidebar. Reports the
+/// newly-provisioned workspace's id + name + first-admin email and the
+/// first-admin invite link (also emailed best-effort to the first admin).
 /// The `data-*` markers are the scraper contract the acceptance suite asserts
-/// against (`feature_web_provisioning_flow`). Per D5 the invite link is rendered
-/// for the operator to relay; there is NO accept route in v1 (the URL is a dead
-/// link today). The signed `invite_link` is already URL-encoded and embedded
-/// verbatim via `|safe` so the signature stays byte-stable; every other field is
-/// auto-escaped.
+/// against (`feature_web_provisioning_flow`). The signed `invite_link` is
+/// already URL-encoded and embedded verbatim via `|safe` so the signature
+/// stays byte-stable; every other field is auto-escaped.
 #[derive(Debug, Clone, Template)]
 #[template(path = "instance_provisioned.html")]
 pub struct InstanceProvisionedFragment {
@@ -1688,6 +1687,10 @@ pub struct InstanceProvisionedFragment {
     /// The signed, already-URL-encoded first-admin invite link; embedded verbatim
     /// via `|safe` — `data-first-admin-invite-link` marker.
     pub invite_link: String,
+    /// navigation-bar-linear-ui: the shared sidebar carrier, assembled once per
+    /// page via `NavContext::home_for`. `app_shell.html` injects
+    /// `partials/sidebar.html`, which reads `nav.*`.
+    pub nav: crate::nav::NavContext,
 }
 
 /// The htmx confirmation FRAGMENT returned by `POST /admin/instance/super-admins`
