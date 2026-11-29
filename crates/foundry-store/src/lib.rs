@@ -17,6 +17,8 @@ pub mod project_lifecycle;
 pub mod teams;
 pub mod upgrade_warnings;
 pub mod verify_export;
+pub mod work_graph;
+pub mod work_progress;
 pub mod workspace_roles;
 
 pub use attachments::{AttachmentInsertError, AttachmentRow, AttachmentSummary};

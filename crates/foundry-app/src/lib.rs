@@ -42,6 +42,7 @@ pub mod signin;
 pub mod teams;
 pub mod unsubscribe;
 pub mod views;
+pub mod work_view;
 
 // release-version-footer US-RVF-02 — AC-5/AC-6/DDD-5 unit examples (DISTILL
 // scaffold; DELIVER wires the `include!` seam over build.rs, DDD-12).
@@ -439,6 +440,7 @@ pub fn build_router(state: AppState) -> Router {
     let router = router.route("/__test/slow", get(test_slow));
     router
         .route("/dashboard", get(bootstrap::dashboard))
+        .route(work_view::WORK_GRAPH_PATH, get(work_view::show))
         .route(
             "/bootstrap",
             get(bootstrap::show_form).post(bootstrap::submit),
