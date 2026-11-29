@@ -147,6 +147,10 @@ Order stays outside the model: the model carrier is a set, so the shipped ORDER 
 One extra read per board render: the rail resolves its own href inside NavContext::board_for, so the switcher issues its own member-scoped read rather than editing nav.rs under concurrent uncommitted work; it is the same cheap indexed query the page already issues once.
 ```
 
+```text
+Zero destinations still render the region: a board page always carries its nav.board-actions.project-switcher element with its aria-label and, when the viewer has no other visible board, the single text No other boards instead of links - never an anonymous empty strip and never an omitted element. E1 promises a findable labelled control, and an absent region would make an empty switcher and a forgotten switcher the same observation, including under the failed-read degradation where the board still answers 200. Public falsifier: for a viewer whose only visible board is the one she is on, a board page with no project-switcher element, or one carrying neither a link nor that text, fails the empty case while a page that never renders the switcher at all would pass it.
+```
+
 ##### Constraints
 
 ```text

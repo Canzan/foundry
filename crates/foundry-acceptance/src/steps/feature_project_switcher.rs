@@ -82,18 +82,27 @@ fn offered_destinations(body: &str) -> Vec<(String, String)> {
         .collect()
 }
 
+/// Whether some text reads as a name at all: at least one word of two or more
+/// letters. A separator glyph, a bullet, a pipe or a bare count is not a name a
+/// viewer can read, so it does not answer "what is this row of words for?".
+fn reads_as_a_name(text: &str) -> bool {
+    one_line(text)
+        .split_whitespace()
+        .any(|word| word.chars().filter(|c| c.is_alphabetic()).count() >= 2)
+}
+
 /// The name the served page gives the switcher region, read the way a viewer
 /// meets it: a name written on the region itself, a name the region points at,
 /// or a word inside the region that is not one of the destinations. Any of the
 /// three answers "is this row of words named?", so none of them is pinned as THE
-/// mechanism.
+/// mechanism; each must still read as a name.
 fn region_name(body: &str) -> String {
     let doc = html::parse(body);
     let Some(region) = html::select_all(&doc, SWITCHER_REGION).into_iter().next() else {
         return String::new();
     };
     if let Some(written) = region.value().attr("aria-label") {
-        if !one_line(written).is_empty() {
+        if reads_as_a_name(written) {
             return one_line(written);
         }
     }
@@ -109,7 +118,7 @@ fn region_name(body: &str) -> String {
             })
             .collect::<Vec<_>>()
             .join(" ");
-        if !one_line(&named).is_empty() {
+        if reads_as_a_name(&named) {
             return one_line(&named);
         }
     }
@@ -118,7 +127,12 @@ fn region_name(body: &str) -> String {
     for (word, _) in offered_destinations(body) {
         visible = visible.replacen(word.as_str(), " ", 1);
     }
-    one_line(&visible)
+    let visible = one_line(&visible);
+    if reads_as_a_name(&visible) {
+        visible
+    } else {
+        String::new()
+    }
 }
 
 fn board_heading(body: &str) -> Option<String> {
@@ -412,11 +426,12 @@ async fn switcher_is_one_named_group_of_links(world: &mut FoundryWorld) {
     let name = region_name(&body);
     assert!(
         !name.is_empty(),
-        "WHAT: the region of destinations carries no name at all. \
+        "WHAT: the region of destinations carries nothing that reads as a name — a separator, a \
+         bullet or a count is not one. \
          WHY: a viewer who hears the page read out, or who scans it for the thing that changes \
          project, meets an unnamed row of words and cannot tell what they are for. \
-         FIX: name the region — written on it, pointed at by it, or read inside it beside the \
-         destinations. Region was:\n{region}",
+         FIX: name the region in words — written on it, pointed at by it, or read inside it \
+         beside the destinations. Region was:\n{region}",
         region = regions[0].html()
     );
 
@@ -478,10 +493,27 @@ async fn switcher_offers_these_destinations(world: &mut FoundryWorld, step: &Ste
     );
 }
 
-#[then(regex = r"^the board switcher offers nowhere else to go$")]
-async fn switcher_offers_nowhere_else(world: &mut FoundryWorld) {
+/// The empty case must read differently from a board page that never got a
+/// switcher at all: the region is there, named, and says in words that there is
+/// nowhere else to go, instead of holding links.
+#[then(regex = r"^the board switcher is there and says there are no other boards$")]
+async fn switcher_says_there_are_no_other_boards(world: &mut FoundryWorld) {
     assert_board_answered(world);
     let body = body_of(world);
+    let doc = html::parse(&body);
+
+    let regions = html::select_all(&doc, SWITCHER_REGION);
+    assert_eq!(
+        regions.len(),
+        1,
+        "WHAT: the board page carries {found} regions for changing project, not one. \
+         WHY: a viewer with one board must still find the place where boards are changed; a \
+         page that leaves the region out makes a switcher with nothing to offer and a switcher \
+         nobody built the same page, and she cannot tell which she is looking at. \
+         FIX: render the one region on every board page, whatever it has to offer. \
+         Body was:\n{body}",
+        found = regions.len()
+    );
     let found = offered_destinations(&body);
     assert!(
         found.is_empty(),
@@ -490,6 +522,16 @@ async fn switcher_offers_nowhere_else(world: &mut FoundryWorld) {
          not open, so each press either wastes her time or lands her on a refusal. \
          FIX: offer only boards other than this one that this viewer can open — for her, none. \
          Body was:\n{body}"
+    );
+    let reads = one_line(&regions[0].text().collect::<String>());
+    assert!(
+        reads.contains("No other boards"),
+        "WHAT: with nothing to offer, the region reads {reads:?}. \
+         WHY: an empty strip tells her nothing — she cannot tell whether this workspace holds \
+         no other board she can open or whether the page simply forgot to offer them. \
+         FIX: have the region say that there are no other boards, in place of its links. \
+         Region was:\n{region}",
+        region = regions[0].html()
     );
 }
 

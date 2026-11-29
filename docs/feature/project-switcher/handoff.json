@@ -3,7 +3,7 @@
 "B": 3,
 "C": 1,
 "E": 5,
-"F": 192,
+"F": 193,
 "L": 6,
 "N": 5,
 "P": 1,
@@ -230,7 +230,8 @@
 "F34",
 "F35",
 "F36",
-"F37"
+"F37",
+"F193"
 ],
 "equality": [
 {
@@ -1025,6 +1026,7 @@
 "F190": "A destination address that no stored row produced.",
 "F191": "No type refuses it; the acceptance oracle two-project scenario and the check-arch owner law are what catch it.",
 "F192": "The member-scoped read is the single owner of which boards may be offered: no production source under crates/foundry-app/src outside instance_admin.rs may name Store::list_projects_for_instance or any workspace-wide project read, so no surface that offers a board can be built from rows the team-scoped gate would refuse. The law is enumerated from the crate sources, so a surface added later is governed without editing the rule, and an unreadable source tree is itself the violation.",
+"F193": "Zero destinations still render the region: a board page always carries its nav.board-actions.project-switcher element with its aria-label and, when the viewer has no other visible board, the single text No other boards instead of links - never an anonymous empty strip and never an omitted element. E1 promises a findable labelled control, and an absent region would make an empty switcher and a forgotten switcher the same observation, including under the failed-read degradation where the board still answers 200. Public falsifier: for a viewer whose only visible board is the one she is on, a board page with no project-switcher element, or one carrying neither a link nor that text, fails the empty case while a page that never renders the switcher at all would pass it.",
 "F2": "Switch project boards",
 "F20": "Declares the new module beside pub mod nav.",
 "F21": "show_board resolves the destinations beside the rail, and build_board_page materializes them into the view model; the existing module tests pass an empty list.",

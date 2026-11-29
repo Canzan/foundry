@@ -64,5 +64,5 @@ Feature: A viewer opens another project's board from the board she is on
     Given a member "Sam" who is not an instance admin is signed in
     And Sam can open the project board "Closed"
     When Sam opens the "Closed" project board
-    Then the board switcher offers nowhere else to go
+    Then the board switcher is there and says there are no other boards
     And the board shows its own columns
