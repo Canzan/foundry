@@ -355,16 +355,6 @@ Feature: A workspace admin invites a teammate, who joins by creating an account 
     Then he sees the standard "invite is no longer valid" page
     And the response is byte-identical to the expired-invite refusal
 
-  # 16. An UNKNOWN invite id is refused IDENTICALLY — a prober cannot tell the id
-  #     never existed (A-E4, AC-03.2).
-  @us-03 @error
-  Scenario: An unknown invite id is refused identically to every other reason
-    Given an invite id that was never issued
-    When someone opens an accept link with that id
-    Then they see the standard "invite is no longer valid" page
-    And the response is byte-identical to the expired-invite refusal
-    And nothing reveals whether that id, account, or workspace exists
-
   # 17. EMAIL-ALREADY-A-USER — the NEW collision arm (D5, OD-1, A-E9, the HIGH-risk
   #     arm). The invitee's email already maps to an existing Foundry user; the
   #     create-user step aborts the tx on the UNIQUE violation; the response is

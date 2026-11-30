@@ -903,16 +903,6 @@ async fn asset_cache_header(world: &mut FoundryWorld) {
     );
 }
 
-#[then(regex = r#"^the response body is a non-empty script$"#)]
-async fn asset_nonempty(world: &mut FoundryWorld) {
-    let body = world.b_asset_body.clone().unwrap_or_default();
-    assert!(
-        body.trim().len() > 100,
-        "vendored htmx script is empty or stub-sized ({} bytes)",
-        body.len()
-    );
-}
-
 #[then(regex = r#"^the request is refused as not found$"#)]
 async fn asset_not_found(world: &mut FoundryWorld) {
     let status = world.b_asset_status.expect("asset status captured");

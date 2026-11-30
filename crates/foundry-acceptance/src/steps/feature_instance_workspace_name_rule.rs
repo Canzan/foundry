@@ -910,6 +910,10 @@ async fn offer_at_cli(world: &mut FoundryWorld, name: &str) -> Verdict {
     )
     .await;
     match exit {
+        // A refusal prints nothing on standard output, for every parity row.
+        2 if !stdout.is_empty() => Verdict::Other(format!(
+            "exit 2, but a refusal must print nothing on stdout; got {stdout:?}"
+        )),
         2 => match stderr.lines().find_map(|l| l.strip_prefix(CLI_PREFIX)) {
             Some(copy) => Verdict::Refused(copy.to_string()),
             None => Verdict::Other(format!("exit 2 without a refusal line: {stderr:?}")),

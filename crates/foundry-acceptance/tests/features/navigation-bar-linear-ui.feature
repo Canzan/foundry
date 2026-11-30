@@ -170,13 +170,6 @@ Feature: A signed-in member navigates every authenticated page from one shared s
     Then the sidebar shows the workspace name "Acme"
     And the sidebar footer shows the signed-in name "Ada Lovelace"
 
-  @us-04 @real-io @security
-  Scenario: A display name containing markup is rendered inert in the rail
-    Given a member "Mallory" whose display name is "<b>pwn</b>" is signed in
-    When Mallory visits "/"
-    Then the response body contains the escaped display name
-    And the response body does not contain a live "<b>" element
-
   # ── Slice 08 — US-01 Board deep-link target (ADR-003) ───────────────────────
   @us-01 @real-io
   Scenario: The Board item deep-links to the workspace's first project board

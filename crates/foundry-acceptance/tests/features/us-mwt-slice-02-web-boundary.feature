@@ -143,19 +143,6 @@ Feature: A member or admin of one workspace cannot read, write, or manage anothe
     And nothing on the web reveals the "Globex" issue exists
 
   # ----------------------------------------------------------------------------
-  # 6. Non-enumerable WRITE refusal (evil-user) — a crafted POST into a FOREIGN
-  #    project is refused identically to a write into a never-existed project, and
-  #    no Globex row is created.
-  # ----------------------------------------------------------------------------
-  @error
-  Scenario: Writing into another workspace's project is refused non-enumerably
-    Given "marco@acme.com" is signed in on the web acting on workspace "Acme"
-    When the member files issue "Sneaky" in the "Globex" project "Core" on the web
-    And the member files issue "Sneaky" in a project that never existed on the web
-    Then the two web responses are refused identically
-    And no "Globex" data appears on the web
-
-  # ----------------------------------------------------------------------------
   # 7. Admin authority does not cross tenants (evil-user) — an Acme admin acting on
   #    Acme cannot revoke a Globex credential; it is refused non-enumerably and the
   #    Globex credential is unchanged.

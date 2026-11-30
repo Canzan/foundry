@@ -418,8 +418,7 @@ Feature: The seven advertised keyboard shortcuts work in the browser
   # docs/feature/board-lane-management/feature-delta.md, Wave: DISTILL.
 
   # ===========================================================================
-  # CROSS-CUTTING — delegation survives htmx swaps (AC-X.5), and the #kb-items
-  # retirement regression (AC-05.6, ADR-008 incl. the trap-B vacuity guard).
+  # CROSS-CUTTING — delegation survives htmx swaps (AC-X.5).
   # ===========================================================================
 
   # ADR-004 key-survives-swap + document-delegation (NFR-6): filing via `c` swaps
@@ -430,18 +429,6 @@ Feature: The seven advertised keyboard shortcuts work in the browser
     When Mei presses "j" and then "Enter"
     Then the selection moves and the selected issue opens
     And no page reload was required
-
-  # NOT a browser scenario — a SOURCE-TREE litmus (ADR-008, AC-05.6). Reds on
-  # `main` (the carrier is present). DELIVER implements it as a filesystem grep
-  # over crates/ (or a `cargo xtask check-arch` litmus), NOT via the browser, so it
-  # carries no @needs-browser tag. It also guards TRAP B: projects.rs:1110's
-  # `html.split("id=\"kb-items\"").next()` must be repointed at the full HTML, or
-  # `each_issue_lands_in_exactly_its_state_column` passes vacuously.
-  @slice5 @us-05 @kb-items-retirement @grep-litmus @real-io
-  Scenario: The hidden keyboard-navigation carrier is gone from the source tree
-    Given the retirement of the "#kb-items" carrier has landed
-    Then a search for "kb-items" or "kb_items" under crates returns zero hits
-    And no test slices the board HTML on the string "id=\"kb-items\"" before asserting column placement
 
   # ===========================================================================
   # MANUAL — the two honest limits the browser lane can only SIMULATE (ADR-007).

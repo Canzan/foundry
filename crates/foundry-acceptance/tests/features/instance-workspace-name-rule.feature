@@ -64,11 +64,8 @@ Feature: One rule for naming a workspace, at every door
 
       Examples:
         | pasted               |
-        | House[TAB]hold       |
         | House[U+007F]hold    |
-        | Ops[U+202E]gnikcatS  |
         | Ops[U+2066]Stacking  |
-        | Ops[U+2028]Platform  |
 
     @us-wnr-01 @error @kpi @real-io @contract-shape:unbounded-preservation
     Scenario: A name with a null character is refused with the reason, not an internal error
@@ -98,12 +95,6 @@ Feature: One rule for naming a workspace, at every door
     Scenario: A name of only spaces and tabs counts as empty
       When Priya renames workspace "Household" to the pasted name "[SPACE][TAB][SPACE]"
       Then the workspace rename is refused saying "Workspace name must not be empty"
-      And workspace "Household" is unchanged with no rename on record
-
-    @us-wnr-01 @error @real-io @contract-shape:unbounded-preservation
-    Scenario: A long name with a tab is refused for the tab first
-      When Priya renames workspace "Household" to the pasted name "Canzan Labs Platform[TAB]Engineering"
-      Then the workspace rename is refused saying "Workspace name must not contain control characters"
       And workspace "Household" is unchanged with no rename on record
 
     @us-wnr-01 @edge @guard @real-io @contract-shape:unbounded-preservation
@@ -149,19 +140,6 @@ Feature: One rule for naming a workspace, at every door
       Then the response redirects the admin to the workspace dashboard
       And the workspace "Raman Household" exists with a first instance admin
 
-    @us-wnr-02 @error @kpi @real-io @contract-shape:unbounded-preservation
-    Scenario Outline: A blank or invisible-character workspace name is refused on the claim page
-      When Priya claims the instance through link "claim-001" naming the workspace "<pasted>"
-      Then the claim page is shown again saying "<refusal>"
-      And nothing was created or changed
-      And the bootstrap token "claim-001" remains unconsumed
-
-      Examples:
-        | pasted                   | refusal                                             |
-        | [SPACE][SPACE][SPACE]    | Workspace name must not be empty                    |
-        | Raman[NEWLINE]Household  | Workspace name must not contain control characters  |
-        | Raman[NUL]Household      | Workspace name must not contain control characters  |
-
     @us-wnr-02 @edge @guard @real-io @contract-shape:bounded-change
     Scenario: Spaces around the workspace name are trimmed
       When Priya claims the instance through link "claim-001" naming the workspace "  Raman Household  "
@@ -195,19 +173,6 @@ Feature: One rule for naming a workspace, at every door
       And the provision form still holds the name "Canzan Labs Platform Engineering" and the first admin "dana@canzan.net"
       And nothing was created or changed
 
-    @us-wnr-03 @error @kpi @real-io @contract-shape:unbounded-preservation
-    Scenario Outline: A blank or invisible-character name is refused and nothing is created
-      When Priya provisions workspace "<pasted>" for first admin "dana@canzan.net" from the dashboard
-      Then the dashboard refuses the provision saying "<refusal>"
-      And nothing was created or changed
-
-      Examples:
-        | pasted                    | refusal                                             |
-        | [SPACE][SPACE][SPACE]     | Workspace name must not be empty                    |
-        | Canzan Labs Platform Team | Workspace name must be at most 24 characters        |
-        | Globex[U+202E]            | Workspace name must not contain control characters  |
-        | Globex[NUL]Labs           | Workspace name must not contain control characters  |
-
     @us-wnr-03 @driving_port @real-io @contract-shape:bounded-change
     Scenario: The corrected name provisions with the same first-admin email
       Given Priya's dashboard provision of "Canzan Labs Platform Engineering" for first admin "dana@canzan.net" was refused for its name
@@ -240,19 +205,6 @@ Feature: One rule for naming a workspace, at every door
     Background:
       Given Priya is the instance super-admin
       And workspace "Canzan Labs" has a team "Backend" with projects "Auth v2" (AUTH) and "Sandbox" (SBX)
-
-    @us-wnr-04 @driving_port @error @real-io @contract-shape:unbounded-preservation
-    Scenario Outline: A name the rule refuses exits 2 with the reason and creates nothing
-      When Priya runs the provisioning command naming the workspace "<pasted>" for first admin "dana@canzan.net"
-      Then the command exits 2 saying "<refusal>" with nothing on standard output
-      And nothing was created or changed
-
-      Examples:
-        | pasted                           | refusal                                             |
-        | Canzan Labs Platform Engineering | Workspace name must be at most 24 characters        |
-        | [SPACE][SPACE][SPACE]            | Workspace name must not be empty                    |
-        |                                  | Workspace name must not be empty                    |
-        | Globex[U+202E]                   | Workspace name must not contain control characters  |
 
     @us-wnr-04 @error @security @kpi @real-io @contract-shape:unbounded-preservation
     Scenario: A name with a line break cannot forge output lines

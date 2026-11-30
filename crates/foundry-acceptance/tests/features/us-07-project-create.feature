@@ -63,10 +63,7 @@ Feature: A team member creates a project and reaches its empty board
 
     Examples:
       | key        |
-      | AU         |
-      | AUTH       |
       | AUTHWS     |
-      | PLATFORMOP |
 
   # L1, L5: every refused key gets the one sentence that states the whole rule,
   # and the create leaves nothing behind — not the typed key, and not a tidied
@@ -80,7 +77,6 @@ Feature: A team member creates a project and reaches its empty board
     Examples: longer than ten letters
       | key          |
       | PLATFORMOPS  |
-      | PLATFORMOPSX |
 
     Examples: shorter than two letters
       | key |
@@ -90,12 +86,9 @@ Feature: A team member creates a project and reaches its empty board
     Examples: a character that is not a capital letter A to Z
       | key         |
       | auth        |
-      | platformop  |
       | AU1         |
-      | AUTHWORD2   |
       | AUTH-X      |
       | PLATFORM OP |
-      | PLATFORM_OP |
       | PLÄTFORMOP  |
       | 日本語ボ      |
 

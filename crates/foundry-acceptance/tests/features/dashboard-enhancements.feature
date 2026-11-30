@@ -40,15 +40,6 @@ Feature: A signed-in user orients, navigates by role, and signs out from the das
     Then the response body contains the escaped display name
     And the response body does not contain a live "<b>" element
 
-  # DELIVER: covered by unit test — no fault seam
-  # (signin::tests::greeting_degrades_to_neutral_when_identity_absent pins D1).
-  @pending @us-01 @error @real-io
-  Scenario: The greeting degrades to 200 if identity cannot be loaded
-    Given the identity lookup for the signed-in user fails
-    When Ada visits "/"
-    Then the response status is 200
-    And the response body contains a neutral greeting
-
   # ── Slice 02 — US-03 instance-admin link (super-admin only) ───────────────
   @us-03 @real-io
   Scenario: A super-admin sees the instance-admin link

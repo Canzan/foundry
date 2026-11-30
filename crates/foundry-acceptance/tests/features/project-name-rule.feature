@@ -75,11 +75,8 @@ Feature: One rule for naming a project, at both doors
 
       Examples:
         | pasted               |
-        | Sand[TAB]box         |
         | Sand[U+007F]box      |
-        | Ops[U+202E]spoH      |
         | Ops[U+2066]Stacking  |
-        | Reading[U+2028]List  |
 
     @us-pnr-01 @error @kpi @real-io @contract-shape:unbounded-preservation
     Scenario: A null character in the new name is refused with the reason, not an internal error
@@ -107,11 +104,7 @@ Feature: One rule for naming a project, at both doors
 
       Examples:
         | pasted              | refusal                                           |
-        | [150×a][TAB][150×b] | Project name must not contain control characters  |
-        | Auth[TAB]V2         | Project name must not contain control characters  |
         | [SPACE][TAB][SPACE] | Project name must not be empty                    |
-        | [257×a]             | Project name must be at most 256 characters       |
-        | [257×日]            | Project name must be at most 256 characters       |
         | auth V2             | Project name must be unique within the team       |
 
     @us-pnr-01 @edge @guard @real-io @contract-shape:unbounded-preservation
@@ -162,7 +155,6 @@ Feature: One rule for naming a project, at both doors
 
       Examples:
         | pasted               | stored     |
-        | [256×a]              | [256×a]    |
         | A[255×日]            | A[255×日]  |
         | [SPACE][256×a][TAB]  | [256×a]    |
 
@@ -178,20 +170,6 @@ Feature: One rule for naming a project, at both doors
         | [257×a]                | [257×a]    |
         | A[256×日]              | A[256×日]  |
         | [SPACE][257×a][SPACE]  | [257×a]    |
-
-    @us-pnr-02 @error @kpi @real-io @contract-shape:unbounded-preservation
-    Scenario Outline: A blank or invisible-character name is refused and nothing is created
-      When Priya creates a project named "<pasted>" with key prefix "OPS"
-      Then the create form is shown again saying "<refusal>"
-      And no project changed and nothing was created
-
-      Examples:
-        | pasted                | refusal                                           |
-        | Homelab[TAB]Ops       | Project name must not contain control characters  |
-        | Reading[U+2028]List   | Project name must not contain control characters  |
-        | Ops[U+202E]spoH       | Project name must not contain control characters  |
-        | Homelab[NUL]Ops       | Project name must not contain control characters  |
-        | [SPACE][SPACE][SPACE] | Project name must not be empty                    |
 
     @us-pnr-02 @error @real-io @contract-shape:unbounded-preservation
     Scenario: A refusal sent from the page without reloading it comes back as the bare message

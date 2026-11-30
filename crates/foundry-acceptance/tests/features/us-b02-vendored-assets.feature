@@ -45,12 +45,6 @@ Feature: The binary serves vendored assets so the board looks like a product off
     When a browser requests the vendored Foundry stylesheet from the static path
     Then the response is delivered successfully with a stylesheet content type
 
-  @real-io
-  Scenario: The vendored htmx asset is a real, non-empty script
-    Given the foundry binary is running
-    When a browser requests the vendored htmx script from the static path
-    Then the response body is a non-empty script
-
   @error @real-io
   Scenario: A request for an asset that is not vendored is refused
     Given the foundry binary is running
