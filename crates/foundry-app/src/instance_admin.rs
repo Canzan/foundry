@@ -18,9 +18,9 @@
 //!     fail-closed `is_instance_admin` gate — a non-super-admin / signed-out
 //!     caller gets the SHIPPED non-enumerable uniform 404, ADR-002); parse the
 //!     form (workspace name + first-admin email) with a valid `_csrf`; call the
-//!     SHIPPED `Services::provision_workspace`; render an htmx success fragment
-//!     reporting the new workspace id + the (informational, D5) first-admin
-//!     invite link.
+//!     SHIPPED `Services::provision_workspace`; email the first-admin invite
+//!     link best-effort and render the full success page reporting the new
+//!     workspace id + the first-admin invite link.
 //!
 //! The instance dashboard GET (01-02), the grant surface (01-03/04), the
 //! non-enumerable refusal matrix (02-xx), and the legacy-route retirement (03-01)
@@ -249,9 +249,10 @@ fn html_with_optional_cookie(html: String, set_cookie: Option<String>) -> Respon
 /// gets the SHIPPED non-enumerable uniform 404 (`resource_not_found_page`,
 /// ADR-002) — byte-identical to a never-existed path, no 403/401/redirect oracle.
 /// On a pass it drives the SHIPPED `Services::provision_workspace` use-case (which
-/// re-checks `is_instance_admin`, defence-in-depth) and renders the htmx success
-/// fragment carrying the new workspace id + the informational first-admin invite
-/// link (D5 — no sign-in via it).
+/// re-checks `is_instance_admin`, defence-in-depth), emails the first-admin invite
+/// link best-effort (the member-invite idiom — a delivery problem never fails the
+/// provision), and renders the full success page carrying the new workspace id +
+/// the first-admin invite link.
 pub async fn submit_provision(
     State(state): State<AppState>,
     session: Session,
@@ -288,14 +289,54 @@ pub async fn submit_provision(
                 Ok(link) => link,
                 Err(err) => return internal_error("sign invite link", err),
             };
+            let first_admin_email = form.email.trim().to_string();
+
+            // Email the invite link to the first admin, mirroring the member-invite
+            // idiom (`member_invites::submit_invite` / `bootstrap::create_invite`):
+            // best-effort — a delivery problem never fails the provision; the link
+            // is still rendered for the operator to relay. `workspace_id: Some(..)`
+            // arms the suppression gate, and the signed per-(email, workspace)
+            // unsubscribe link rides along (recipient-notification-preferences).
+            let unsubscribe_line = crate::unsubscribe::unsubscribe_link_line(
+                &state,
+                &first_admin_email,
+                provisioned.workspace_id,
+            );
+            let body = format!(
+                "You are the first admin of the new {shown_name} Foundry workspace. \
+                 Accept the invitation here:\n\n{invite_link}\n\nThis link is valid \
+                 for {INVITE_TTL_DAYS} days.{unsubscribe_line}",
+            );
+            let notification = crate::notify::Notification {
+                event: crate::notify::NotificationEvent::WorkspaceInvite,
+                recipient: first_admin_email.clone(),
+                subject: "You are the first admin of a new Foundry workspace".to_string(),
+                body,
+                workspace_id: Some(provisioned.workspace_id),
+            };
+            state.notifier.notify(&notification).await;
+
+            // The success page extends `app_shell.html` (the form posts full-page,
+            // no htmx), so it needs the shared sidebar carrier + a cookie-matched
+            // `_csrf` for the rail's sign-out form — same assembly as the dashboard.
+            let (csrf, set_cookie) = ensure_csrf_cookie(&state, &headers);
+            let nav = crate::nav::NavContext::home_for(
+                &state,
+                admin.user_id,
+                admin.workspace_id,
+                true,
+                csrf,
+            )
+            .await;
             let fragment = InstanceProvisionedFragment {
                 workspace_id: provisioned.workspace_id.to_string(),
                 workspace_name: shown_name,
-                first_admin_email: form.email.trim().to_string(),
+                first_admin_email,
                 invite_link,
+                nav,
             };
             match fragment.render() {
-                Ok(html) => Html(html).into_response(),
+                Ok(html) => html_with_optional_cookie(html, set_cookie),
                 Err(err) => internal_error("render instance_provisioned", err),
             }
         }
