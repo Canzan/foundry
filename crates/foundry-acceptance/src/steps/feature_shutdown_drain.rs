@@ -12,9 +12,13 @@
 //!   - the "the next start answers on the same two ports" observation,
 //!   - a variant Given that starts the instance with a one second allowance.
 //!
-//! Ports: never fixed. Each instance binds ephemeral ports; the restart
-//! observation reuses THAT instance's two ports, read back from the process
-//! it just stopped, so concurrent scenarios cannot collide on a port.
+//! Ports: never fixed. Each instance binds ephemeral ports, and the restart
+//! observation reuses THAT instance's own two ports, read back from the
+//! process it just stopped — so no two LIVE instances can collide on a port.
+//! Once the stopped instance has ended, its two ports are back in the
+//! ephemeral pool and anything on the machine may take them, which is why the
+//! restart step reads whether that process has really gone and names both
+//! possible causes instead of blaming port retention for every refusal.
 //!
 //! The signal goes through `kill`, the same door the browser-driver teardown
 //! uses to reach a pid it did not kill itself. `Child::kill()` is SIGKILL,
@@ -176,9 +180,26 @@ async fn start_instance(world: &mut FoundryWorld, settings: &[(&str, String)]) {
 /// back that both of them answer. A port the old process still held makes the
 /// start itself refuse, which is what the operator saw.
 async fn restart_on_the_same_ports(world: &mut FoundryWorld) {
-    let (application_port, metrics_port) = {
-        let stopped = running_instance(world);
-        (stopped.main_addr.port(), stopped.metrics_addr.port())
+    // Read, from the instance the operator stopped, the two facts that tell a
+    // held port from an unrelated refusal: its ports, and whether it has
+    // really gone. No allowance is spent — this reads what is already known.
+    let (application_port, metrics_port, stopped_pid, stopped_has_gone) = {
+        let stopped = world.slice6_foundry.as_mut().unwrap_or_else(|| {
+            panic!(
+                "WHAT: the operator has no Foundry instance in this scenario. \
+                 WHY: every observation here is about one real process the \
+                 operator started. \
+                 HOW: start it in the Given first."
+            )
+        });
+        let pid = stopped.process_id();
+        let has_gone = stopped.wait_for_exit(Duration::ZERO).await.is_some();
+        (
+            stopped.main_addr.port(),
+            stopped.metrics_addr.port(),
+            pid,
+            has_gone,
+        )
     };
     let (schema, url) = database_url(world).await;
 
@@ -193,15 +214,39 @@ async fn restart_on_the_same_ports(world: &mut FoundryWorld) {
     )
     .await
     .unwrap_or_else(|err| {
+        let cause = match (stopped_has_gone, stopped_pid) {
+            (false, Some(pid)) => format!(
+                "the Foundry the operator stopped is STILL RUNNING (pid {pid}) \
+                 and still holds the application port {application_port} and \
+                 the metrics port {metrics_port} — the defect this scenario \
+                 exists to catch"
+            ),
+            (false, None) => format!(
+                "the Foundry the operator stopped has not been seen to end, so \
+                 it may still hold the application port {application_port} or \
+                 the metrics port {metrics_port} — the defect this scenario \
+                 exists to catch"
+            ),
+            (true, _) => format!(
+                "the Foundry the operator stopped HAS ended, so there are two \
+                 possible causes: it ended without releasing a listener — the \
+                 defect this scenario exists to catch — or something else on \
+                 this machine took the application port {application_port} or \
+                 the metrics port {metrics_port} in the moment between the two \
+                 starts, which is a collision inside the test run and not a \
+                 product defect"
+            ),
+        };
         panic!(
             "WHAT: Foundry did not start again on the application port \
              {application_port} and the metrics port {metrics_port}. \
-             WHY: this is the operator's restart. A stopped Foundry that has \
-             not let go of a port makes the next start refuse to run, which \
-             leaves the operator with no instance at all. \
+             WHY: this is the operator's restart, and it leaves them with no \
+             instance at all; {cause}. \
              HOW: release both listeners when the process ends, so the next \
-             start can take the same two ports. The refused start reported: \
-             {err}"
+             start can take the same two ports. Read which port the refusal \
+             below names first, and when the stopped Foundry had already \
+             ended, confirm no other process holds that port before reading \
+             this as the product defect. The refused start reported: {err}"
         )
     });
 

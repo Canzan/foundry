@@ -70,7 +70,7 @@
 },
 "counters": {
 "E": 4,
-"F": 36,
+"F": 40,
 "P": 1,
 "S": 1
 },
@@ -87,6 +87,12 @@
 ],
 "stimulus": "F5"
 },
+"supports": [
+"crates/foundry-acceptance/src/steps/feature_shutdown_drain.rs",
+"crates/foundry-acceptance/src/steps/handler_instrumentation.rs",
+"crates/foundry-acceptance/src/lib.rs",
+"crates/foundry-acceptance/tests/acceptance.rs"
+],
 "targets": [
 {
 "change": "Extend",
@@ -171,19 +177,43 @@
 "F34": "The operator text names the setting and its ten second default",
 "F35": "The operator can shorten or lengthen the allowance without reading the source",
 "F36": "Operator prose is not pinned by a public oracle: a test over documentation wording passes while the behaviour is broken. The behaviour behind the setting is observed by the shorter-allowance test; publishing the text belongs to craft.",
+"F37": "Bounded SIGTERM drain for the foundry process and a truthful run.sh reaper",
+"F38": "Changing what the realtime stream delivers, reconnect behaviour of clients, or stop behaviour of any other signal or platform service manager",
+"F39": "E3 (run.sh tells the truth about what it stopped) has no automated oracle: no shell-test convention exists and driving run.sh from the suite would reap sibling scenarios' processes. It is a host-observed completion obligation: after craft, the host runs run.sh against a live foundry holding an open stream and records that the reap message is truthful (dead process or an explicit could-not-stop message) before integration.",
 "F4": "SIGTERM with an open realtime stream ends foundry within the drain deadline",
+"F40": "Test-time statement: default budgets apply; both oracle scenarios wait out a stop allowance (about 20-30 s each) and are tagged slow - excluded from the default acceptance lane, included in the single-tag shutdown-drain lane and the all lane that cargo xtask ci runs. No derogation requested.",
 "F5": "SIGTERM sent to a running foundry that holds one open realtime (SSE) client connection",
 "F7": "The process is still alive after the deadline, or still holds the app or metrics port, so the next start refuses with metrics_listener_bind_failed",
 "F8": "A developer keeps a browser tab open on a realtime (SSE) stream, then stops foundry with Ctrl-C or SIGTERM. The foundry process is gone within a short bounded wait of seconds, not minutes or hours. It never stays alive to drain while the stream is open.",
 "F9": "The oracle sees one open stream from one client in a quiet environment. It does not see many concurrent streams, a client that stops reading or goes half-open, in-flight non-stream requests at the same moment, or whether the cut stream loses work the user cared about."
 },
 "product": {
+"decisions": [
+{
+"status": {
+"kind": "Confirmed"
+},
+"text": "F39"
+},
+{
+"status": {
+"kind": "Confirmed"
+},
+"text": "F40"
+}
+],
 "promises": [
 {
 "id": "P1",
 "kind": "Outcome",
 "text": "F3"
 }
+],
+"scope_in": [
+"F37"
+],
+"scope_out": [
+"F38"
 ],
 "slices": [
 {

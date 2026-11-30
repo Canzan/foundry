@@ -30,7 +30,7 @@ Feature: The operator can stop and restart Foundry while a reader watches a live
     Given the operator's foundry instance is running
     And Mei has subscribed to events on "Auth v2"
     When the operator sends SIGTERM to the instance
-    Then the instance ends within 15 seconds
+    Then the instance ends within 12 seconds
     And Foundry starts again on the ports that instance used
 
   Scenario: A shorter stop allowance ends Foundry sooner

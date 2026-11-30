@@ -36,7 +36,13 @@ scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=shutdown-drain cargo test -p
 
 #### Supports
 
-None.
+crates\/foundry\-acceptance\/src\/steps\/feature\_shutdown\_drain\.rs
+
+crates\/foundry\-acceptance\/src\/steps\/handler\_instrumentation\.rs
+
+crates\/foundry\-acceptance\/src\/lib\.rs
+
+crates\/foundry\-acceptance\/tests\/acceptance\.rs
 
 #### Public oracle
 

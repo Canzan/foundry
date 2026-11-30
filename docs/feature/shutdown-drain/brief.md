@@ -30,11 +30,33 @@ After SIGTERM, foundry always exits within a bounded drain even while a realtime
 
 ## Scope
 
-None.
+```text
+Bounded SIGTERM drain for the foundry process and a truthful run.sh reaper
+```
+
+```text
+Changing what the realtime stream delivers, reconnect behaviour of clients, or stop behaviour of any other signal or platform service manager
+```
 
 ## Decisions
 
-None.
+```text
+E3 (run.sh tells the truth about what it stopped) has no automated oracle: no shell-test convention exists and driving run.sh from the suite would reap sibling scenarios' processes. It is a host-observed completion obligation: after craft, the host runs run.sh against a live foundry holding an open stream and records that the reap message is truthful (dead process or an explicit could-not-stop message) before integration.
+```
+
+#### Status
+
+Confirmed
+
+
+```text
+Test-time statement: default budgets apply; both oracle scenarios wait out a stop allowance (about 20-30 s each) and are tagged slow - excluded from the default acceptance lane, included in the single-tag shutdown-drain lane and the all lane that cargo xtask ci runs. No derogation requested.
+```
+
+#### Status
+
+Confirmed
+
 
 ## Journey
 
