@@ -44,6 +44,12 @@ ok()   { printf '\033[1;32m✔ %s\033[0m\n' "$*"; }
 err()  { printf '\033[1;31m✗ %s\033[0m\n' "$*" >&2; }
 # True when nothing is listening on 127.0.0.1:$1 (i.e. the port is free).
 port_free() { ! (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+# True when $1 is a non-empty run of decimal digits. Env values that reach
+# arithmetic or a port check go through this first: under `set -euo pipefail`
+# bash aborts the whole script on `$(( abc ))` ("unbound variable") or
+# `$(( 10s ))` ("value too great for base"), which would kill the reaper
+# before it reaps and leave the stale Foundry holding both ports.
+is_digits() { case "$1" in ''|*[!0-9]*) return 1 ;; *) return 0 ;; esac; }
 
 # --- preflight -------------------------------------------------------------
 for bin in docker cargo curl; do
@@ -137,9 +143,25 @@ reap_foundry() {
   # to end. The 10 here mirrors the binary's DEFAULT_SHUTDOWN_GRACE_SECONDS
   # (documented in .env.example); if the two ever diverge, the escalation
   # below is early or late and says so instead of lying about the outcome.
+  #
+  # A malformed value is not fatal here: the binary itself falls back to its
+  # own default for the same input, so refusing the launch would be stricter
+  # than the thing being launched. This falls back the same way and says it
+  # did — a silent fallback is what made the reaper lie before.
   local allowance="${FOUNDRY_SHUTDOWN_GRACE_SECONDS:-10}"
-  local term_wait=$(( allowance + 5 ))
+  if ! is_digits "$allowance"; then
+    log "FOUNDRY_SHUTDOWN_GRACE_SECONDS='${allowance}' is not whole seconds — using the default 10 (as the app does); set digits only, e.g. 10, in .env"
+    allowance=10
+  fi
+  local term_wait=$(( 10#$allowance + 5 ))
+  # The port the reaper watches must be the port the app will really bind:
+  # a non-numeric METRICS_PORT would make port_free succeed on a nonsense
+  # name and report both ports free while the app still binds :9090.
   local metrics_port="${METRICS_PORT:-9090}"
+  if ! is_digits "$metrics_port"; then
+    log "METRICS_PORT='${metrics_port}' is not a port number — watching the default :9090 (the port the app binds); set digits only, e.g. 9090, in .env"
+    metrics_port=9090
+  fi
   local pids survivors held waited=0
   pids="$(stale_foundry_pids)"
   survivors=""
