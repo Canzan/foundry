@@ -14,18 +14,10 @@ use std::time::Duration;
 
 #[given(regex = r"^an empty working directory with a Foundry checkout and a default `\.env`$")]
 async fn empty_working_dir(world: &mut FoundryWorld) {
-    // The scenario promises "a default `.env`", and `docker compose` refuses
-    // to start without one (`env_file: .env`). A developer checkout has its
-    // own `.env` and keeps it; the isolated test VM never has one, because
-    // `scripts/test-in-lima.sh` syncs only what git tracks and deletes the
-    // rest, so the default is staged here from the committed example. Without
-    // this the @docker-compose lane can only pass on a machine whose operator
-    // hand-made an `.env` — which is a developer's laptop, never the VM.
-    let root = crate::support::compose_harness::workspace_root();
-    let env_path = root.join(".env");
-    if !env_path.exists() {
-        std::fs::copy(root.join(".env.example"), &env_path).expect("stage default .env");
-    }
+    // The "empty working directory with a default `.env`" is staged by
+    // `ComposeStack::new()` in its own temp directory — never in the real
+    // workspace root, where a stray `.env` would be auto-loaded (dotenvy)
+    // by every other scenario's spawned foundry subprocess.
     world.compose = None;
     world.compose_bootstrap_url = None;
     world.admin_already_claimed = false;

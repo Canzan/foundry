@@ -52,7 +52,15 @@ pub(crate) fn workspace_root() -> PathBuf {
 #[derive(Debug)]
 pub struct ComposeStack {
     project_name: String,
-    root: PathBuf,
+    /// The scenario's own working directory — "an empty working directory
+    /// with a Foundry checkout and a default `.env`". It holds a copy of
+    /// `docker-compose.yml` and an `.env` staged from `.env.example`, and
+    /// every `docker compose` invocation runs from here. The `.env` must
+    /// NEVER be staged in the real workspace root: the foundry binary
+    /// auto-loads `.env` from the current directory upward (dotenvy), so a
+    /// root-level `.env` would poison every other scenario's spawned
+    /// subprocess. Held so the directory lives as long as the stack.
+    stage: tempfile::TempDir,
     /// Captured logs from the first `up`. Re-read on demand.
     pub initial_bootstrap_lines: Vec<String>,
     /// Count of new `[BOOTSTRAP]` lines observed since the second `up`.
@@ -69,9 +77,18 @@ impl ComposeStack {
     /// Provision a fresh project name. Does NOT call `up` yet.
     pub fn new() -> Self {
         let suffix = uuid::Uuid::new_v4().simple().to_string();
+        let root = workspace_root();
+        let stage = tempfile::TempDir::new().expect("create compose stage dir");
+        std::fs::copy(
+            root.join("docker-compose.yml"),
+            stage.path().join("docker-compose.yml"),
+        )
+        .expect("stage docker-compose.yml");
+        std::fs::copy(root.join(".env.example"), stage.path().join(".env"))
+            .expect("stage default .env");
         Self {
             project_name: format!("foundry-at-{}", &suffix[..8]),
-            root: workspace_root(),
+            stage,
             initial_bootstrap_lines: Vec::new(),
             second_run_new_bootstrap_lines: None,
         }
@@ -91,7 +108,7 @@ impl ComposeStack {
     /// `docker compose port`.
     fn compose(&self) -> Command {
         let mut cmd = Command::new("docker");
-        cmd.current_dir(&self.root)
+        cmd.current_dir(self.stage.path())
             .env("FOUNDRY_HOST_PORT", "0")
             // Pin every stack to the one shared image tag so compose reuses a
             // single pre-built image instead of building a `<project>-foundry`
