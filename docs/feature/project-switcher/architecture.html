@@ -1,0 +1,1582 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>:root{
+  /* The font stack is inlined here because the nwdes renderer injects only
+     this stylesheet; the nwave_ai page builder takes the same stack from
+     manifest.json. Both carriers are pinned by tests. */
+  --nwave-font-stack:"Lato", -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --paper:#131316; --ink:#F2F2F2; --muted:#A3A3A8; --rule:#313135;
+  --panel:#181820; --raised:#1F1F24; --accent:#FBCF09; --accent-soft:rgba(251,207,9,0.14);
+  --ready:#0f766e; --wip:#1d4ed8; --done:#15803d;
+  --quar:#a16207; --cont:#7e22ce; --guard:#475569; --dsn:#c2410c;
+  --keep:#15803d; --simp:#1d4ed8; --drop:#b91c1c; --unk:#6b7280;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --paper:#131316; --ink:#F2F2F2; --muted:#A3A3A8; --rule:#313135;
+    --panel:#181820; --raised:#1F1F24; --accent:#FBCF09; --accent-soft:rgba(251,207,9,0.14);
+    --ready:#5eead4; --wip:#93c5fd; --done:#86efac;
+    --quar:#fcd34d; --cont:#d8b4fe; --guard:#94a3b8; --dsn:#fb923c;
+    --keep:#86efac; --simp:#93c5fd; --drop:#fca5a5; --unk:#9ca3af;
+  }
+}
+:root[data-theme="light"]{
+  --paper:#131316; --ink:#F2F2F2; --muted:#A3A3A8; --rule:#313135;
+  --panel:#181820; --raised:#1F1F24; --accent:#FBCF09; --accent-soft:rgba(251,207,9,0.14);
+  --ready:#0f766e; --wip:#1d4ed8; --done:#15803d;
+  --quar:#a16207; --cont:#7e22ce; --guard:#475569; --dsn:#c2410c;
+  --keep:#15803d; --simp:#1d4ed8; --drop:#b91c1c; --unk:#6b7280;
+}
+:root[data-theme="dark"]{
+  --paper:#131316; --ink:#F2F2F2; --muted:#A3A3A8; --rule:#313135;
+  --panel:#181820; --raised:#1F1F24; --accent:#FBCF09; --accent-soft:rgba(251,207,9,0.14);
+  --ready:#5eead4; --wip:#93c5fd; --done:#86efac;
+  --quar:#fcd34d; --cont:#d8b4fe; --guard:#94a3b8; --dsn:#fb923c;
+  --keep:#86efac; --simp:#93c5fd; --drop:#fca5a5; --unk:#9ca3af;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--nwave-font-stack);
+  font-size:15px; line-height:1.62; -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:2.5rem 1.5rem 6rem;
+  display:flex;flex-direction:column;gap:1.1rem}
+.brandbar{background:#131316;border-radius:4px;padding:.7rem 1rem;display:flex;align-items:center}
+.brandbar-logo{height:1.9rem;width:auto;display:block}
+.provenance{
+  display:flex;flex-wrap:wrap;gap:.5rem .9rem;align-items:baseline;
+  background:var(--accent-soft);border-left:3px solid var(--accent);
+  padding:.7rem .95rem;border-radius:0 4px 4px 0;font-size:.8rem;color:var(--muted);
+}
+.provenance strong{color:var(--ink);font-weight:600}
+.provenance code{background:none;padding:0;color:var(--accent)}
+h1,h2,h3,h4{text-wrap:balance;line-height:1.22;margin:0;font-weight:640}
+h1{font-size:1.9rem;letter-spacing:-.018em;margin-top:.6rem}
+h2{font-size:1.28rem;letter-spacing:-.01em;margin-top:2.2rem;
+  padding-bottom:.4rem;border-bottom:1px solid var(--rule)}
+h3{font-size:1.02rem;margin-top:1.5rem;color:var(--accent)}
+h4{font-size:.9rem;margin-top:1.1rem;text-transform:uppercase;
+  letter-spacing:.07em;color:var(--muted)}
+p{margin:0;max-width:74ch}
+ul,ol{margin:0;padding-left:1.3rem;display:flex;flex-direction:column;gap:.35rem;max-width:74ch}
+hr{border:0;border-top:1px solid var(--rule);margin:1.6rem 0;width:100%}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:2px}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.86em;
+  background:var(--accent-soft);padding:.1em .34em;border-radius:3px}
+pre{background:var(--panel);border:1px solid var(--rule);border-radius:5px;
+  padding:1rem 1.1rem;overflow-x:auto;margin:0;font-size:.78rem;line-height:1.5}
+pre code{background:none;padding:0;font-size:inherit}
+blockquote{margin:0;padding:.75rem 1rem;background:var(--panel);
+  border-left:3px solid var(--quar);border-radius:0 4px 4px 0;color:var(--muted);max-width:74ch}
+.tablewrap{overflow-x:auto;border:1px solid var(--rule);border-radius:5px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.83rem;
+  font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:var(--panel);text-align:left;
+  font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--muted);font-weight:620;padding:.6rem .75rem;
+  border-bottom:1px solid var(--rule);white-space:nowrap}
+td{padding:.55rem .75rem;border-bottom:1px solid var(--rule);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+.chip{display:inline-block;padding:.12em .55em;border-radius:100px;
+  font-size:.7rem;font-weight:650;letter-spacing:.03em;white-space:nowrap;
+  border:1px solid currentColor}
+.s-ready{color:var(--ready)} .s-wip{color:var(--wip)} .s-done{color:var(--done)}
+.s-quar{color:var(--quar)} .s-cont{color:var(--cont)} .s-guard{color:var(--guard)}
+.s-dsn{color:var(--dsn)}
+.v-keep{color:var(--keep)} .v-simp{color:var(--simp)}
+.v-drop{color:var(--drop)} .v-unk{color:var(--unk)}
+/* --- directory tree: connectors drawn with borders, not characters,
+   so the chips stay aligned regardless of name length --- */
+.treewrap{border:1px solid var(--rule);border-radius:5px;background:var(--panel);
+  padding:.9rem 1.1rem;overflow-x:auto}
+ul.tree{list-style:none;margin:0;padding:0;display:block;max-width:none;
+  font-size:.83rem;line-height:1.5}
+ul.tree ul.tree{margin-left:.62rem;padding-left:.95rem;border-left:1px solid var(--rule)}
+ul.tree li{position:relative;padding:.16rem 0 .16rem .95rem;margin:0}
+ul.tree ul.tree>li::before{content:"";position:absolute;left:-.95rem;top:.72rem;
+  width:.82rem;border-top:1px solid var(--rule)}
+ul.tree ul.tree>li:last-child::after{content:"";position:absolute;left:-1.02rem;
+  top:.75rem;bottom:0;width:1px;background:var(--panel)}
+ul.tree summary{cursor:pointer;list-style:none;padding:.16rem 0;margin-left:-.95rem;
+  padding-left:.95rem;border-radius:3px}
+ul.tree summary::-webkit-details-marker{display:none}
+ul.tree summary::before{content:"▾";position:absolute;left:-.15rem;color:var(--muted);
+  font-size:.7rem;transition:transform .12s ease}
+ul.tree details:not([open])>summary::before{content:"▸"}
+ul.tree summary:hover{background:var(--accent-soft)}
+ul.tree summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.t-id{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-weight:650;
+  color:var(--accent);margin-right:.55rem;white-space:nowrap}
+.t-name{color:var(--ink);margin-right:.55rem}
+.t-badge{display:inline-block;font-size:.7rem;color:var(--muted);
+  border:1px solid var(--rule);border-radius:3px;padding:.02em .4em;
+  margin-right:.35rem;white-space:nowrap}
+li.t-branch>details>summary .t-id{font-size:.86rem;letter-spacing:.01em}
+/* --- colore del TESTO per stato: si legge la riga intera, non solo la chip --- */
+li.row-s-done>.t-name,li.row-s-done>details>summary .t-name{color:var(--done);
+  text-decoration:line-through;text-decoration-thickness:1px;opacity:.82}
+li.row-s-done>.t-id,li.row-s-done>details>summary .t-id{color:var(--done)}
+li.row-s-wip>.t-name,li.row-s-wip>details>summary .t-name{color:var(--wip);font-weight:560}
+li.row-s-wip>.t-id,li.row-s-wip>details>summary .t-id{color:var(--wip)}
+li.row-s-wip>details>summary{background:color-mix(in srgb,var(--wip) 9%,transparent);
+  border-left:2px solid var(--wip);margin-left:-1.15rem;padding-left:1.1rem}
+li.row-s-quar>.t-name,li.row-s-quar>details>summary .t-name{color:var(--muted);opacity:.72}
+li.row-s-cont>.t-name,li.row-s-cont>details>summary .t-name{color:var(--cont)}
+li.row-s-dsn>.t-name,li.row-s-dsn>details>summary .t-name{color:var(--dsn)}
+li.row-s-dsn>.t-id,li.row-s-dsn>details>summary .t-id{color:var(--dsn)}
+/* leaf with detail: closed by default, so the tree stays scannable
+   and the full row is a click away instead of a table to search */
+li.t-has-detail>details>summary::before{content:"›";font-size:.85rem}
+li.t-has-detail>details[open]>summary::before{content:"⌄";font-size:.7rem}
+li.t-has-detail>details[open]>summary{background:var(--accent-soft)}
+dl.t-detail{display:grid;grid-template-columns:auto 1fr;gap:.28rem .9rem;
+  margin:.45rem 0 .6rem .3rem;padding:.6rem .8rem;font-size:.78rem;
+  background:var(--paper);border:1px solid var(--rule);border-radius:4px}
+dl.t-detail dt{color:var(--muted);font-size:.7rem;text-transform:uppercase;
+  letter-spacing:.05em;font-weight:620;white-space:nowrap;padding-top:.06rem}
+dl.t-detail dd{margin:0;color:var(--ink)}
+@media (max-width:640px){.wrap{padding:1.5rem 1rem 4rem}h1{font-size:1.5rem}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200.0001 281.99999" width="1200" height="282">
+  <!-- nWave wordmark (nWave-logo-tYW) — yellow n + white Wave, for dark backgrounds -->
+  <g transform="matrix(1.4449288,0,0,1.4449288,-451.84019,-521.62622)">
+    <path
+      d="m 452.34925,552.58492 q -15.46668,0 -25.60003,-10.13335 -10.13334,-10.13334 -10.13334,-26.40003 0,-8.00001 2.13333,-18.66669 2.13334,-10.93335 4.80001,-21.86669 2.93334,-10.93335 5.60001,-19.46669 2.93333,-8.80001 4,-12.80002 3.46667,-11.20001 2.93334,-16.53335 -0.53334,-5.60001 -3.73334,-7.46668 -3.2,-1.86667 -7.73334,-1.86667 -5.86668,0 -13.06669,4.80001 -7.2,4.8 -15.73335,18.13335 -2.66667,4.26668 -8.00001,13.86669 -5.33334,9.33334 -12.00001,21.60002 -6.40001,12.00002 -13.33335,25.33337 -6.93334,13.06668 -13.06668,25.33336 -6.13335,12.00002 -10.66668,21.06669 -2.93334,5.86668 -8.80001,6.40001 -5.86668,0.8 -10.66668,-2.66667 -4.53334,-3.73334 -4.26668,-10.13334 2.13334,-29.86671 6.40001,-60.00008 4.53334,-30.13337 11.73335,-60.00007 1.6,-6.13334 5.86667,-8.26668 4.53334,-2.13333 9.33335,-0.8 5.06667,1.33334 8.00001,5.33334 3.2,3.73334 1.86667,9.60001 -2.66667,11.46668 -5.33334,23.4667 -2.40001,11.73335 -4.53334,23.46669 8.26667,-15.46668 15.20002,-28.2667 7.20001,-12.80001 10.93334,-18.66669 9.86668,-15.46668 22.13336,-25.06669 12.53335,-9.60001 28.00004,-9.60001 15.73335,0 24.53336,8.53334 8.80001,8.26668 10.93335,21.60003 2.13333,13.33334 -2.40001,28.2667 -1.06666,3.73333 -3.73333,12.53335 -2.40001,8.53334 -5.06668,19.20002 -2.66667,10.40001 -4.8,19.73336 -1.86667,9.06667 -1.86667,13.86668 0,4.26667 1.6,8.00001 1.86667,3.46667 8.53334,3.46667 5.06668,0 11.20002,-2.93334 6.40001,-3.2 13.06668,-9.33334 4.53334,-4.26667 9.33335,-3.46667 4.8,0.8 8.00001,4.53334 3.46667,3.73333 3.73333,8.80001 0.53334,4.8 -4,8.80001 -9.06668,8.26667 -19.46669,13.60001 -10.13335,5.06668 -21.8667,5.06668 z"
+      fill="#fbcf09" aria-label="n" />
+    <path
+      fill="#ffffff"
+      d="m 491.73113,362.45678 h 29.19637 q 4.52157,0 7.49288,2.19618 3.1005,2.067 4.134,5.68425 L 564.3345,482.0844 q 1.16269,4.134 2.067,9.04313 1.0335,4.77993 1.93782,10.20581 1.0335,-5.42588 2.19618,-10.20581 1.29188,-4.90913 2.71294,-9.04313 l 36.68925,-111.74719 q 1.0335,-2.97131 4.00481,-5.42587 3.1005,-2.45456 7.49288,-2.45456 h 10.20581 q 4.52156,0 7.49288,2.19618 2.97131,2.067 4.134,5.68425 l 36.43087,111.74719 q 2.84213,8.268 4.90913,18.34463 0.90431,-5.03832 1.80862,-9.68907 1.0335,-4.65075 2.067,-8.65556 l 31.78013,-111.74719 q 0.90431,-3.22968 4.00481,-5.55506 3.1005,-2.32537 7.49287,-2.32537 h 27.25857 L 701.01488,549.2619 H 669.62232 L 628.79907,421.62465 q -0.77513,-2.45456 -1.67944,-5.29669 -0.77513,-2.84212 -1.55025,-6.07181 -0.77513,3.22969 -1.67944,6.07181 -0.77512,2.84213 -1.55025,5.29669 L 581.12888,549.2619 H 549.73632 Z M 868.7002,549.2619 h -14.33981 q -4.52156,0 -7.10531,-1.29187 -2.58375,-1.42107 -3.87563,-5.55507 l -2.84212,-9.43068 q -5.03832,4.52156 -9.94744,8.00962 -4.77994,3.35888 -9.94744,5.68425 -5.1675,2.32538 -10.98094,3.48806 -5.81343,1.16269 -12.91875,1.16269 -8.39718,0 -15.5025,-2.19619 -7.10531,-2.32537 -12.27281,-6.84693 -5.03831,-4.52157 -7.88044,-11.23932 -2.84212,-6.71775 -2.84212,-15.63168 0,-7.49288 3.87562,-14.72738 4.00482,-7.36369 13.17713,-13.17712 9.17231,-5.94263 24.41644,-9.81825 15.24412,-3.87563 37.85193,-4.39238 v -7.75125 q 0,-13.30631 -5.68425,-19.6365 -5.55506,-6.45937 -16.27762,-6.45937 -7.75125,0 -12.91875,1.80862 -5.1675,1.80863 -9.04313,4.134 -3.74643,2.19619 -6.97612,4.00481 -3.22969,1.80863 -7.10531,1.80863 -3.22969,0 -5.55507,-1.67944 -2.32537,-1.67944 -3.74643,-4.134 l -5.81344,-10.20581 q 22.86619,-20.92838 55.16306,-20.92838 11.62688,0 20.67,3.87563 9.17231,3.74644 15.5025,10.59337 6.33019,6.71775 9.55988,16.14844 3.35887,9.43069 3.35887,20.67 z m -62.01,-19.89487 q 4.90913,0 9.04313,-0.90432 4.134,-0.90431 7.75125,-2.71293 3.74643,-1.80863 7.10531,-4.39238 3.48806,-2.71294 6.97612,-6.33019 v -22.34943 q -13.95225,0.64593 -23.38293,2.45456 -9.3015,1.67944 -14.98575,4.39237 -5.68425,2.71294 -8.13882,6.33019 -2.32537,3.61725 -2.32537,7.88044 0,8.39719 4.90912,12.01444 5.03832,3.61725 13.04794,3.61725 z m 155.15439,19.89487 h -28.938 l -52.7085,-132.54637 h 26.48344 q 3.48806,0 5.81344,1.67943 2.45456,1.67944 3.35887,4.26319 l 25.57913,70.79475 q 2.19618,6.201 3.61725,12.14363 1.55025,5.94262 2.71293,11.88525 1.16269,-5.94263 2.58375,-11.88525 1.55025,-5.94263 3.87563,-12.14363 l 26.22506,-70.79475 q 0.90431,-2.58375 3.22969,-4.26319 2.32537,-1.67943 5.55506,-1.67943 h 25.19156 z M 1083.7976,414.64853 q 12.5312,0 22.9954,4.00481 10.5934,4.00481 18.2155,11.75606 7.622,7.62206 11.8852,18.86138 4.2632,11.11012 4.2632,25.44993 0,3.61725 -0.3876,6.07182 -0.2583,2.32537 -1.1627,3.74643 -0.7751,1.29188 -2.1961,1.93782 -1.4211,0.51675 -3.6173,0.51675 h -81.9049 q 1.4211,20.41162 10.981,29.9715 9.5598,9.55987 25.3207,9.55987 7.7513,0 13.3063,-1.80862 5.6843,-1.80863 9.8183,-4.00482 4.2632,-2.19618 7.3637,-4.00481 3.2297,-1.80862 6.201,-1.80862 1.9378,0 3.3588,0.77512 1.4211,0.77513 2.4546,2.19619 l 9.3015,11.62687 q -5.2967,6.201 -11.8852,10.46419 -6.5886,4.134 -13.8231,6.71775 -7.1053,2.45456 -14.5982,3.48806 -7.3637,1.0335 -14.3398,1.0335 -13.8231,0 -25.7083,-4.52156 -11.8853,-4.65075 -20.67,-13.56469 -8.7848,-9.04312 -13.8231,-22.22025 -5.0383,-13.30631 -5.0383,-30.74662 0,-13.56469 4.3924,-25.44994 4.3924,-12.01444 12.5312,-20.79919 8.268,-8.91393 20.024,-14.08143 11.8853,-5.1675 26.7418,-5.1675 z m 0.646,22.86618 q -13.9523,0 -21.8327,7.88044 -7.8804,7.88044 -10.0766,22.34944 h 59.943 q 0,-6.201 -1.6795,-11.62688 -1.6794,-5.55506 -5.1675,-9.68906 -3.488,-4.134 -8.7847,-6.45937 -5.2967,-2.45457 -12.402,-2.45457 z"
+      aria-label="Wave" />
+  </g>
+</svg>
+
+<h1>Architecture brief: project-switcher</h1>
+
+<h2>Paradigm</h2>
+
+<p>procedural</p>
+
+<h2>Shared records</h2>
+
+<p>None.</p>
+
+<h2>Slices</h2>
+
+<h3>S1</h3>
+
+<h4>Targets</h4>
+
+<p>crates/foundry-app/src/project_switcher.rs</p>
+
+<p>Create</p>
+
+<pre><code>The cohesive owner of which other boards are reachable from a board: the pure total rule project_switcher_options, the thin async resolve_project_switcher, the ProjectSwitcherOption value and their default-suite unit and property tests.
+</code></pre>
+
+<p>crates/foundry-app/src/lib.rs</p>
+
+<p>Extend</p>
+
+<pre><code>Declares the new module beside pub mod nav.
+</code></pre>
+
+<p>crates/foundry-app/src/projects.rs</p>
+
+<p>Extend</p>
+
+<pre><code>show_board resolves the destinations beside the rail, and build_board_page materializes them into the view model; the existing module tests pass an empty list.
+</code></pre>
+
+<p>crates/foundry-app/src/views.rs</p>
+
+<p>Extend</p>
+
+<pre><code>BoardPage gains the destination list field, following the nav carrier pattern.
+</code></pre>
+
+<p>crates/foundry-app/templates/board.html</p>
+
+<p>Extend</p>
+
+<pre><code>Renders one nav.board-actions.project-switcher element whose anchors loop over the destinations, reusing the shipped styled row so the content-hashed stylesheet is untouched.
+</code></pre>
+
+<p>xtask/src/check_arch.rs</p>
+
+<p>Extend</p>
+
+<pre><code>Adds the member-scoped read owner law and names it in the gate summary line.
+</code></pre>
+
+<p>crates/foundry-acceptance/tests/features/project-switcher.feature</p>
+
+<h4>Verification</h4>
+
+<pre><code>scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=project-switcher CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance
+scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-app --lib project_switcher
+scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo xtask check-arch
+scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=nav-quick-actions CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance
+</code></pre>
+
+<h4>Supports</h4>
+
+<p>crates/foundry-acceptance/src/steps/feature_project_switcher.rs</p>
+
+<p>crates/foundry-acceptance/src/lib.rs</p>
+
+<p>crates/foundry-acceptance/tests/acceptance.rs</p>
+
+<h4>Public oracle</h4>
+
+<pre><code>A member of the Acme workspace who belongs to the team that owns the Default Project board and to the team that owns the Platform board, and not to the team that owns the Closed board, is signed in. She opens the Platform board and presses the destination named Default Project in the board switcher region of that page.
+</code></pre>
+
+<pre><code>The Default Project board answers 200 and names Default Project as its own board heading. The Platform board offered a destination for every board she can see except the one she was on - Default Project and not Platform - named the Closed board nowhere, and addressed each destination at that project own board.
+</code></pre>
+
+<pre><code>With the shipped first-project-only rail resolution and no switcher, the Platform board offers no destination named Default Project, so the press has nothing to open and the scenario fails on the missing destination, not on a setup, signin or seeding error.
+</code></pre>
+
+<h5>Promises</h5>
+
+<p>P1</p>
+
+<h4>Prefactoring</h4>
+
+<p>None.</p>
+
+<h4>Records</h4>
+
+<h5>Decisions</h5>
+
+<pre><code>Board page owns the project switcher: the shipped rail resolves Board to the workspace first project only (ADR-003) and its partial carries the glyph-and-word and mark-carrier laws, so the new affordance lands on the board page where the viewer already is, and sidebar.html and nav.rs stay untouched under their concurrent uncommitted work.
+</code></pre>
+
+<pre><code>New module owns the reachable-boards decision: crates/foundry-app/src/project_switcher.rs holds the pure total rule project_switcher_options and the thin async read resolve_project_switcher, beside nav.rs which owns the rail; no existing owner decides which other boards are reachable from a board, and views.rs owns template structs rather than domain rules.
+</code></pre>
+
+<pre><code>Domain layer states operations and observations: the state is the viewer member-scoped project rows plus the current board team and project slugs, the operation is project_switcher_options, the observation is the ordered destination list of word and address, and the rule is total and infallible so this layer has no error outcome.
+</code></pre>
+
+<pre><code>Application layer adds no route: show_board resolves the destinations from Store::list_projects_for_workspace with the session-resolved workspace and user ids, adds no route, form or authorization, and carries them on BoardPage.project_switcher; its outcomes are the resolved list or the empty list, never a refusal of the page.
+</code></pre>
+
+<pre><code>Adapter layer renders links not script: each destination is an anchor inside one nav.board-actions.project-switcher element of board.html, reusing the shipped board-actions and button secondary rules, so the content-hashed stylesheet keeps its name and the colour-token regions stay untouched.
+</code></pre>
+
+<pre><code>Failed read offers no destination: the list read degrades to an empty destination list and logs at error exactly as resolve_board_href does, the board still answers 200 with its columns, and no retry, cache or per-process state is introduced.
+</code></pre>
+
+<pre><code>Current board is never offered: promise P1 names any other project, the board heading already names where the viewer is, and leaving the current board out keeps the page free of a second aria-current so the shipped one-mark law keeps its population of .sidebar__nav .sidebar__item.
+</code></pre>
+
+<pre><code>Quint covers the five render claims: the claims are state-free projections over the sets the board gate itself decides, so quint verify on the Apalache backend and quint run --invariant check docs/feature/project-switcher/design/project_switcher.qnt with one mutant per invariant; no TLA+ or TLC because no fairness or temporal claim exists, and no Agda because no type-level proof is owed.
+</code></pre>
+
+<pre><code>Order stays outside the model: the model carrier is a set, so the shipped ORDER BY p.name sequence cannot be stated there and the native property test owns that law instead.
+</code></pre>
+
+<pre><code>One extra read per board render: the rail resolves its own href inside NavContext::board_for, so the switcher issues its own member-scoped read rather than editing nav.rs under concurrent uncommitted work; it is the same cheap indexed query the page already issues once.
+</code></pre>
+
+<pre><code>Zero destinations still render the region: a board page always carries its nav.board-actions.project-switcher element with its aria-label and, when the viewer has no other visible board, the single text No other boards instead of links - never an anonymous empty strip and never an omitted element. E1 promises a findable labelled control, and an absent region would make an empty switcher and a forgotten switcher the same observation, including under the failed-read degradation where the board still answers 200. Public falsifier: for a viewer whose only visible board is the one she is on, a board page with no project-switcher element, or one carrying neither a link nor that text, fails the empty case while a page that never renders the switcher at all would pass it.
+</code></pre>
+
+<h5>Constraints</h5>
+
+<pre><code>No input is stored or validated: the slice reads the session-resolved workspace and user ids only, never a path or query id (ADR-002), and writes nothing, so no bound or range applies to a stored value.
+</code></pre>
+
+<pre><code>Authority sets no project-count bound: every visible project becomes a destination, so the header row grows with the list; this is a deliberately wider design than any fixed count, with no pagination, truncation or overflow affordance.
+</code></pre>
+
+<pre><code>Offered order is the shipped name order: destinations keep the ORDER BY p.name sequence of list_projects_for_workspace, so no new ordering is invented, as ADR-003 already requires of the rail.
+</code></pre>
+
+<pre><code>Only the board page gains the switcher: the brief scopes the affordance to a project board page, so the change report and issue detail pages of the same route family keep no switcher in this slice.
+</code></pre>
+
+<pre><code>Default test budgets apply with no derogation: the pure rule unit and property tests run in the default suite and the feature tag runs in the existing real-io acceptance lane, so no infrastructure suite and no extra budget is requested.
+</code></pre>
+
+<h5>Reuse</h5>
+
+<p>list_projects_for_workspace</p>
+
+<p>crates/foundry-store/src/lib.rs:1075</p>
+
+<p>Reuse</p>
+
+<pre><code>The single owner of which boards a viewer may be offered: tenant-scoped by workspace and member-scoped by user, ordered by name, and already the source for the dashboard list and the rail href after the fix-hide-unreachable-boards incident. Signature, filter and ordering stay unchanged; the switcher becomes its third consumer.
+</code></pre>
+
+<p>project_switcher_options</p>
+
+<p>crates/foundry-app/src/project_switcher.rs:1</p>
+
+<p>CreateNew</p>
+
+<pre><code>No existing owner decides which other boards are reachable from a board. nav.rs:320 board_href_for_first_project owns the opposite rule - ADR-003 resolves one href to the first project only - and its carrier NavContext holds a single href, so it cannot express a destination list without changing the rail law and editing files under concurrent uncommitted work. views.rs owns template structs rather than domain rules, and projects.rs owns the route. A sibling module beside nav.rs gives the decision one cohesive owner with its own data.
+</code></pre>
+
+<p>show_board</p>
+
+<p>crates/foundry-app/src/projects.rs:238</p>
+
+<p>Extend</p>
+
+<pre><code>The sole handler of the board route family and the only place that already assembles board page chrome from session-scoped reads (nav, csrf, can_manage), so the destination resolution attaches at an existing seam with no new route.
+</code></pre>
+
+<p>build_board_page</p>
+
+<p>crates/foundry-app/src/projects.rs:871</p>
+
+<p>Extend</p>
+
+<pre><code>The shipped view-model builder, kept separate from rendering so it is unit-testable without a running server; the destination list is one more field it materializes.
+</code></pre>
+
+<p>BoardPage</p>
+
+<p>crates/foundry-app/src/views.rs:665</p>
+
+<p>Extend</p>
+
+<pre><code>The board page template struct already carries a projected carrier for the shared rail (nav: NavContext); the destination list follows that pattern as one more field rather than a second view model.
+</code></pre>
+
+<p>board-actions</p>
+
+<p>crates/foundry-app/templates/board.html:5</p>
+
+<p>Extend</p>
+
+<pre><code>Markup belongs in the template, not in format! strings (the shipped render contract), and the project-header region already hosts the styled nav.board-actions row, whose rules the switcher reuses so no stylesheet or content-hashed asset changes.
+</code></pre>
+
+<p>pub mod nav</p>
+
+<p>crates/foundry-app/src/lib.rs:34</p>
+
+<p>Extend</p>
+
+<pre><code>The crate module list is the only discovery mechanism for a new module; the declaration sits beside pub mod nav.
+</code></pre>
+
+<p>check_arch</p>
+
+<p>xtask/src/check_arch.rs:182</p>
+
+<p>Extend</p>
+
+<pre><code>The shipped architecture gate already owns laws of this class (rail-member, mark-carrier, project-lifecycle-live-reads), so the member-scoped read owner law is one more layer there rather than a new tool or a second gate.
+</code></pre>
+
+<h5>Impact</h5>
+
+<p>implementation module</p>
+
+<p>crates/foundry-app/src/project_switcher.rs:1</p>
+
+<p>Changed</p>
+
+<pre><code>Created: the pure total rule, the thin async read and their unit and property tests.
+</code></pre>
+
+<p>route handler</p>
+
+<p>crates/foundry-app/src/projects.rs:238</p>
+
+<p>Changed</p>
+
+<pre><code>Resolves the destination list beside the rail and passes it to the view-model builder.
+</code></pre>
+
+<p>view-model builder</p>
+
+<p>crates/foundry-app/src/projects.rs:871</p>
+
+<p>Changed</p>
+
+<pre><code>Materializes the new BoardPage field from the resolved destinations.
+</code></pre>
+
+<p>template struct</p>
+
+<p>crates/foundry-app/src/views.rs:665</p>
+
+<p>Changed</p>
+
+<pre><code>Gains the destination list field the template loops over.
+</code></pre>
+
+<p>crate module list</p>
+
+<p>crates/foundry-app/src/lib.rs:34</p>
+
+<p>Changed</p>
+
+<pre><code>Declares the new module; without the declaration nothing compiles it.
+</code></pre>
+
+<p>page template</p>
+
+<p>crates/foundry-app/templates/board.html:4</p>
+
+<p>Changed</p>
+
+<pre><code>Renders one nav.board-actions.project-switcher element whose anchors loop over the destination list.
+</code></pre>
+
+<p>architecture gate</p>
+
+<p>xtask/src/check_arch.rs:182</p>
+
+<p>Changed</p>
+
+<pre><code>Gains the member-scoped read owner law and names it in the gate summary line.
+</code></pre>
+
+<p>existing unit tests</p>
+
+<p>crates/foundry-app/src/projects.rs:966</p>
+
+<p>Migrated</p>
+
+<pre><code>The module local render_board helper builds BoardPage, so a required new field makes every existing board render test pass an empty destination list.
+</code></pre>
+
+<p>acceptance oracle</p>
+
+<p>crates/foundry-acceptance/tests/features/project-switcher.feature:1</p>
+
+<p>Changed</p>
+
+<pre><code>The feature file the acceptance designer authors for this slice.
+</code></pre>
+
+<p>acceptance support</p>
+
+<p>crates/foundry-acceptance/src/steps/feature_project_switcher.rs:1</p>
+
+<p>Changed</p>
+
+<pre><code>The step module for that feature file.
+</code></pre>
+
+<p>acceptance module list</p>
+
+<p>crates/foundry-acceptance/src/lib.rs:12</p>
+
+<p>Changed</p>
+
+<pre><code>Declares the new step module; step registration is not discovered.
+</code></pre>
+
+<p>acceptance force-link</p>
+
+<p>crates/foundry-acceptance/tests/acceptance.rs:122</p>
+
+<p>Changed</p>
+
+<pre><code>Force-links the new step module so its inventory registrations survive linking.
+</code></pre>
+
+<p>sidebar rail resolution</p>
+
+<p>crates/foundry-app/src/nav.rs:336</p>
+
+<p>UnchangedCompatible</p>
+
+<pre><code>ADR-003 keeps its first-project-only rule and NavContext keeps its single href field; the switcher reads the store itself.
+</code></pre>
+
+<p>sidebar partial</p>
+
+<p>crates/foundry-app/templates/partials/sidebar.html:47</p>
+
+<p>UnchangedCompatible</p>
+
+<pre><code>Not edited: its rail-member and mark-carrier laws keep their population, and the concurrent uncommitted work on that file in the main checkout is left alone.
+</code></pre>
+
+<p>navigation oracle</p>
+
+<p>crates/foundry-acceptance/src/steps/feature_navigation_bar.rs:75</p>
+
+<p>UnchangedCompatible</p>
+
+<pre><code>Its population is the selector .sidebar__nav .sidebar__item; the switcher joins neither class and carries no aria-current, so exactly one primary item stays marked.
+</code></pre>
+
+<p>page frame oracle</p>
+
+<p>crates/foundry-acceptance/src/steps/feature_ui_page_frame.rs:3416</p>
+
+<p>UnchangedCompatible</p>
+
+<pre><code>It selects nav.board-actions a.report-link, which only the first board nav carries.
+</code></pre>
+
+<p>stylesheet</p>
+
+<p>crates/foundry-app/static/css/foundry.241c0712.css:503</p>
+
+<p>UnchangedCompatible</p>
+
+<pre><code>The switcher reuses .board-actions and .board-actions a.button, so the content-hashed filename keeps its sha256 prefix and no colour-token region changes.
+</code></pre>
+
+<p>crate manifest</p>
+
+<p>crates/foundry-app/Cargo.toml:115</p>
+
+<p>UnchangedCompatible</p>
+
+<pre><code>proptest 1 is already a dev-dependency of this crate, so no dependency, lockfile or build metadata changes.
+</code></pre>
+
+<h5>Agreement</h5>
+
+<p>the board address /team/{team_slug}/project/{project_slug}</p>
+
+<p>crates/foundry-app/src/nav.rs:320</p>
+
+<p>Producer</p>
+
+<p>UnchangedCompatible</p>
+
+<pre><code>The rail href keeps the same shape from the same stored slugs.
+</code></pre>
+
+<p>the board address /team/{team_slug}/project/{project_slug}</p>
+
+<p>crates/foundry-app/src/signin.rs:413</p>
+
+<p>Producer</p>
+
+<p>UnchangedCompatible</p>
+
+<pre><code>The dashboard project cards keep the same shape from the same rows.
+</code></pre>
+
+<p>the board address /team/{team_slug}/project/{project_slug}</p>
+
+<p>crates/foundry-app/src/project_switcher.rs:1</p>
+
+<p>Producer</p>
+
+<p>UnchangedCompatible</p>
+
+<pre><code>A new producer of the unchanged shape, built from the row stored slugs and never from a display name.
+</code></pre>
+
+<p>the board address /team/{team_slug}/project/{project_slug}</p>
+
+<p>crates/foundry-app/src/projects.rs:238</p>
+
+<p>Consumer</p>
+
+<p>UnchangedCompatible</p>
+
+<pre><code>The route and its team-scoped gate parse the same two path segments; no route, parameter or gate changes.
+</code></pre>
+
+<p>the BoardPage fields board.html reads</p>
+
+<p>crates/foundry-app/src/views.rs:665</p>
+
+<p>Producer</p>
+
+<p>Migrated</p>
+
+<pre><code>Gains the destination list field.
+</code></pre>
+
+<p>the BoardPage fields board.html reads</p>
+
+<p>crates/foundry-app/templates/board.html:4</p>
+
+<p>Consumer</p>
+
+<p>Migrated</p>
+
+<pre><code>Loops over the new field; Askama compiles the pairing, and both sides change in the same commit.
+</code></pre>
+
+<p>the list_projects_for_workspace row tuple (team_slug, project_slug, name, key_prefix)</p>
+
+<p>crates/foundry-store/src/lib.rs:1075</p>
+
+<p>Producer</p>
+
+<p>UnchangedCompatible</p>
+
+<pre><code>Query, filter, ordering and tuple shape are unchanged.
+</code></pre>
+
+<p>the list_projects_for_workspace row tuple (team_slug, project_slug, name, key_prefix)</p>
+
+<p>crates/foundry-app/src/nav.rs:343</p>
+
+<p>Consumer</p>
+
+<p>UnchangedCompatible</p>
+
+<pre><code>Keeps reading the first row only.
+</code></pre>
+
+<p>the list_projects_for_workspace row tuple (team_slug, project_slug, name, key_prefix)</p>
+
+<p>crates/foundry-app/src/signin.rs:413</p>
+
+<p>Consumer</p>
+
+<p>UnchangedCompatible</p>
+
+<pre><code>Keeps reading every row for the dashboard list.
+</code></pre>
+
+<p>the list_projects_for_workspace row tuple (team_slug, project_slug, name, key_prefix)</p>
+
+<p>crates/foundry-app/src/project_switcher.rs:1</p>
+
+<p>Consumer</p>
+
+<p>UnchangedCompatible</p>
+
+<pre><code>A new consumer reading every row, using the first two fields as the address and the third as the word.
+</code></pre>
+
+<h5>Not applicable</h5>
+
+<p>contract_tests</p>
+
+<pre><code>Every party of the three touched contracts lives in the one foundry deployable and changes in the same commit: the BoardPage pairing is compile-checked by Askama, the board address and the row tuple are unchanged, and the slice persists, transmits and versions nothing that outlives a release. The board page HTML is observed by the acceptance oracle through the real driving port, which is where a producer-to-consumer mismatch would show.
+</code></pre>
+
+<p>prefactoring</p>
+
+<pre><code>No behaviour-preserving move is needed first: show_board already assembles page chrome from session-scoped reads, build_board_page is already separated from rendering, and board.html already hosts the styled nav.board-actions row, so the switcher attaches at three existing seams. The one candidate move, lifting the project-row read out of NavContext::board_for so a single read feeds both the rail href and the switcher, is deliberately refused: it would edit nav.rs and the rail carrier while the main checkout holds uncommitted work on that file, and it would buy one cheap indexed query already issued once per render.
+</code></pre>
+
+<h5>Boundaries</h5>
+
+<pre><code>HTTP GET /team/{team_slug}/project/{project_slug} on the running application with the viewer session cookie, handled by show_board at crates/foundry-app/src/projects.rs:238
+</code></pre>
+
+<h6>Driven ports</h6>
+
+<pre><code>Store::list_projects_for_workspace(workspace_id, user_id) at crates/foundry-store/src/lib.rs:1075 - the member-scoped project rows
+</code></pre>
+
+<pre><code>Askama render of crates/foundry-app/templates/board.html through views::BoardPage
+</code></pre>
+
+<pre><code>board.html reads views::BoardPage, which projects::build_board_page fills from project_switcher::project_switcher_options; the pure rule depends on nothing, the async resolve_project_switcher reaches the store through AppState, and neither foundry-store, foundry-core nor nav.rs depends on project_switcher.
+</code></pre>
+
+<h6>Failures</h6>
+
+<p>####### B1</p>
+
+<pre><code>The member-scoped project read errors.
+</code></pre>
+
+<p>Indeterminate</p>
+
+<pre><code>The board page answers 200 with its columns and offers no destination; the failure is logged at error with the read name, exactly as the rail href degradation does.
+</code></pre>
+
+<p>####### B2</p>
+
+<pre><code>A destination is pressed after the viewer lost access to that team, or the project was deleted.
+</code></pre>
+
+<p>Refusal</p>
+
+<pre><code>The shipped uniform resource-not-found page, with no requested slug echoed, so a foreign reach and a missing one stay byte-identical.
+</code></pre>
+
+<p>####### B3</p>
+
+<pre><code>The board page render fails.
+</code></pre>
+
+<p>Refusal</p>
+
+<pre><code>The shipped clean 500 full page, or the 500 error fragment for an htmx request, through the existing render-500 seam; never a half-emitted page.
+</code></pre>
+
+<h5>Observations</h5>
+
+<pre><code>The destinations the served board page offers in its project-switcher region, in document order: each one word and the address it carries.
+</code></pre>
+
+<p>ordered list of (word, address)</p>
+
+<pre><code>project ids, key prefixes, team display names, lane and issue content, styling, which team row admitted the viewer, and two projects that carry the same name
+</code></pre>
+
+<pre><code>The HTTP status and the board heading of the page reached by following one offered destination.
+</code></pre>
+
+<p>(status code, heading text)</p>
+
+<pre><code>whether the board was reached from the switcher or by typing the address, and which of the viewer teams admitted it
+</code></pre>
+
+<h5>Equality</h5>
+
+<p>the offered destinations of a rendered board page</p>
+
+<pre><code>Two rendered switchers are equal when they offer the same words at the same addresses in the same order. Attribute order, class names, whitespace and surrounding markup do not distinguish them, and no identifier beyond the two address segments is observable.
+</code></pre>
+
+<h5>Constructors</h5>
+
+<p>ProjectSwitcherOption</p>
+
+<p>struct ProjectSwitcherOption { name: String, href: String }</p>
+
+<p>project_switcher_options</p>
+
+<p>fn project_switcher_options(rows: &amp;[(String, String, String, String)], current: (&amp;str, &amp;str)) -&gt; Vec&lt;ProjectSwitcherOption&gt;</p>
+
+<p>resolve_project_switcher</p>
+
+<p>async fn resolve_project_switcher(state: &amp;AppState, workspace_id: Uuid, user_id: Uuid, current: (&amp;str, &amp;str)) -&gt; Vec&lt;ProjectSwitcherOption&gt;</p>
+
+<h5>Laws</h5>
+
+<h6>L1</h6>
+
+<pre><code>Every board the viewer can open other than the one they are on is offered exactly once.
+</code></pre>
+
+<p>Invariant</p>
+
+<p>Domain</p>
+
+<p>crates/foundry-app/src/project_switcher.rs project_switcher_options</p>
+
+<h6>Treatment</h6>
+
+<p>Broad</p>
+
+<h6>Generator</h6>
+
+<pre><code>lists of 0 to 8 member-scoped rows (team_slug, project_slug, name, key_prefix) over a small slug and name alphabet, with the current pair drawn from the generated list
+</code></pre>
+
+<p>8 rows per case, 256 cases</p>
+
+<p>proptest deterministic default seed; a failure replays from the printed seed and its shrunk case is pinned as a regression example</p>
+
+<h6>Must include</h6>
+
+<pre><code>a list whose only row is the current project
+</code></pre>
+
+<pre><code>two rows on different teams
+</code></pre>
+
+<pre><code>a row whose name-derived slug differs from its project slug
+</code></pre>
+
+<pre><code>two rows carrying the same name
+</code></pre>
+
+<p>flat rows, no nesting</p>
+
+<pre><code>proptest shrinks the row list and the current index toward the shortest list that still omits, duplicates or mis-addresses a reachable board
+</code></pre>
+
+<pre><code>the expected words and addresses are computed in the test from the generated rows minus the current pair, never by calling the production rule
+</code></pre>
+
+<pre><code>a rule that offers only the first row, the shipped ADR-003 rail resolution, leaves every other visible board unoffered
+</code></pre>
+
+<h6>Evidence</h6>
+
+<p>docs/feature/project-switcher/design/project_switcher.qnt</p>
+
+<p>docs/feature/project-switcher/design/verification-receipt.md</p>
+
+<h6>L2</h6>
+
+<pre><code>No destination is offered that is not one of the rows the member-scoped read answered.
+</code></pre>
+
+<p>Invariant</p>
+
+<p>Domain</p>
+
+<p>crates/foundry-app/src/project_switcher.rs project_switcher_options</p>
+
+<h6>Treatment</h6>
+
+<p>Broad</p>
+
+<h6>Generator</h6>
+
+<pre><code>lists of 0 to 8 member-scoped rows (team_slug, project_slug, name, key_prefix) over a small slug and name alphabet, with the current pair drawn from the generated list
+</code></pre>
+
+<p>8 rows per case, 256 cases</p>
+
+<p>proptest deterministic default seed; a failure replays from the printed seed and its shrunk case is pinned as a regression example</p>
+
+<h6>Must include</h6>
+
+<pre><code>a list whose only row is the current project
+</code></pre>
+
+<pre><code>two rows on different teams
+</code></pre>
+
+<pre><code>a row whose name-derived slug differs from its project slug
+</code></pre>
+
+<pre><code>two rows carrying the same name
+</code></pre>
+
+<p>flat rows, no nesting</p>
+
+<pre><code>proptest shrinks the row list and the current index toward the shortest list that still omits, duplicates or mis-addresses a reachable board
+</code></pre>
+
+<pre><code>every offered address is matched back against the generated rows by its two address segments
+</code></pre>
+
+<pre><code>destinations built from the workspace-wide list_projects_for_instance rows offer a board the team-scoped gate answers not-found, the shipped fix-hide-unreachable-boards incident
+</code></pre>
+
+<h6>Evidence</h6>
+
+<p>docs/feature/project-switcher/design/project_switcher.qnt</p>
+
+<p>docs/feature/project-switcher/design/verification-receipt.md</p>
+
+<h6>L3</h6>
+
+<pre><code>No destination addresses the board the viewer is already on.
+</code></pre>
+
+<p>Invariant</p>
+
+<p>Domain</p>
+
+<p>crates/foundry-app/src/project_switcher.rs project_switcher_options</p>
+
+<h6>Treatment</h6>
+
+<p>Broad</p>
+
+<h6>Generator</h6>
+
+<pre><code>lists of 0 to 8 member-scoped rows (team_slug, project_slug, name, key_prefix) over a small slug and name alphabet, with the current pair drawn from the generated list
+</code></pre>
+
+<p>8 rows per case, 256 cases</p>
+
+<p>proptest deterministic default seed; a failure replays from the printed seed and its shrunk case is pinned as a regression example</p>
+
+<h6>Must include</h6>
+
+<pre><code>a list whose only row is the current project
+</code></pre>
+
+<pre><code>two rows on different teams
+</code></pre>
+
+<pre><code>a row whose name-derived slug differs from its project slug
+</code></pre>
+
+<pre><code>two rows carrying the same name
+</code></pre>
+
+<p>flat rows, no nesting</p>
+
+<pre><code>proptest shrinks the row list and the current index toward the shortest list that still omits, duplicates or mis-addresses a reachable board
+</code></pre>
+
+<pre><code>the current pair is compared against each offered address by its two segments
+</code></pre>
+
+<pre><code>a rule that forgets the exclusion offers the current board, so a destination reloads the page the viewer is looking at
+</code></pre>
+
+<h6>Evidence</h6>
+
+<p>docs/feature/project-switcher/design/project_switcher.qnt</p>
+
+<p>docs/feature/project-switcher/design/verification-receipt.md</p>
+
+<h6>L4</h6>
+
+<pre><code>Every destination address is its own project stored team and project slug pair, never one derived from a display name.
+</code></pre>
+
+<p>Invariant</p>
+
+<p>Adapter</p>
+
+<p>crates/foundry-app/src/project_switcher.rs project_switcher_options</p>
+
+<h6>Treatment</h6>
+
+<p>Broad</p>
+
+<h6>Generator</h6>
+
+<pre><code>lists of 0 to 8 member-scoped rows (team_slug, project_slug, name, key_prefix) over a small slug and name alphabet, with the current pair drawn from the generated list
+</code></pre>
+
+<p>8 rows per case, 256 cases</p>
+
+<p>proptest deterministic default seed; a failure replays from the printed seed and its shrunk case is pinned as a regression example</p>
+
+<h6>Must include</h6>
+
+<pre><code>a list whose only row is the current project
+</code></pre>
+
+<pre><code>two rows on different teams
+</code></pre>
+
+<pre><code>a row whose name-derived slug differs from its project slug
+</code></pre>
+
+<pre><code>two rows carrying the same name
+</code></pre>
+
+<p>flat rows, no nesting</p>
+
+<pre><code>proptest shrinks the row list and the current index toward the shortest list that still omits, duplicates or mis-addresses a reachable board
+</code></pre>
+
+<pre><code>each address is rebuilt in the test from the row two slug fields and compared, with a row whose name-derived slug differs from its slug always present
+</code></pre>
+
+<pre><code>an address built with slugify(name) answers not-found for a project renamed after creation
+</code></pre>
+
+<h6>Evidence</h6>
+
+<p>docs/feature/project-switcher/design/project_switcher.qnt</p>
+
+<p>docs/feature/project-switcher/design/verification-receipt.md</p>
+
+<h6>L5</h6>
+
+<pre><code>A list read that does not answer offers no destination, and the board page still answers 200 with its columns.
+</code></pre>
+
+<p>Invariant</p>
+
+<p>Infrastructure</p>
+
+<p>crates/foundry-app/src/project_switcher.rs resolve_project_switcher</p>
+
+<h6>Treatment</h6>
+
+<p>Finite</p>
+
+<h6>Cases</h6>
+
+<pre><code>the read returns an error: the board page answers 200 with its columns and offers no destination
+</code></pre>
+
+<pre><code>the read answers only the current project row: the board page answers 200 and offers no destination
+</code></pre>
+
+<pre><code>the domain at this seam is closed: the read either answered its rows or it did not, so two examples exhaust it
+</code></pre>
+
+<h6>Evidence</h6>
+
+<p>docs/feature/project-switcher/design/project_switcher.qnt</p>
+
+<p>docs/feature/project-switcher/design/verification-receipt.md</p>
+
+<h6>L6</h6>
+
+<pre><code>The destinations appear in the same relative order as the rows the read answered, which is the shipped name order.
+</code></pre>
+
+<p>Invariant</p>
+
+<p>Application</p>
+
+<p>crates/foundry-app/src/project_switcher.rs project_switcher_options</p>
+
+<h6>Treatment</h6>
+
+<p>Broad</p>
+
+<h6>Generator</h6>
+
+<pre><code>lists of 0 to 8 member-scoped rows (team_slug, project_slug, name, key_prefix) over a small slug and name alphabet, with the current pair drawn from the generated list
+</code></pre>
+
+<p>8 rows per case, 256 cases</p>
+
+<p>proptest deterministic default seed; a failure replays from the printed seed and its shrunk case is pinned as a regression example</p>
+
+<h6>Must include</h6>
+
+<pre><code>a list whose only row is the current project
+</code></pre>
+
+<pre><code>two rows on different teams
+</code></pre>
+
+<pre><code>a row whose name-derived slug differs from its project slug
+</code></pre>
+
+<pre><code>two rows carrying the same name
+</code></pre>
+
+<p>flat rows, no nesting</p>
+
+<pre><code>proptest shrinks the row list and the current index toward the shortest list that still omits, duplicates or mis-addresses a reachable board
+</code></pre>
+
+<pre><code>the offered words are compared against the generated row names with the current row removed, as a sequence
+</code></pre>
+
+<pre><code>a rule that collects destinations into a set or sorts them by slug puts a later name before an earlier one
+</code></pre>
+
+<h6>Evidence</h6>
+
+<p>None.</p>
+
+<h5>Refuted</h5>
+
+<pre><code>The switcher offers every project of the workspace.
+</code></pre>
+
+<pre><code>Law scope, not a missing guard: the board gate is team-scoped (board_view then is_team_member), so the workspace project set is strictly wider than the set of boards a viewer can open. The carrier for the offered set must therefore be the member-scoped read, not the workspace.
+</code></pre>
+
+<pre><code>A viewer on team general only, in a workspace that also holds project infra on team platform: the offered infra destination answers the uniform not-found page, which is the shipped fix-hide-unreachable-boards incident reproduced on a new surface.
+</code></pre>
+
+<pre><code>The rail resolved Board href can supply the switcher destinations.
+</code></pre>
+
+<pre><code>Carrier, not scope: ADR-003 resolves that href to the workspace first project only and NavContext holds one href string, so the carrier cannot express a destination list at all.
+</code></pre>
+
+<pre><code>From the auth-v2 board with sandbox and infra both visible, the rail href names sandbox alone, so infra stays unreachable - the model mutant that routes the rule through that resolution violates everyOtherOpenableBoardIsOnePressAway.
+</code></pre>
+
+<h5>Claims</h5>
+
+<h6>C1</h6>
+
+<pre><code>A destination cannot be built without an address: ProjectSwitcherOption has two required String fields and no constructor that omits the href, and Rust refuses a literal that leaves either field out.
+</code></pre>
+
+<pre><code>A destination with an empty or guessed address is a dead link on the one affordance the viewer is given for leaving the board.
+</code></pre>
+
+<p>crates/foundry-app/src/project_switcher.rs</p>
+
+<pre><code>the member-scoped rows (team_slug, project_slug, name, key_prefix) and the current board slug pair
+</code></pre>
+
+<p>project_switcher_options</p>
+
+<p>crates/foundry-app/src/views.rs BoardPage.project_switcher, rendered by crates/foundry-app/templates/board.html</p>
+
+<pre><code>the destinations of the served board page
+</code></pre>
+
+<pre><code>Rust refuses a missing field but not a wrong string: a hand-built ProjectSwitcherOption literal or a format! address anywhere in foundry-app is still representable, and the Askama template is text, so a literal address typed into the switcher region compiles. The check-arch owner law and the acceptance oracle are what keep the producer single; mainstream Rust types centralise the construction, they do not prove the address right.
+</code></pre>
+
+<h5>States</h5>
+
+<p>Admitted</p>
+
+<pre><code>a viewer whose only visible project is the board they are on: the page renders with no destination
+</code></pre>
+
+<p>crates/foundry-app/src/project_switcher.rs</p>
+
+<p>Admitted</p>
+
+<pre><code>a viewer with several visible projects across several teams: every other one is a destination, in name order
+</code></pre>
+
+<p>crates/foundry-app/src/project_switcher.rs</p>
+
+<p>Admitted</p>
+
+<pre><code>a member-scoped read that does not answer: the page renders 200 with no destination and the failure is logged
+</code></pre>
+
+<p>crates/foundry-app/src/project_switcher.rs</p>
+
+<p>Excluded</p>
+
+<pre><code>a destination addressing a board the team-scoped gate answers not-found
+</code></pre>
+
+<p>crates/foundry-app/src/project_switcher.rs</p>
+
+<p>Excluded</p>
+
+<pre><code>a destination addressing the board the viewer is already on
+</code></pre>
+
+<p>crates/foundry-app/src/project_switcher.rs</p>
+
+<p>Excluded</p>
+
+<pre><code>a second aria-current page mark on the board document
+</code></pre>
+
+<p>crates/foundry-app/templates/board.html</p>
+
+<p>Unknown</p>
+
+<pre><code>how the header reads for a viewer who can see dozens of projects: every one is rendered, with no overflow, grouping or search affordance
+</code></pre>
+
+<p>product owner</p>
+
+<p>Unknown</p>
+
+<pre><code>whether the sibling board-family pages, the change report and the issue detail, need the same affordance
+</code></pre>
+
+<p>product owner</p>
+
+<p>Unknown</p>
+
+<pre><code>whether a viewer wants the current board named in the switcher region as well as in the board heading
+</code></pre>
+
+<p>product owner</p>
+
+<h5>Models</h5>
+
+<p>Quint</p>
+
+<p>docs/feature/project-switcher/design/project_switcher.qnt</p>
+
+<h6>Properties</h6>
+
+<p>everyOtherOpenableBoardIsOnePressAway</p>
+
+<p>Invariant</p>
+
+<pre><code>When the read answered, every board the viewer can open except the current one is in the offered set.
+</code></pre>
+
+<p>project_switcher_options</p>
+
+<p>crates/foundry-app/src/project_switcher.rs</p>
+
+<p>everyOfferedBoardIsOneTheViewerCanOpen</p>
+
+<p>Invariant</p>
+
+<pre><code>The projects of the offered set are a subset of the boards the viewer can open.
+</code></pre>
+
+<p>project_switcher_options</p>
+
+<p>crates/foundry-app/src/project_switcher.rs</p>
+
+<p>noOfferLeadsBackToTheCurrentBoard</p>
+
+<p>Invariant</p>
+
+<pre><code>The current board is not among the projects of the offered set.
+</code></pre>
+
+<p>project_switcher_options</p>
+
+<p>crates/foundry-app/src/project_switcher.rs</p>
+
+<p>everyAddressIsItsOwnStoredBoard</p>
+
+<p>Invariant</p>
+
+<pre><code>Each offered address is the stored team and project slug pair of its own project.
+</code></pre>
+
+<p>ProjectSwitcherOption.href</p>
+
+<p>crates/foundry-app/src/project_switcher.rs</p>
+
+<p>aFailedListReadOffersNoBoard</p>
+
+<p>Invariant</p>
+
+<pre><code>When the read did not answer, the offered set is empty.
+</code></pre>
+
+<p>resolve_project_switcher</p>
+
+<p>crates/foundry-app/src/project_switcher.rs</p>
+
+<h6>Atoms</h6>
+
+<p>State</p>
+
+<p>visible</p>
+
+<p>the rows of Store::list_projects_for_workspace(workspace_id, user_id)</p>
+
+<p>crates/foundry-store/src/lib.rs:1075</p>
+
+<p>None.</p>
+
+<p>State</p>
+
+<p>current</p>
+
+<p>the (team_slug, project_slug) pair show_board resolved from the request path</p>
+
+<p>crates/foundry-app/src/projects.rs:240</p>
+
+<p>None.</p>
+
+<p>State</p>
+
+<p>readOk</p>
+
+<p>whether that read answered, at the degradation site of resolve_project_switcher</p>
+
+<p>crates/foundry-app/src/project_switcher.rs</p>
+
+<p>None.</p>
+
+<p>State</p>
+
+<p>offered</p>
+
+<p>BoardPage.project_switcher as rendered</p>
+
+<p>crates/foundry-app/src/views.rs:665</p>
+
+<p>None.</p>
+
+<p>Constant</p>
+
+<p>allProjects</p>
+
+<p>model-only: no runtime symbol holds the workspace project universe</p>
+
+<p>docs/feature/project-switcher/design/project_switcher.qnt</p>
+
+<p>None.</p>
+
+<p>Action</p>
+
+<p>arrive</p>
+
+<p>one show_board render</p>
+
+<p>crates/foundry-app/src/projects.rs:238</p>
+
+<pre><code>one HTTP GET render: the member-scoped read and the page render both happen inside it and the model collapses them into a single step, so it claims nothing about a change between them
+</code></pre>
+
+<h6>Assumptions</h6>
+
+<pre><code>the board gate already admitted the current board, so the viewer can open it
+</code></pre>
+
+<pre><code>the member-scoped read rows are exactly the boards the team-scoped gate admits, which is what fix-hide-unreachable-boards established
+</code></pre>
+
+<pre><code>a board address is the stored (team_slug, project_slug) pair of a row
+</code></pre>
+
+<pre><code>the list read either answers its rows or answers nothing at all
+</code></pre>
+
+<pre><code>one state is one rendered board page: the model carries no ordering, no markup and no concurrency
+</code></pre>
+
+<h6>Mutants</h6>
+
+<p>######## N1</p>
+
+<pre><code>The rule offers only the default project, the shipped ADR-003 first-project-only rail resolution; killed by a counterexample where a second visible board is left unoffered.
+</code></pre>
+
+<h6>Kills</h6>
+
+<p>everyOtherOpenableBoardIsOnePressAway</p>
+
+<p>######## N2</p>
+
+<pre><code>The rule offers the workspace project universe instead of the member-scoped rows; killed by a counterexample offering a board of a team the viewer is not on.
+</code></pre>
+
+<h6>Kills</h6>
+
+<p>everyOfferedBoardIsOneTheViewerCanOpen</p>
+
+<p>######## N3</p>
+
+<pre><code>The rule drops the exclusion of the current board; killed by a counterexample offering the board the viewer is on.
+</code></pre>
+
+<h6>Kills</h6>
+
+<p>noOfferLeadsBackToTheCurrentBoard</p>
+
+<p>######## N4</p>
+
+<pre><code>The rule addresses each board with the slug its display name would produce; killed by a counterexample on the renamed project.
+</code></pre>
+
+<h6>Kills</h6>
+
+<p>everyAddressIsItsOwnStoredBoard</p>
+
+<p>######## N5</p>
+
+<pre><code>The rule ignores the failed read and offers the rows anyway; killed by a counterexample offering destinations while the read did not answer.
+</code></pre>
+
+<h6>Kills</h6>
+
+<p>aFailedListReadOffersNoBoard</p>
+
+<h5>Closure</h5>
+
+<pre><code>the board page project-switcher destinations
+</code></pre>
+
+<p>Safety</p>
+
+<p>Pass</p>
+
+<p>DesignedNotBuilt</p>
+
+<pre><code>The three exclusions - a board the viewer cannot open, the current board, an address derived from a display name - hold as invariants under quint verify on the Apalache backend and quint run --invariant, each killed by its own mutant. No production code exists yet.
+</code></pre>
+
+<h6>Evidence</h6>
+
+<p>docs/feature/project-switcher/design/project_switcher.qnt</p>
+
+<p>docs/feature/project-switcher/design/verification-receipt.md</p>
+
+<pre><code>the board page project-switcher destinations
+</code></pre>
+
+<p>Inhabitation</p>
+
+<p>Pass</p>
+
+<p>DesignedNotBuilt</p>
+
+<pre><code>An intended non-empty destination list is constructible from admitted input: three member-scoped rows on two teams with the middle row current yield two destinations through project_switcher_options; the model carries a non-empty offered set in every non-degraded state with two openable boards.
+</code></pre>
+
+<h6>Evidence</h6>
+
+<p>docs/feature/project-switcher/design/project_switcher.qnt</p>
+
+<p>docs/feature/project-switcher/design/verification-receipt.md</p>
+
+<pre><code>the board page project-switcher destinations
+</code></pre>
+
+<p>PublicReachability</p>
+
+<p>Pass</p>
+
+<p>DesignedNotBuilt</p>
+
+<pre><code>The chain is acyclic and buildable: the rows of Store::list_projects_for_workspace (crates/foundry-store/src/lib.rs:1075) reach project_switcher_options (crates/foundry-app/src/project_switcher.rs, to be created), then BoardPage.project_switcher (crates/foundry-app/src/views.rs:665), then crates/foundry-app/templates/board.html, observed by HTTP GET /team/{team_slug}/project/{project_slug} at crates/foundry-app/src/projects.rs:238. Every hop but the new module is an existing symbol.
+</code></pre>
+
+<h6>Evidence</h6>
+
+<p>docs/feature/project-switcher/design/project_switcher.qnt</p>
+
+<p>docs/feature/project-switcher/design/verification-receipt.md</p>
+
+<pre><code>the board page project-switcher destinations
+</code></pre>
+
+<p>Liveness</p>
+
+<p>Pass</p>
+
+<p>DesignedNotBuilt</p>
+
+<pre><code>No liveness claim applies: one synchronous render answers or degrades inside the request, and the slice has no queue, retry, background step, lock or eventual state, so nothing must eventually happen. The model carries no temporal property and no fairness assumption.
+</code></pre>
+
+<h6>Evidence</h6>
+
+<p>docs/feature/project-switcher/design/project_switcher.qnt</p>
+
+<p>docs/feature/project-switcher/design/verification-receipt.md</p>
+
+<h5>Risks</h5>
+
+<h6>Y1</h6>
+
+<p>Stressor</p>
+
+<pre><code>Negates the assumption that the list read answers: the member-scoped read errors or times out.
+</code></pre>
+
+<pre><code>The board page answers 200 with its heading and its columns.
+</code></pre>
+
+<pre><code>No destination is offered at all.
+</code></pre>
+
+<pre><code>A 500, a stale destination list, or an address built from anything but a stored row.
+</code></pre>
+
+<pre><code>While the read keeps failing the viewer can leave the board only by the rail Board item or the dashboard; nothing tells them the switcher is degraded rather than empty.
+</code></pre>
+
+<p>crates/foundry-app/src/project_switcher.rs</p>
+
+<h6>Y2</h6>
+
+<p>Stressor</p>
+
+<pre><code>Negates the assumption that a workspace holds a handful of projects: the viewer can see dozens.
+</code></pre>
+
+<pre><code>Every visible board stays one press away.
+</code></pre>
+
+<pre><code>The switcher row wraps and the page header grows.
+</code></pre>
+
+<pre><code>The board columns becoming unreachable, or the page failing to render.
+</code></pre>
+
+<pre><code>No overflow, grouping, search or pagination affordance; the header cost grows linearly with the project count.
+</code></pre>
+
+<p>product owner</p>
+
+<h6>Y3</h6>
+
+<p>Stressor</p>
+
+<pre><code>Negates the assumption that team membership holds still: the viewer is removed from a team between the render and the press.
+</code></pre>
+
+<pre><code>The team-scoped gate still decides who enters a board.
+</code></pre>
+
+<pre><code>The offered destination answers the shipped uniform not-found page with no slug echoed.
+</code></pre>
+
+<pre><code>The destination opening a board the gate would now refuse.
+</code></pre>
+
+<pre><code>The page is a snapshot and is never revalidated after render; the stale destination survives until the next load.
+</code></pre>
+
+<p>crates/foundry-app/src/projects.rs:238</p>
+
+<h6>Y4</h6>
+
+<p>Stressor</p>
+
+<pre><code>Second stressor set, walked over the finished design: negates the assumption that a project slug outlives the render - a project is renamed, soft-deleted or restored after the page was served.
+</code></pre>
+
+<pre><code>Every destination keeps addressing its own stored slug pair, which a rename does not change.
+</code></pre>
+
+<pre><code>A destination to a project deleted after the render answers the uniform not-found page.
+</code></pre>
+
+<pre><code>An address re-derived from a display name, which a name-only rename would break.
+</code></pre>
+
+<pre><code>A destination can address a project that no longer exists; the viewer sees the uniform not-found page and must reload the board.
+</code></pre>
+
+<p>crates/foundry-app/src/project_switcher.rs</p>
+
+<h6>Y5</h6>
+
+<p>SinglePointOfFailure</p>
+
+<pre><code>Store::list_projects_for_workspace now feeds three surfaces: the dashboard project list, the rail Board href and the switcher.
+</code></pre>
+
+<pre><code>One owner decides which boards may be offered, so the three surfaces cannot disagree.
+</code></pre>
+
+<pre><code>All three degrade together when that read fails.
+</code></pre>
+
+<pre><code>A second project-list query for any of the three surfaces.
+</code></pre>
+
+<pre><code>A wrong filter in that one query mis-offers boards on three surfaces at once; the store test crates/foundry-store/tests/list_projects_for_workspace.rs and the new check-arch owner law are its only guards.
+</code></pre>
+
+<p>crates/foundry-store/src/lib.rs:1075</p>
+
+<h6>Y6</h6>
+
+<p>Bypass</p>
+
+<pre><code>The template is text and Rust refuses only a missing field: a literal address typed into the switcher region, or a hand-built ProjectSwitcherOption or format! address elsewhere in foundry-app, is representable and compiles.
+</code></pre>
+
+<pre><code>The single producer stays the only intended path.
+</code></pre>
+
+<pre><code>Nothing: the bypass has no legitimate use on this surface.
+</code></pre>
+
+<pre><code>A destination address that no stored row produced.
+</code></pre>
+
+<pre><code>No type refuses it; the acceptance oracle two-project scenario and the check-arch owner law are what catch it.
+</code></pre>
+
+<p>xtask/src/check_arch.rs</p>
+
+<h5>Architectural tests</h5>
+
+<h6>T1</h6>
+
+<pre><code>The member-scoped read is the single owner of which boards may be offered: no production source under crates/foundry-app/src outside instance_admin.rs may name Store::list_projects_for_instance or any workspace-wide project read, so no surface that offers a board can be built from rows the team-scoped gate would refuse. The law is enumerated from the crate sources, so a surface added later is governed without editing the rule, and an unreadable source tree is itself the violation.
+</code></pre>
+
+<p>xtask/src/check_arch.rs</p>
+
+<pre><code>scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo xtask check-arch
+</code></pre>
+
+<h5>Contract tests</h5>
+
+<p>None.</p>
+
+<h2>ADRs</h2>
+
+<p>- 004 Board page offers every other visible board — Accepted</p>
+
+</body></html>

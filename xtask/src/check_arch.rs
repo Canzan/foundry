@@ -108,6 +108,7 @@ fn source_violations(root: &Path) -> Vec<String> {
     violations.extend(check_oidc_alg_pin(root));
     violations.extend(check_app_tenant_scoping(root));
     violations.extend(check_app_no_slugify_definition(root));
+    violations.extend(check_member_scoped_read_owner(root));
     violations.extend(check_no_static_lane_list(root));
     violations.extend(check_lane_position_deferrable(root));
     violations.extend(check_board_modules_have_no_keydown_listener(root));
@@ -179,7 +180,7 @@ pub fn run(args: Vec<String>) -> ExitCode {
     let verdict = verdict(&args);
     match &verdict {
         Verdict::Passed => println!(
-            "check-arch: boundary guard PASSED (api≠HTML, api≠ad-hoc-authz, api≠mint, JWT alg pinned to [EdDSA] + OIDC to [RS256], tenant-scoping by resolved ActingWorkspace, single slugify in foundry-core, no static lane list in app/api, the lanes position constraint is still DEFERRABLE, no board-*.js registers a keydown listener, nothing outside migration 0017 UPDATEs users.provisioned_at (D9), both publish workflows stamp every image with its commit and the Dockerfile hands it to build.rs (AC-8), every /static reference resolves, every content-hashed filename is its own sha256 prefix, every VENDOR.md sha256 recomputes, every head script of the document shell whose asset names a browser store and names documentElement is render-blocking — none carries defer, async or type=module — and every other head script of that shell carries defer, so none of them sits on the render-blocking path for nothing (pre-paint-script), every member of the left-nav partial — each sidebar__item and the sign-out button — carries exactly one inline svg.sidebar__icon and exactly one span.sidebar__label holding its whole word and no aria-label, enumerated from the file rather than counted (rail-member), every aria-current and every sidebar__item--active of that partial sits inside an {{% if nav.is_...() %}} condition over the carrier's active section, with no literal mark and no condition shared by two members (mark-carrier), no colour literal outside the three stylesheet token regions, the three stylesheet token regions declare the identical colour-token set, the workspace-name refusal copy lives only in foundry-core and no production door calls create_initial_workspace, the project-name refusal copy lives only in foundry-core and no door calls insert_project, no production door calls seed_row_predating_name_rule and no crate but its seam file disables a trigger or sets session_replication_role, the team-name refusal copy lives only in foundry-core, teams and team_lifecycle_events are written only by foundry-store and no door calls create_team_with_lead, rename_team_with_audit or delete_team_if_empty, projects, live_projects and project_lifecycle_events are written only by foundry-store and no door calls rename_project_with_audit, soft_delete_project or restore_deleted_project (project-lifecycle-one-seam), every foundry-store writer of issues, comments, attachments, lanes, change events, integration routes or email choices holds lock_live_project on its transaction before its first write (project-lifecycle-write-guard), foundry-integrations depends only on foundry-core, serde, serde_json, async-trait, uuid, time and ipnet (integrations-pure-core), no integrations file but the two capability seams names foundry_store::Store (integrations-store-capability), a SealedSecret is opened and the secrets key unwrapped only under foundry-app's integrations module and the doctor rotation command (integrations-secret-seam), no production src outside foundry-store's integrations instance module names an instance integration table in SQL (integrations-instance-tables), no production src writes a sealed column outside the fenced store functions (integrations-seal-fence), every naming of the worker's claimant seam, the outbound seam or the generated-key seam is gated on test-support, the claimant and generated-key seams carry their unique markers and the Dockerfile builds exactly -p foundry-app --bin foundry then refuses a binary carrying either marker (integrations-test-seam), no reqwest client is built under foundry-app's integrations module but OutboundHttp's, with redirect(Policy::none()) and no_proxy(), and the fixed-host Slack client's, with redirect(Policy::none()) (integrations-outbound-client-seam), no crate but foundry-store's project_lifecycle module names the projects base table in SQL or as an exact literal outside the four reviewed exempt items (project-lifecycle-live-reads), every foundry-store query filtering on key_prefix, a slug or an issue number also compares workspace_id, team_id or project_id to a bound parameter in the same disjunct (store-natural-key-scoped), the code's /api/v1 routes, path parameters, request bodies and success answers equal crates/foundry-api/openapi.json, with no operation undescribed (api-openapi-operations), every described operation's statuses, body kinds and error codes, derived from the code by fail-closed reachability through status_for, equal the description's (api-openapi-statuses), /docs/api stays put, only its template loads swagger-ui, its initializer reaches only this Foundry, pins url, validatorUrl \"none\", persistAuthorization, queryConfigEnabled and withCredentials and names no other description, storage or eval, its template carries no inline script, handler or style, its script-src is 'self' alone and the vendored swagger-ui.css loads nothing (api-docs-page); the drift check's type-derived layer is the foundry-api tests wire_shapes_match_document, document_is_valid_openapi_3_1 and info_version_is_the_release, dependency direction)"
+            "check-arch: boundary guard PASSED (api≠HTML, api≠ad-hoc-authz, api≠mint, JWT alg pinned to [EdDSA] + OIDC to [RS256], tenant-scoping by resolved ActingWorkspace, single slugify in foundry-core, no source under crates/foundry-app/src outside instance_admin.rs names a workspace-wide project read, so every surface that offers a board is built from the member-scoped read alone (member-scoped-read-owner), no static lane list in app/api, the lanes position constraint is still DEFERRABLE, no board-*.js registers a keydown listener, nothing outside migration 0017 UPDATEs users.provisioned_at (D9), both publish workflows stamp every image with its commit and the Dockerfile hands it to build.rs (AC-8), every /static reference resolves, every content-hashed filename is its own sha256 prefix, every VENDOR.md sha256 recomputes, every head script of the document shell whose asset names a browser store and names documentElement is render-blocking — none carries defer, async or type=module — and every other head script of that shell carries defer, so none of them sits on the render-blocking path for nothing (pre-paint-script), every member of the left-nav partial — each sidebar__item and the sign-out button — carries exactly one inline svg.sidebar__icon and exactly one span.sidebar__label holding its whole word and no aria-label, enumerated from the file rather than counted (rail-member), every aria-current and every sidebar__item--active of that partial sits inside an {{% if nav.is_...() %}} condition over the carrier's active section, with no literal mark and no condition shared by two members (mark-carrier), no colour literal outside the three stylesheet token regions, the three stylesheet token regions declare the identical colour-token set, the workspace-name refusal copy lives only in foundry-core and no production door calls create_initial_workspace, the project-name refusal copy lives only in foundry-core and no door calls insert_project, no production door calls seed_row_predating_name_rule and no crate but its seam file disables a trigger or sets session_replication_role, the team-name refusal copy lives only in foundry-core, teams and team_lifecycle_events are written only by foundry-store and no door calls create_team_with_lead, rename_team_with_audit or delete_team_if_empty, projects, live_projects and project_lifecycle_events are written only by foundry-store and no door calls rename_project_with_audit, soft_delete_project or restore_deleted_project (project-lifecycle-one-seam), every foundry-store writer of issues, comments, attachments, lanes, change events, integration routes or email choices holds lock_live_project on its transaction before its first write (project-lifecycle-write-guard), foundry-integrations depends only on foundry-core, serde, serde_json, async-trait, uuid, time and ipnet (integrations-pure-core), no integrations file but the two capability seams names foundry_store::Store (integrations-store-capability), a SealedSecret is opened and the secrets key unwrapped only under foundry-app's integrations module and the doctor rotation command (integrations-secret-seam), no production src outside foundry-store's integrations instance module names an instance integration table in SQL (integrations-instance-tables), no production src writes a sealed column outside the fenced store functions (integrations-seal-fence), every naming of the worker's claimant seam, the outbound seam or the generated-key seam is gated on test-support, the claimant and generated-key seams carry their unique markers and the Dockerfile builds exactly -p foundry-app --bin foundry then refuses a binary carrying either marker (integrations-test-seam), no reqwest client is built under foundry-app's integrations module but OutboundHttp's, with redirect(Policy::none()) and no_proxy(), and the fixed-host Slack client's, with redirect(Policy::none()) (integrations-outbound-client-seam), no crate but foundry-store's project_lifecycle module names the projects base table in SQL or as an exact literal outside the four reviewed exempt items (project-lifecycle-live-reads), every foundry-store query filtering on key_prefix, a slug or an issue number also compares workspace_id, team_id or project_id to a bound parameter in the same disjunct (store-natural-key-scoped), the code's /api/v1 routes, path parameters, request bodies and success answers equal crates/foundry-api/openapi.json, with no operation undescribed (api-openapi-operations), every described operation's statuses, body kinds and error codes, derived from the code by fail-closed reachability through status_for, equal the description's (api-openapi-statuses), /docs/api stays put, only its template loads swagger-ui, its initializer reaches only this Foundry, pins url, validatorUrl \"none\", persistAuthorization, queryConfigEnabled and withCredentials and names no other description, storage or eval, its template carries no inline script, handler or style, its script-src is 'self' alone and the vendored swagger-ui.css loads nothing (api-docs-page); the drift check's type-derived layer is the foundry-api tests wire_shapes_match_document, document_is_valid_openapi_3_1 and info_version_is_the_release, dependency direction)"
         ),
         Verdict::UnparseableArguments(message) => eprintln!("check-arch: {message}"),
         Verdict::Violations(violations) => {
@@ -692,6 +693,93 @@ fn check_app_no_slugify_definition(root: &Path) -> Vec<String> {
                 "single slugify: {} defines `fn slugify(` — the ONLY production slug derivation is `foundry_core::slugify`, minted once at creation time; a private re-derivation is the regression class that 404s every board card after a display-name-only rename (ADR-PROJECT-RENAME-001)",
                 rel(root, &file),
             ));
+        }
+    }
+    violations
+}
+
+// ---------------------------------------------------------------------------
+// project-switcher T1 — `member-scoped-read-owner`
+// ---------------------------------------------------------------------------
+
+/// The rule id, the prefix of every violation it reports.
+const MEMBER_SCOPED_READ_ID: &str = "member-scoped-read-owner";
+/// The ONE file under `crates/foundry-app/src` that may name an instance-wide
+/// project read: the instance-admin surface, whose reader is a super-admin
+/// acting ACROSS workspaces and which offers no board.
+const MEMBER_SCOPED_READ_OWNER: &str = "instance_admin.rs";
+/// The workspace-wide project reads no board-offering surface may name. Each
+/// answers rows the team-scoped board gate would refuse, so a surface built
+/// from them offers a board that 404s on the press.
+const INSTANCE_WIDE_PROJECT_READS: [&str; 1] = ["list_projects_for_instance"];
+const MEMBER_SCOPED_READ_REFERENCE: &str = "project-switcher T1 / \
+     ADR-004: a surface that offers a board reads \
+     Store::list_projects_for_workspace, which is member-scoped to the session \
+     user (the fix-hide-unreachable-boards incident)";
+
+/// `member-scoped-read-owner` (project-switcher T1).
+///
+/// The member-scoped read is the single owner of which boards may be OFFERED:
+/// no `.rs` under `crates/foundry-app/src` outside [`MEMBER_SCOPED_READ_OWNER`]
+/// may name one of [`INSTANCE_WIDE_PROJECT_READS`], so no surface that offers a
+/// board can be built from rows the team-scoped gate would refuse. The law is
+/// ENUMERATED from the crate's sources, so a surface added later is governed
+/// without editing the rule.
+///
+/// Comments and string literals are not code: a doc comment that explains the
+/// instance-wide read (this rule's own prose, `views.rs`'s carrier docs) is not
+/// a call site. Every violation names `file:line`. An unreadable
+/// source tree, or a tree holding no app source at all, is itself the violation
+/// — the rule never passes vacuously.
+fn check_member_scoped_read_owner(root: &Path) -> Vec<String> {
+    let app_src = root.join("crates").join("foundry-app").join("src");
+    let (sources, unreadable) = files_under(&app_src, "rs", &|_| false);
+    let mut violations: Vec<String> = unreadable
+        .iter()
+        .map(|dir| {
+            format!(
+                "{MEMBER_SCOPED_READ_ID}: cannot list {} — it could not be checked for a \
+                 workspace-wide project read ({MEMBER_SCOPED_READ_REFERENCE}).",
+                rel(root, dir)
+            )
+        })
+        .collect();
+    if sources.is_empty() {
+        violations.push(format!(
+            "{MEMBER_SCOPED_READ_ID}: {} holds no Rust source, so the law quantifies over \
+             nothing ({MEMBER_SCOPED_READ_REFERENCE}).",
+            rel(root, &app_src)
+        ));
+        return violations;
+    }
+    for file in &sources {
+        if file.file_name().and_then(|name| name.to_str()) == Some(MEMBER_SCOPED_READ_OWNER) {
+            continue;
+        }
+        let Ok(contents) = std::fs::read_to_string(file) else {
+            violations.push(format!(
+                "{MEMBER_SCOPED_READ_ID}: cannot read {} ({MEMBER_SCOPED_READ_REFERENCE}).",
+                rel(root, file)
+            ));
+            continue;
+        };
+        // `RustSource::code` is the source with every comment and every string
+        // literal's contents blanked, so only real code is read.
+        let code = RustSource::scan(&contents).code;
+        for read in INSTANCE_WIDE_PROJECT_READS {
+            let mut from = 0;
+            while let Some(found) = code[from..].find(read) {
+                let at = from + found;
+                let line = code[..at].matches('\n').count() + 1;
+                violations.push(format!(
+                    "{MEMBER_SCOPED_READ_ID}: {}:{line} names `{read}` — a workspace-wide \
+                     project read outside {MEMBER_SCOPED_READ_OWNER}; its rows include boards \
+                     this viewer may not open, so any surface that offers one of them sends her \
+                     to a refusal ({MEMBER_SCOPED_READ_REFERENCE}).",
+                    rel(root, file)
+                ));
+                from = at + read.len();
+            }
         }
     }
     violations
@@ -18680,5 +18768,94 @@ cc = "1"
                 "{form}: {violations:?}"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod member_scoped_read_owner_tests {
+    //! project-switcher T1 — injected-violation gold tests for
+    //! `member-scoped-read-owner`, the `external_integration_plugins`
+    //! gold-test idiom: a staged tree under `--root`, the rule run against it,
+    //! the violation named by `file:line`. Every test also pins the real tree,
+    //! so an always-pass mutant dies.
+
+    use super::*;
+
+    fn stage(files: &[(&str, &str)]) -> tempfile::TempDir {
+        let dir = tempfile::tempdir().expect("tempdir");
+        for (rel_path, body) in files {
+            let path = dir.path().join(rel_path);
+            std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+            std::fs::write(&path, body).expect("write fixture");
+        }
+        dir
+    }
+
+    const OWNER: &str = "crates/foundry-app/src/instance_admin.rs";
+    const SWITCHER: &str = "crates/foundry-app/src/project_switcher.rs";
+    const CARRIER: &str = "crates/foundry-app/src/views.rs";
+
+    /// The owner surface: the instance-admin page reads every workspace's
+    /// projects on purpose, and offers no board.
+    const OWNER_BODY: &str = "pub async fn instance_projects(state: &AppState) {\n    \
+         let rows = state.store.list_projects_for_instance().await;\n}\n";
+
+    /// A clean board-offering surface: it reads the member-scoped list, and the
+    /// instance-wide read is NAMED only in a doc comment and in a string
+    /// literal — the `views.rs` carrier-doc class, which must stay green.
+    const CLEAN_CARRIER_BODY: &str =
+        "/// A slice of the ONE instance-wide `list_projects_for_instance` read.\n\
+         pub async fn rows(state: &AppState) {\n    \
+         let rows = state.store.list_projects_for_workspace(ws, user).await;\n    \
+         let read = \"list_projects_for_instance\";\n}\n";
+
+    /// A clean tree: the owner names the read, nobody else does in code.
+    fn clean() -> tempfile::TempDir {
+        stage(&[(OWNER, OWNER_BODY), (CARRIER, CLEAN_CARRIER_BODY)])
+    }
+
+    #[test]
+    fn member_scoped_read_owner_passes_on_the_tree_and_on_a_clean_staged_tree() {
+        let shipped = check_member_scoped_read_owner(&workspace_root());
+        assert!(
+            shipped.is_empty(),
+            "the shipped tree reads the instance-wide list only in instance_admin.rs: {shipped:?}"
+        );
+        let staged = check_member_scoped_read_owner(clean().path());
+        assert!(staged.is_empty(), "{staged:?}");
+    }
+
+    #[test]
+    fn member_scoped_read_owner_refuses_the_read_in_a_board_offering_surface() {
+        let planted = stage(&[
+            (OWNER, OWNER_BODY),
+            (CARRIER, CLEAN_CARRIER_BODY),
+            (
+                SWITCHER,
+                "pub async fn resolve(state: &AppState) {\n    \
+                 let rows = state.store.list_projects_for_instance().await;\n}\n",
+            ),
+        ]);
+        let violations = check_member_scoped_read_owner(planted.path());
+        assert_eq!(violations.len(), 1, "{violations:?}");
+        assert!(
+            violations[0].starts_with("member-scoped-read-owner: ")
+                && violations[0].contains(&format!("{SWITCHER}:2"))
+                && violations[0].contains("list_projects_for_instance"),
+            "the violation names the offending file, its line and the read: {violations:?}"
+        );
+    }
+
+    #[test]
+    fn member_scoped_read_owner_fails_closed_on_a_tree_it_cannot_read() {
+        let missing = check_member_scoped_read_owner(stage(&[]).path());
+        assert!(
+            !missing.is_empty()
+                && missing
+                    .iter()
+                    .all(|v| v.starts_with("member-scoped-read-owner: ")
+                        && v.contains("crates/foundry-app/src")),
+            "a tree with no app source fails closed rather than passing vacuously: {missing:?}"
+        );
     }
 }

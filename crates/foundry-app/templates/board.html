@@ -3,6 +3,16 @@
 {% block app_content %}
 <header class="project-header"><h1>{{ project_name }}</h1><p class="project-key"><span class="project-key__label">Key prefix</span><span data-key-prefix="{{ key_prefix }}">{{ key_prefix }}</span></p></header>
 <nav class="board-actions"><a class="report-link button secondary" href="/team/{{ team_slug }}/project/{{ project_slug }}/report">Change report</a>{% if can_manage %}<a class="integrations-link button secondary" href="/team/{{ team_slug }}/project/{{ project_slug }}/integrations">Integrations</a>{% endif %}</nav>
+{# project-switcher: the ONE region this page carries for changing project.
+   ALWAYS rendered and always named in words (aria-label), whatever it has to
+   offer: with no other board the viewer can open it says so in place of its
+   links, so an empty switcher and a forgotten switcher never read the same
+   page. Each destination is a plain link — she can open it in a new tab,
+   bookmark it and follow it with scripts off — and the addresses come from the
+   stored slugs the view model carries, never from a display name. Reuses the
+   shipped `board-actions` row and `button secondary` rules, so the
+   content-hashed stylesheet is untouched. #}
+<nav class="board-actions project-switcher" aria-label="Change project">{% if project_switcher.is_empty() %}<span class="project-switcher__empty">No other boards</span>{% else %}{% for option in project_switcher %}<a class="project-switcher__link button secondary" href="{{ option.href }}">{{ option.name }}</a>{% endfor %}{% endif %}</nav>
 <button type="button" data-action="new-issue" hx-get="/team/{{ team_slug }}/project/{{ project_slug }}/issues/new" hx-target="#modal-root" hx-swap="innerHTML">New issue</button>
 {# id="board-columns": the lane-delete confirm's out-of-band swap target
    (board-lane-management, architecture-design.md §5.3). The columns loop
