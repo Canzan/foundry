@@ -39,7 +39,7 @@ pub const SHARED_IMAGE: &str = "foundry-acceptance:latest";
 /// Filesystem location of the workspace root (= the directory that
 /// owns `docker-compose.yml`). Computed at compile time from this
 /// file's path so it works regardless of `cargo test` cwd.
-fn workspace_root() -> PathBuf {
+pub(crate) fn workspace_root() -> PathBuf {
     // CARGO_MANIFEST_DIR for foundry-acceptance is .../crates/foundry-acceptance.
     let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     manifest
