@@ -7,6 +7,36 @@ minor-version breaking changes, flagged with a `BREAKING` heading.
 
 ## [Unreleased]
 
+## [v0.23.0] - 2026-11-30
+
+### Added
+
+- **Project switcher on the board.** Every project board now carries a labelled
+  "Change project" group beside the board actions, offering every other project
+  board the viewer can open — the default project included — by name, in the
+  board list's own order. The board the viewer is on is never offered back, a
+  board the viewer cannot open is never offered at all, and a viewer whose only
+  board is the one shown sees "No other boards" in place of links.
+
+### Fixed
+
+- **Stopping Foundry is now bounded.** On SIGTERM (or Ctrl-C) the server gives
+  in-flight work a stop allowance — `FOUNDRY_SHUTDOWN_GRACE_SECONDS`, default
+  10 — counted from the signal, then ends itself and releases both the
+  application and metrics listeners. An open realtime (SSE) stream can no
+  longer hold shutdown open indefinitely and leave the metrics port bound, so
+  the next start no longer refuses with "Address already in use".
+- **`run.sh` tells the truth about reaping.** It re-checks liveness after
+  SIGTERM, escalates to SIGKILL after the allowance, waits for both ports, and
+  prints the success line only when the old process is really gone — otherwise
+  it names the surviving pid or held port and refuses to start a new instance.
+  Malformed `FOUNDRY_SHUTDOWN_GRACE_SECONDS` or `METRICS_PORT` values now fall
+  back to their defaults with a visible note instead of aborting the reaper.
+- The k8s deploy manifests name the real stop-allowance setting
+  (`FOUNDRY_SHUTDOWN_GRACE_SECONDS`) and derive `terminationGracePeriodSeconds`
+  from it; the acceptance compose scenarios stage their own default `.env`, so
+  the `@docker-compose` lane passes in the isolated test VM.
+
 ## [v0.22.0] - 2026-11-28
 
 ### Added
