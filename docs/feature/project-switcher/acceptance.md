@@ -460,4 +460,42 @@ None.
 
 ## Examination
 
-None.
+### E1
+
+not_examined
+
+```text
+No board page was ever rendered: the probe harness failed to build the candidate (rsync of the worktree .git aborted), so no observation exists of a visible, labelled project-changing control (O2, O3). The public projection carries no board template (O4). Prerequisite: a bootable probe instance. Owner: evidence-capture (harness/host). Remedy: make examine-foundry sync a git-worktree candidate, or run the examination against a checkout whose .git is a directory; then re-probe browser <viewer> go <board> look.
+```
+
+### E2
+
+not_examined
+
+```text
+No destination list was observed. The subject never started, so the human-readable names of other visible projects, and the presence of the default project among them, were never captured (O2, O3); no public document lists them (O4). Same prerequisite, owner and remedy as E1; then re-probe the board page of a viewer on two teams (Priya) and read its switcher destinations.
+```
+
+### E3
+
+not_examined
+
+```text
+No landing was observed. With no running instance, choosing a destination, the answered status, the heading identifying the chosen project and that project's own items were all uncapturable (O2, O3). Same prerequisite, owner and remedy as E1; then re-probe browser go <board A>, click <project B>, look, and compare the landed heading and items with get <board B>.
+```
+
+### E4
+
+not_examined
+
+```text
+No start point was observed. Switching from a non-default board and returning to the default project's board could not be attempted, because no board of any project was reachable (O2, O3). Same prerequisite, owner and remedy as E1; then re-probe both directions between the two boards a two-team viewer can see.
+```
+
+### E5
+
+not_examined
+
+```text
+The negative case, probed first by design, was also uncapturable. Requests as Lena (team Backend only) and as Tomas (on no team) for another team's board returned only 'no probe instance is running' (O2), so neither the absence of an unopenable project from the destination list nor the refusal of a direct visit was observed (O3, O4). Same prerequisite, owner and remedy as E1; then re-probe get <restricted viewer> <other team board> for its refusal and read that viewer's switcher destinations.
+```
