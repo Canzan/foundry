@@ -327,6 +327,32 @@ impl FoundrySubprocess {
         })
     }
 
+    /// The OS process id, while the process is still owned by this
+    /// handle. A test that SIGNALS the process (rather than killing it
+    /// through [`Drop`]) needs the pid: `Child::kill()` is SIGKILL, which
+    /// proves nothing about a graceful stop. `None` once the child has
+    /// been reaped.
+    pub fn process_id(&self) -> Option<u32> {
+        self.process.id()
+    }
+
+    /// Wait up to `timeout` for the process to end BY ITSELF, returning
+    /// its exit status, or `None` while it is still running at the
+    /// deadline. Never kills it: a caller observing a shutdown contract
+    /// must be able to tell "ended on its own" from "had to be killed".
+    pub async fn wait_for_exit(&mut self, timeout: Duration) -> Option<std::process::ExitStatus> {
+        let deadline = Instant::now() + timeout;
+        loop {
+            if let Ok(Some(status)) = self.process.try_wait() {
+                return Some(status);
+            }
+            if Instant::now() >= deadline {
+                return None;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    }
+
     /// Best-effort graceful shutdown — kill + reap. Used at scenario
     /// teardown by [`Drop`].
     pub fn shutdown(self) {

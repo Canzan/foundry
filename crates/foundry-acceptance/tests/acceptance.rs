@@ -141,6 +141,8 @@ use foundry_acceptance::steps::feature_release_version_footer as _feature_rvf;
 #[allow(unused_imports)]
 use foundry_acceptance::steps::feature_remaining_surfaces as _feature_remaining;
 #[allow(unused_imports)]
+use foundry_acceptance::steps::feature_shutdown_drain as _feature_shutdown_drain;
+#[allow(unused_imports)]
 use foundry_acceptance::steps::feature_team_lifecycle as _feature_tl;
 #[allow(unused_imports)]
 use foundry_acceptance::steps::feature_team_membership as _feature_tm;

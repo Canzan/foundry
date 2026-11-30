@@ -1,0 +1,209 @@
+{
+"acceptance": {
+"S1": [
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"still_passes_if": "F20",
+"test": "crates/foundry-acceptance/tests/features/shutdown-drain.feature :: A reader's open live stream does not keep the operator from restarting Foundry"
+},
+"expected": "F18",
+"stimulus": "F17",
+"user_result": "F19"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"still_passes_if": "F24",
+"test": "crates/foundry-acceptance/tests/features/shutdown-drain.feature :: A reader's open live stream does not keep the operator from restarting Foundry"
+},
+"expected": "F22",
+"stimulus": "F21",
+"user_result": "F23"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"still_passes_if": "F28",
+"test": "crates/foundry-acceptance/tests/features/shutdown-drain.feature :: A shorter stop allowance ends Foundry sooner"
+},
+"expected": "F26",
+"stimulus": "F25",
+"user_result": "F27"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "NotTested",
+"owner": "crafter",
+"reason": "F32"
+},
+"expected": "F30",
+"stimulus": "F29",
+"user_result": "F31"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "NotTested",
+"owner": "crafter",
+"reason": "F36"
+},
+"expected": "F34",
+"stimulus": "F33",
+"user_result": "F35"
+}
+]
+},
+"counters": {
+"E": 4,
+"F": 36,
+"P": 1,
+"S": 1
+},
+"design": {
+"paradigm": "procedural",
+"slices": {
+"S1": {
+"oracle": "crates/foundry-acceptance/tests/features/shutdown-drain.feature",
+"public_oracle": {
+"expected": "F16",
+"falsifier": "F7",
+"promises": [
+"P1"
+],
+"stimulus": "F5"
+},
+"targets": [
+{
+"change": "Extend",
+"path": "crates/foundry-app/src/main.rs"
+},
+{
+"change": "Extend",
+"path": "run.sh"
+}
+],
+"verification": [
+"scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=shutdown-drain cargo test -p foundry-acceptance --release --test acceptance"
+]
+}
+}
+},
+"expectations": {
+"rows": [
+{
+"id": "E1",
+"lacuna": "F9",
+"promises": [
+"P1"
+],
+"text": "F8"
+},
+{
+"id": "E2",
+"lacuna": "F11",
+"promises": [
+"P1"
+],
+"text": "F10"
+},
+{
+"id": "E3",
+"lacuna": "F13",
+"promises": [
+"P1"
+],
+"text": "F12"
+},
+{
+"blocking": "no",
+"id": "E4",
+"lacuna": "F15",
+"promises": [
+"P1"
+],
+"text": "F14"
+}
+]
+},
+"facts": {
+"F1": "./run.sh: foundry exited during startup: ERROR metrics sidecar listener failed to bind — refusing to start, bind metrics listener on 0.0.0.0:9090, Address already in use (os error 48) — after run.sh printed 'stale Foundry processes reaped' for PID 27223; that PID survived SIGTERM for 2+ hours holding :9090, draining one open realtime connection from a browser tab",
+"F10": "After that exit, every port the old foundry held, the HTTP port and the metrics port, is free. A ./run.sh started immediately after binds both ports and serves requests. The start never fails with 'Address already in use'.",
+"F11": "The oracle sees the ports of one local run on an idle machine. It does not see sockets held in TIME_WAIT under load, a port taken by a different program or another foundry instance, or a helper process or container that keeps a port open after the main process exits.",
+"F12": "run.sh tells the truth about what it stopped. It does not print 'stale Foundry processes reaped', or any other success message, while a foundry process is still alive. If it cannot stop the old server, it says so and does not report a clean restart.",
+"F13": "The oracle sees the message text on the normal path. It does not see a process that resists every signal, a foundry owned by a different user, or the same claim made by stop.sh and restart.sh.",
+"F14": "A browser tab that streamed from the old server recovers against the new server after the restart. Its realtime stream comes back without a manual reload, and the tab does not keep the old process alive.",
+"F15": "The oracle sees a scripted client, not a real browser with many tabs. It does not see reconnect delay over minutes, a long network loss, or whether events sent during the restart gap are lost.",
+"F16": "The process exits within the drain deadline (10 seconds by default, FOUNDRY_SHUTDOWN_GRACE_SECONDS overrides it), the app and metrics listeners are both released, and a new foundry then starts on the same ports",
+"F17": "The operator stops Foundry while a reader holds a live stream open",
+"F18": "Foundry ends by itself inside its stop allowance, which is ten seconds unless the operator shortens it",
+"F19": "The operator gets the machine back at once instead of a Foundry that keeps running for hours after they stopped it",
+"F2": "Restart reliably",
+"F20": "Foundry ends in time because it drops the reader's open stream immediately, rather than letting the stream finish inside the allowance",
+"F21": "The operator starts Foundry again as soon as the stopped instance has ended",
+"F22": "The new Foundry takes the same application port and the same metrics port and answers on both of them",
+"F23": "The restart gives the operator a working instance, instead of a refusal that one of the two ports is still in use",
+"F24": "The restarted Foundry answers the health question on both ports but can no longer serve a live stream to a reader",
+"F25": "The operator sets a one second stop allowance, then stops Foundry while a reader holds a live stream open",
+"F26": "Foundry ends about a second later, well inside five seconds",
+"F27": "The operator can make their own restarts quick, and a long allowance is never forced on them",
+"F28": "Foundry ignores the allowance entirely and always ends immediately, giving open streams no time at all",
+"F29": "The operator runs the restart script, which reports that it reaped the stale Foundry processes",
+"F3": "After SIGTERM, foundry always exits within a bounded drain even while a realtime stream is open, releasing its ports so run.sh can restart it",
+"F30": "The script reports reaped processes only when they have really gone, and never starts Foundry while one of the two ports is still held",
+"F31": "The operator can trust the restart message, instead of reading it and then getting an address-in-use refusal",
+"F32": "The message is shell behaviour of the restart script, outside the public port this oracle drives, and the repository has no shell-test convention to observe a script message through.",
+"F33": "The operator looks for the setting that changes the stop allowance",
+"F34": "The operator text names the setting and its ten second default",
+"F35": "The operator can shorten or lengthen the allowance without reading the source",
+"F36": "Operator prose is not pinned by a public oracle: a test over documentation wording passes while the behaviour is broken. The behaviour behind the setting is observed by the shorter-allowance test; publishing the text belongs to craft.",
+"F4": "SIGTERM with an open realtime stream ends foundry within the drain deadline",
+"F5": "SIGTERM sent to a running foundry that holds one open realtime (SSE) client connection",
+"F7": "The process is still alive after the deadline, or still holds the app or metrics port, so the next start refuses with metrics_listener_bind_failed",
+"F8": "A developer keeps a browser tab open on a realtime (SSE) stream, then stops foundry with Ctrl-C or SIGTERM. The foundry process is gone within a short bounded wait of seconds, not minutes or hours. It never stays alive to drain while the stream is open.",
+"F9": "The oracle sees one open stream from one client in a quiet environment. It does not see many concurrent streams, a client that stops reading or goes half-open, in-flight non-stream requests at the same moment, or whether the cut stream loses work the user cared about."
+},
+"product": {
+"promises": [
+{
+"id": "P1",
+"kind": "Outcome",
+"text": "F3"
+}
+],
+"slices": [
+{
+"id": "S1",
+"observation": "F4",
+"promises": [
+"P1"
+]
+}
+]
+},
+"request": "F1",
+"schema": "nwdes.handoff",
+"scope": {
+"id": "shutdown-drain",
+"kind": "Feature"
+},
+"version": 4,
+"work": {
+"size": "S",
+"value": "F2"
+}
+}
