@@ -81,6 +81,13 @@ const TOMBSTONE_GC_BATCH_SIZE: u64 = 1_000;
 /// see deterministic tick counts.
 const TOMBSTONE_GC_PROD_FIRST_TICK_OFFSET: Duration = Duration::from_secs(30);
 
+/// shutdown-drain S1 — default stop allowance: how long in-flight work
+/// gets after SIGTERM / Ctrl-C before the process ends anyway. Operators
+/// tune it with `FOUNDRY_SHUTDOWN_GRACE_SECONDS` (`.env.example`), and
+/// the acceptance suite sets 1 to observe that the allowance, and not a
+/// fixed wait, is what bounds the stop.
+const DEFAULT_SHUTDOWN_GRACE_SECONDS: u64 = 10;
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     // Subcommand dispatch happens BEFORE we initialise tracing /
@@ -828,9 +835,67 @@ async fn main() -> anyhow::Result<()> {
     let bound = listener.local_addr().unwrap_or(addr);
     tracing::info!(addr = %bound, "foundry listening");
 
-    axum::serve(listener, router)
-        .with_graceful_shutdown(shutdown_signal())
-        .await?;
+    // shutdown-drain S1 — bound the drain. `with_graceful_shutdown` on its
+    // own waits for EVERY open connection to end, and a realtime (SSE)
+    // stream never ends on its own, so a single browser tab watching a
+    // project can hold the stop open without limit: observed 2026-11-29 as
+    // a pid still alive 2+ hours after SIGTERM, still holding the
+    // application and the metrics port, which made the operator's next
+    // start refuse with `metrics_listener_bind_failed`.
+    //
+    // So the drain gets an allowance and no more. The allowance is counted
+    // from the SIGNAL — the oneshot fires inside the graceful-shutdown
+    // future, not after the last request — and when it runs out the process
+    // ends itself with status 0, releasing both listeners.
+    //
+    // `std::process::exit` rather than returning: the promise is that
+    // nothing outlasts the allowance, and a return would still wait on the
+    // runtime drop (blocking tasks, pools) after the deadline has already
+    // passed. The alternative is an orchestrator's SIGKILL at
+    // `terminationGracePeriodSeconds`, which is strictly worse for the
+    // operator: no log line, and a deadline they cannot shorten.
+    let shutdown_grace_seconds: u64 = std::env::var("FOUNDRY_SHUTDOWN_GRACE_SECONDS")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(DEFAULT_SHUTDOWN_GRACE_SECONDS);
+    let (signalled, signal_arrived) = tokio::sync::oneshot::channel::<()>();
+
+    let served = async move {
+        axum::serve(listener, router)
+            .with_graceful_shutdown(async move {
+                shutdown_signal().await;
+                let _ = signalled.send(());
+            })
+            .await?;
+        tracing::info!(
+            event = "shutdown.drained",
+            grace_seconds = shutdown_grace_seconds,
+            "in-flight work finished inside the stop allowance"
+        );
+        anyhow::Ok(())
+    };
+    let allowance_expired = async move {
+        if signal_arrived.await.is_err() {
+            // The server ended without ever being signalled. That outcome
+            // belongs to the branch above, so never expire in its place.
+            std::future::pending::<()>().await;
+        }
+        tokio::time::sleep(Duration::from_secs(shutdown_grace_seconds)).await;
+    };
+
+    tokio::select! {
+        result = served => result?,
+        _ = allowance_expired => {
+            tracing::warn!(
+                event = "shutdown.allowance_expired",
+                grace_seconds = shutdown_grace_seconds,
+                "stop allowance expired with work still in flight (an open \
+                 realtime stream never ends by itself) — ending now and \
+                 releasing the application and metrics listeners"
+            );
+            std::process::exit(0);
+        }
+    }
 
     Ok(())
 }

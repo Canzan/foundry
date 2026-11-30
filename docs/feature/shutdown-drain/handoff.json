@@ -101,6 +101,22 @@
 {
 "change": "Extend",
 "path": "run.sh"
+},
+{
+"change": "Extend",
+"path": ".env.example"
+},
+{
+"change": "Extend",
+"path": "deploy/k8s/foundry-configmap.yaml"
+},
+{
+"change": "Extend",
+"path": "deploy/k8s/foundry-deployment.yaml"
+},
+{
+"change": "Extend",
+"path": "deploy/k8s/README.md"
 }
 ],
 "verification": [

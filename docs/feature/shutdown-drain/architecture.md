@@ -26,6 +26,30 @@ Extend
 
 None.
 
+\.env\.example
+
+Extend
+
+None.
+
+deploy\/k8s\/foundry\-configmap\.yaml
+
+Extend
+
+None.
+
+deploy\/k8s\/foundry\-deployment\.yaml
+
+Extend
+
+None.
+
+deploy\/k8s\/README\.md
+
+Extend
+
+None.
+
 crates\/foundry\-acceptance\/tests\/features\/shutdown\-drain\.feature
 
 #### Verification

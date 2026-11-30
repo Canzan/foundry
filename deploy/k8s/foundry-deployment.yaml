@@ -44,9 +44,11 @@ spec:
         prometheus.io/path: "/metrics"
         prometheus.io/port: "9090"
     spec:
-      # >= SHUTDOWN_GRACE_SECONDS (15) + buffer. realtime-roadmap.md
-      # asks for >= 20s so SSE clients have time to receive the
-      # graceful-close marker before SIGKILL.
+      # FOUNDRY_SHUTDOWN_GRACE_SECONDS (15 in foundry-configmap.yaml, the
+      # name the binary reads) + a 10s margin. Foundry ends itself once
+      # that allowance is spent, so this only has to outlast it;
+      # realtime-roadmap.md asks for >= 20s so SSE clients have time to
+      # receive the graceful-close marker before kubelet sends SIGKILL.
       terminationGracePeriodSeconds: 25
       securityContext:
         runAsNonRoot: true

@@ -147,8 +147,12 @@ RELEASING.md, "Integrations: instance key, secrets key and Slack"
   removes the pod from the Service endpoints, so traffic stops within
   a few seconds.
 - `terminationGracePeriodSeconds: 25` gives a draining pod time to
-  let in-flight HTTP requests finish and send the SSE close marker
-  (realtime-roadmap.md SHUTDOWN_GRACE_SECONDS = 15 + buffer).
+  let in-flight HTTP requests finish and send the SSE close marker:
+  `FOUNDRY_SHUTDOWN_GRACE_SECONDS = 15` (`foundry-configmap.yaml`, the
+  name the binary reads; the code default is 10) plus a 10 s margin.
+  Foundry ends itself when that allowance is spent — an open SSE stream
+  never finishes on its own — so the kubelet's SIGKILL is the backstop,
+  not the normal path.
 
 ## Backup strategy (you MUST configure this before going live)
 

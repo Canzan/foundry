@@ -53,26 +53,151 @@ docker info >/dev/null 2>&1 || { err "Docker daemon not reachable — start Dock
 
 # --- reap stale Foundry app processes --------------------------------------
 # A previous run.sh, a bare `cargo run`, or a `cargo watch` may still own the
-# app port (:3000) and would make this launch's bind fail. Kill any lingering
-# Foundry APP process so simply re-running this script is enough — no manual
-# hunt-and-kill. Leaves the Postgres container ALONE (it is meant to be reused)
-# and never touches this script's own PID.
-reap_foundry() {
-  local self=$$ found=0 pids pat
+# app port (:3000) or the metrics port (:9090) and would make this launch's
+# bind fail. Kill any lingering Foundry APP process so simply re-running this
+# script is enough — no manual hunt-and-kill. Leaves the Postgres container
+# ALONE (it is meant to be reused) and never touches this script's own PID.
+#
+# The report is worth no more than the check behind it. On 2026-11-29 this
+# printed "stale Foundry processes reaped" for a pid that then lived on for
+# hours, and the launch refused with `metrics_listener_bind_failed` because
+# that same pid still held the metrics port. So, in order: SIGTERM, WAIT for
+# each named pid to really go, escalate to SIGKILL once Foundry's own stop
+# allowance is spent, then wait for BOTH ports to be free. The success line
+# appears only when every named pid is gone and both ports are free; any
+# other outcome says which pid and which port are still there and starts no
+# second Foundry on top of the first.
+#
+# The reaper runs AFTER the env is loaded (below), because METRICS_PORT may
+# come from .env and the reaper must watch the port the app will really bind.
+
+# True when no process with this pid exists any more.
+pid_gone() { ! kill -0 "$1" 2>/dev/null; }
+
+# Every lingering Foundry app process as a space-separated pid list, never
+# this script's own pid. stop.sh's `reap_app` matches the same four patterns
+# (duplicated there on purpose — see its own note).
+stale_foundry_pids() {
+  local self=$$ pat pid out=""
   for pat in "target/debug/foundry" "target/release/foundry" \
              "cargo-watch .*--bin foundry" "run .*--bin foundry"; do
-    pids="$(pgrep -f "$pat" 2>/dev/null | grep -vx "$self" || true)"
-    [ -n "$pids" ] || continue
-    found=1
-    log "reaping stale Foundry process(es) [$pat]: $(echo "$pids" | tr '\n' ' ')"
-    # shellcheck disable=SC2086
-    kill $pids 2>/dev/null || true
+    for pid in $(pgrep -f "$pat" 2>/dev/null || true); do
+      if [ "$pid" = "$self" ]; then continue; fi
+      case " $out " in *" $pid "*) continue ;; esac
+      out="$out $pid"
+    done
   done
-  # Wait (briefly) for the app port to actually release before we bind it.
-  for _ in $(seq 1 25); do port_free "$APP_PORT" && break; sleep 0.2; done
-  [ "$found" = 1 ] && ok "stale Foundry processes reaped" || log "no stale Foundry app process found"
+  printf '%s' "${out# }"
 }
-reap_foundry
+
+# Of the given pids, the ones still alive (space separated, empty when none).
+pids_alive() {
+  local pid out=""
+  for pid in "$@"; do
+    if ! pid_gone "$pid"; then out="$out $pid"; fi
+  done
+  printf '%s' "${out# }"
+}
+
+# Wait up to $1 seconds for the pids in $2… to go, then print the survivors.
+wait_until_gone() {
+  local tenths=$(( $1 * 10 )) alive
+  shift
+  alive="$(pids_alive "$@")"
+  while [ -n "$alive" ] && [ "$tenths" -gt 0 ]; do
+    sleep 0.1
+    tenths=$(( tenths - 1 ))
+    # shellcheck disable=SC2086  # a pid list, split on purpose
+    alive="$(pids_alive $alive)"
+  done
+  printf '%s' "$alive"
+}
+
+# The ports in "$@" that are still held, each with the pid holding it when
+# lsof can say — and nothing invented when it cannot.
+ports_held() {
+  local port holders out=""
+  for port in "$@"; do
+    if port_free "$port"; then continue; fi
+    holders=""
+    if command -v lsof >/dev/null 2>&1; then
+      holders="$(lsof -ti "tcp:$port" -sTCP:LISTEN 2>/dev/null | tr '\n' ' ' || true)"
+    fi
+    if [ -n "${holders// /}" ]; then
+      out="$out :$port (held by pid ${holders% })"
+    else
+      out="$out :$port"
+    fi
+  done
+  printf '%s' "${out# }"
+}
+
+reap_foundry() {
+  # Foundry's own stop allowance decides how long a TERM'd process may take
+  # to end. The 10 here mirrors the binary's DEFAULT_SHUTDOWN_GRACE_SECONDS
+  # (documented in .env.example); if the two ever diverge, the escalation
+  # below is early or late and says so instead of lying about the outcome.
+  local allowance="${FOUNDRY_SHUTDOWN_GRACE_SECONDS:-10}"
+  local term_wait=$(( allowance + 5 ))
+  local metrics_port="${METRICS_PORT:-9090}"
+  local pids survivors held waited=0
+  pids="$(stale_foundry_pids)"
+  survivors=""
+  if [ -n "$pids" ]; then
+    log "reaping stale Foundry process(es): $pids"
+    # shellcheck disable=SC2086  # a pid list, split on purpose
+    kill $pids 2>/dev/null || true
+    # shellcheck disable=SC2086
+    survivors="$(wait_until_gone "$term_wait" $pids)"
+    if [ -n "$survivors" ]; then
+      log "pid $survivors ignored SIGTERM for ${term_wait}s — sending SIGKILL"
+      # shellcheck disable=SC2086
+      kill -9 $survivors 2>/dev/null || true
+      # shellcheck disable=SC2086
+      survivors="$(wait_until_gone 5 $survivors)"
+    fi
+  else
+    log "no stale Foundry app process found"
+  fi
+
+  # Both ports, not only the app port: the metrics sidecar binds
+  # :$metrics_port and a refusal there ends the launch just as hard. A
+  # listener can outlive its owner by a moment, so allow for that — but
+  # only up to ten seconds, and then say what is still held.
+  held="$(ports_held "$APP_PORT" "$metrics_port")"
+  while [ -n "$held" ] && [ "$waited" -lt 50 ]; do
+    sleep 0.2
+    waited=$(( waited + 1 ))
+    held="$(ports_held "$APP_PORT" "$metrics_port")"
+  done
+
+  if [ -n "$survivors" ] || [ -n "$held" ]; then
+    if [ -n "$survivors" ]; then
+      err "could not stop the old Foundry — not starting a new one."
+      err "  still running after SIGTERM and SIGKILL: pid $survivors"
+    else
+      err "a port this launch needs is still held — not starting Foundry."
+    fi
+    if [ -n "$held" ]; then
+      err "  still listening: $held"
+    fi
+    err "  why: a new Foundry refuses to start while either the app port"
+    err "       :${APP_PORT} or the metrics port :${metrics_port} is held"
+    err "       (\"metrics sidecar listener failed to bind\" / Address already in use)."
+    err "  how: name the owner with"
+    err "         lsof -nP -sTCP:LISTEN -iTCP:${APP_PORT} -iTCP:${metrics_port}"
+    err "       then stop it (or the container that publishes that port) and re-run"
+    err "       ./run.sh."
+    if [ -n "$survivors" ]; then
+      err "       A pid that survives SIGKILL is stuck in the kernel (uninterruptible"
+      err "       I/O) and goes away only when its host reboots."
+    fi
+    exit 1
+  fi
+  if [ -n "$pids" ]; then
+    ok "stale Foundry processes reaped (pid $pids gone; :${APP_PORT} and :${metrics_port} free)"
+  fi
+}
 
 # --- environment -----------------------------------------------------------
 # Load a dotenv file WITHOUT executing it: values here are unquoted and can
@@ -110,6 +235,10 @@ if [ -z "${SESSION_SECRET:-}" ] || [ "${#SESSION_SECRET}" -lt 32 ]; then
   export SESSION_SECRET="dev-only-secret-change-me-at-least-32-bytes-long-please"
   log "using built-in dev SESSION_SECRET"
 fi
+
+# Now that METRICS_PORT and FOUNDRY_SHUTDOWN_GRACE_SECONDS are known (.env may
+# set either), clear the way for this launch — or refuse it, loudly.
+reap_foundry
 
 # --- Postgres --------------------------------------------------------------
 # A container's published port is fixed at creation. So: reuse ours if it's
