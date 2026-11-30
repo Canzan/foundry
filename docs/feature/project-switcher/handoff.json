@@ -1,9 +1,216 @@
 {
+"acceptance": {
+"S1": [
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L1",
+"L2",
+"L3",
+"L4",
+"L6"
+],
+"still_passes_if": "F197",
+"test": "crates/foundry-acceptance/tests/features/project-switcher.feature :: Every other board she can open is offered on the board she is on"
+},
+"expected": "F195",
+"stimulus": "F194",
+"user_result": "F196"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L3",
+"L6"
+],
+"still_passes_if": "F201",
+"test": "crates/foundry-acceptance/tests/features/project-switcher.feature :: She reaches the default project's board from another project's board"
+},
+"expected": "F199",
+"stimulus": "F198",
+"user_result": "F200"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L2"
+],
+"still_passes_if": "F205",
+"test": "crates/foundry-acceptance/tests/features/project-switcher.feature :: A board she cannot open refuses her at its own address"
+},
+"expected": "F203",
+"stimulus": "F202",
+"user_result": "F204"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L5/F116",
+"L3"
+],
+"still_passes_if": "F209",
+"test": "crates/foundry-acceptance/tests/features/project-switcher.feature :: A viewer whose only board is the one she is on is offered nowhere else"
+},
+"expected": "F207",
+"stimulus": "F206",
+"user_result": "F208"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L5/F115",
+"L5/F116"
+],
+"still_passes_if": "F213",
+"test": "crates/foundry-app/src/project_switcher.rs::a_read_that_did_not_answer_offers_no_destination"
+},
+"expected": "F211",
+"stimulus": "F210",
+"user_result": "F212"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L1",
+"L1/F98",
+"L1/F99",
+"L1/F100",
+"L1/F101"
+],
+"still_passes_if": "F217",
+"test": "crates/foundry-app/src/project_switcher.rs::every_other_openable_board_is_one_press_away"
+},
+"expected": "F215",
+"stimulus": "F214",
+"user_result": "F216"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L2",
+"L2/F98",
+"L2/F99",
+"L2/F100",
+"L2/F101"
+],
+"still_passes_if": "F221",
+"test": "crates/foundry-app/src/project_switcher.rs::every_offered_board_is_one_the_viewer_can_open"
+},
+"expected": "F219",
+"stimulus": "F218",
+"user_result": "F220"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L3",
+"L3/F98",
+"L3/F99",
+"L3/F100",
+"L3/F101"
+],
+"still_passes_if": "F225",
+"test": "crates/foundry-app/src/project_switcher.rs::no_offer_leads_back_to_the_current_board"
+},
+"expected": "F223",
+"stimulus": "F222",
+"user_result": "F224"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L4",
+"L4/F98",
+"L4/F99",
+"L4/F100",
+"L4/F101"
+],
+"still_passes_if": "F229",
+"test": "crates/foundry-app/src/project_switcher.rs::every_address_is_its_own_stored_board"
+},
+"expected": "F227",
+"stimulus": "F226",
+"user_result": "F228"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L6",
+"L6/F98",
+"L6/F99",
+"L6/F100",
+"L6/F101"
+],
+"still_passes_if": "F233",
+"test": "crates/foundry-app/src/project_switcher.rs::the_offered_order_is_the_answered_order"
+},
+"expected": "F231",
+"stimulus": "F230",
+"user_result": "F232"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"T1"
+],
+"still_passes_if": "F237",
+"test": "xtask/src/check_arch.rs::member_scoped_read_owner_refuses_the_read_in_a_board_offering_surface"
+},
+"expected": "F235",
+"stimulus": "F234",
+"user_result": "F236"
+}
+]
+},
 "counters": {
 "B": 3,
 "C": 1,
 "E": 5,
-"F": 193,
+"F": 237,
 "L": 6,
 "N": 5,
 "P": 1,
@@ -1027,11 +1234,55 @@
 "F191": "No type refuses it; the acceptance oracle two-project scenario and the check-arch owner law are what catch it.",
 "F192": "The member-scoped read is the single owner of which boards may be offered: no production source under crates/foundry-app/src outside instance_admin.rs may name Store::list_projects_for_instance or any workspace-wide project read, so no surface that offers a board can be built from rows the team-scoped gate would refuse. The law is enumerated from the crate sources, so a surface added later is governed without editing the rule, and an unreadable source tree is itself the violation.",
 "F193": "Zero destinations still render the region: a board page always carries its nav.board-actions.project-switcher element with its aria-label and, when the viewer has no other visible board, the single text No other boards instead of links - never an anonymous empty strip and never an omitted element. E1 promises a findable labelled control, and an absent region would make an empty switcher and a forgotten switcher the same observation, including under the failed-read degradation where the board still answers 200. Public falsifier: for a viewer whose only visible board is the one she is on, a board page with no project-switcher element, or one carrying neither a link nor that text, fails the empty case while a page that never renders the switcher at all would pass it.",
+"F194": "A member of the Acme workspace who can open three of its four boards opens one of them, which is neither the default board nor the first one by name.",
+"F195": "That board page carries one named group of links, and it offers exactly the two other boards she can open - each read by its own board name and each addressed at its own board - in the order she reads the names. The board she is on and the board she cannot open are offered nowhere.",
+"F196": "Without being told where to look, she sees which other boards she can go to from the board she is working on, and recognises each one by its name.",
+"F197": "A switcher that is named and offers exactly these destinations but sits where a person scanning the board never notices it, or that cannot be reached by keyboard or on a narrow screen - this test reads the served page, not its prominence or its reach.",
+"F198": "Looking at a project board that is not the default one, she presses the destination named after the default project.",
+"F199": "She lands on the default project board: the page is headed with that board name and shows that board own columns, and the group of links on it now offers the two other boards she can open and not the one she has just reached.",
 "F2": "Switch project boards",
 "F20": "Declares the new module beside pub mod nav.",
+"F200": "She gets back to the default project board in one press from wherever she was working, and the page she lands on tells her she is there.",
+"F201": "A landing board that keeps something of the board she left - a filter, a cached card or a column that is not its own - or that the browser back button returns her to in some other state; this test reads the page the press opens, once.",
+"F202": "She reaches the address of a board owned by a team she does not belong to, the one board the switcher never offers her.",
+"F203": "The board is refused: none of its work is shown and the refusal does not name it.",
+"F204": "A board that is not hers stays closed to her, whether she is offered it or reaches its address another way.",
+"F205": "A refusal that is right for this member at this moment but differs for another viewer role, or for a membership withdrawn after the page was served; this test reads one member, once.",
+"F206": "A member whose only board is the one she is looking at opens that board.",
+"F207": "The board answers with its own columns, and the named place where boards are changed is still there and says in words that there are no other boards, holding no destination at all.",
+"F208": "A viewer with one board reads that there is nowhere else to go, instead of an empty strip she cannot tell from a page that forgot to offer her anything.",
+"F209": "A region that says there are no other boards to a viewer who in fact has one, since this scenario gives her only the board she is on; the scenario that offers two destinations reads that case.",
 "F21": "show_board resolves the destinations beside the rail, and build_board_page materializes them into the view model; the existing module tests pass an empty list.",
+"F210": "The read that answers which boards the viewer can see fails outright, and then answers only the board she is on.",
+"F211": "In both cases no destination is offered at all, and the read failing is never turned into a refusal of the board page.",
+"F212": "If her list of boards cannot be read she keeps her board and its work and is offered nowhere to go, instead of meeting an error.",
+"F213": "A degraded page that offers nothing and says nothing about it, which these two cases do not read; the served-page empty case reads that the named region still says there are no other boards.",
+"F214": "Over up to eight boards a viewer can see on several teams - including a list whose only entry is the board she is on, a board whose address her display name would not produce, and two boards carrying the same name - the rule that decides what a board offers is asked for every generated case.",
+"F215": "Every board she can see other than the one she is on is offered exactly once, in every case.",
+"F216": "No board she can open is missing from the switcher and none is offered twice, whatever her workspace holds.",
+"F217": "A rule that offers the right boards from the rows it is handed while the page hands it rows that are not the ones she can see; the served board page scenario reads that.",
+"F218": "The same generated cases are asked of the rule, and each offered address is matched back against the boards the read answered.",
+"F219": "Nothing is offered that was not one of the boards the read answered.",
 "F22": "BoardPage gains the destination list field, following the nav carrier pattern.",
+"F220": "She is never offered a board that would refuse her when she presses it.",
+"F221": "A rule that offers only answered boards while the page reads a wider list than the one she may open; the single-owner source rule and the served-page refusal scenario read that.",
+"F222": "The same generated cases are asked of the rule, with the board she is on drawn from the list each time, and every offered address is compared with it.",
+"F223": "The board she is on is offered in no case.",
+"F224": "No press takes her back to the page she is already reading.",
+"F225": "A rule that leaves out the board it is told she is on while the page tells it the wrong one; the served-page scenarios read which board she is actually on.",
+"F226": "The same generated cases are asked of the rule, and each offered address is rebuilt in the test from that board own two stored words, with a board whose address her display name would not produce always present.",
+"F227": "Every offered address is the stored team and board pair of its own board, never one built from a display name.",
+"F228": "Every destination opens the board it names, including a board renamed after it was created.",
+"F229": "An address that the rule builds correctly and something rewrites on its way to the page; the served-page scenario reads the addresses the page actually carries.",
 "F23": "Renders one nav.board-actions.project-switcher element whose anchors loop over the destinations, reusing the shipped styled row so the content-hashed stylesheet is untouched.",
+"F230": "The same generated cases are asked of the rule, and the offered words are compared, as a sequence, with the answered boards minus the one she is on.",
+"F231": "The destinations keep the order of the boards the read answered, which is their name order.",
+"F232": "She meets the boards in the order she reads their names, so she can find the one she wants.",
+"F233": "An order the rule keeps and the page re-sorts; the ordered table on the served board page reads that.",
+"F234": "The sources of the application are enumerated and every surface that may offer a board is checked for a workspace-wide project read, on the shipped tree, on a clean staged tree, on a staged tree where such a read was planted in a board-offering surface, and on a tree that cannot be read.",
+"F235": "Only the instance-admin surface may name such a read: the shipped and clean trees pass, the planted surface is refused by name, and a tree that cannot be read is itself a violation.",
+"F236": "No surface can grow later that offers her a board she may not open - the fault this feature would otherwise repeat on a new page.",
+"F237": "A board-offering surface built from rows fetched through some further helper the rule does not name, since the rule reads the named reads; the served-page refusal and offered-list scenarios read the consequence for the viewer.",
 "F24": "Adds the member-scoped read owner law and names it in the gate summary line.",
 "F25": "A member of the Acme workspace who belongs to the team that owns the Default Project board and to the team that owns the Platform board, and not to the team that owns the Closed board, is signed in. She opens the Platform board and presses the destination named Default Project in the board switcher region of that page.",
 "F26": "The Default Project board answers 200 and names Default Project as its own board heading. The Platform board offered a destination for every board she can see except the one she was on - Default Project and not Platform - named the Closed board nowhere, and addressed each destination at that project own board.",

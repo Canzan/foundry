@@ -680,6 +680,13 @@ pub struct BoardPage {
     /// assembled once per page via `NavContext::home_for`. `app_shell.html`
     /// injects `partials/sidebar.html`, which reads `nav.*`.
     pub nav: crate::nav::NavContext,
+    /// project-switcher: the other boards THIS viewer can open, resolved by
+    /// `project_switcher::resolve_project_switcher` and carried exactly as
+    /// `nav` is — one more projected carrier, not a second view model. EMPTY is
+    /// a value, not an absence: `board.html` always renders the labelled
+    /// switcher region and, with nothing to offer, says so in words, so an
+    /// empty switcher and a forgotten one never read the same.
+    pub project_switcher: Vec<crate::project_switcher::ProjectSwitcherOption>,
 }
 
 /// The sign-in page. Extends `base.html`, which links the vendored `/static`

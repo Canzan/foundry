@@ -340,12 +340,35 @@ pub async fn show_board(
             false
         }
     };
+    // project-switcher: the OTHER boards this viewer can open, resolved beside
+    // the rail from the SAME member-scoped read (`list_projects_for_workspace`,
+    // `ORDER BY p.name`) the rail and the dashboard already issue — tenant-scoped
+    // by the RESOLVED acting workspace and member-scoped by the session user
+    // (ADR-002), so it can never answer a board the team gate above would refuse.
+    // One extra cheap indexed read per board render; a read that does not answer
+    // degrades to NO destination and the page still answers 200 with its columns.
+    // No route, form or authorization is added here.
+    let project_switcher = crate::project_switcher::resolve_project_switcher(
+        &state,
+        acting.workspace_id(),
+        user.user_id,
+        (&team_slug, &project_slug),
+    )
+    .await;
     let location = BoardLocation {
         team_name: &team.name,
         team_slug: &team_slug,
         project_slug: &project_slug,
     };
-    match render_board(&state, &location, &project, &board, nav, can_manage) {
+    match render_board(
+        &state,
+        &location,
+        &project,
+        &board,
+        nav,
+        can_manage,
+        project_switcher,
+    ) {
         Ok(html) => {
             response_with_optional_cookie(StatusCode::OK, Html(html).into_response(), set_cookie)
         }
@@ -824,6 +847,7 @@ fn render_board(
     board: &foundry_services::BoardView,
     nav: crate::nav::NavContext,
     can_manage: bool,
+    project_switcher: Vec<crate::project_switcher::ProjectSwitcherOption>,
 ) -> Result<String, askama::Error> {
     // Test-only render-injection: when the harness has flipped the
     // `force_board_render_failure` flag, short-circuit to the same `Err`
@@ -841,7 +865,7 @@ fn render_board(
         }
     }
     let _ = state;
-    build_board_page(location, project, board, nav, can_manage).render()
+    build_board_page(location, project, board, nav, can_manage, project_switcher).render()
 }
 
 /// Map a template render failure to a CLEAN server error (US-B01 @error,
@@ -874,6 +898,7 @@ fn build_board_page(
     board: &foundry_services::BoardView,
     nav: crate::nav::NavContext,
     can_manage: bool,
+    project_switcher: Vec<crate::project_switcher::ProjectSwitcherOption>,
 ) -> crate::views::BoardPage {
     // The columns are the project's own lane rows in board order
     // (board-lane-management D8), materialized by the SHARED
@@ -890,6 +915,10 @@ fn build_board_page(
         columns,
         can_manage,
         nav,
+        // project-switcher: the resolved destinations, materialized as one more
+        // field. An empty list is a value the template renders in words, never
+        // an absent region.
+        project_switcher,
     }
 }
 
@@ -992,7 +1021,10 @@ mod board_render_tests {
             lanes: grandfather_lanes(),
             issues: issues.to_vec(),
         };
-        build_board_page(&location, project, &board, nav, false)
+        // project-switcher: these render tests pin the board CONTENT, not the
+        // destinations, so they pass the empty destination list — the case the
+        // template renders as its "no other boards" words.
+        build_board_page(&location, project, &board, nav, false, Vec::new())
             .render()
             .expect("board template renders")
     }

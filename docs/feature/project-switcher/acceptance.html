@@ -156,7 +156,309 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 
 <h2>Slices</h2>
 
-<p>None.</p>
+<h3>S1</h3>
+
+<h5>Covers</h5>
+
+<p>P1</p>
+
+<pre><code>A member of the Acme workspace who can open three of its four boards opens one of them, which is neither the default board nor the first one by name.
+</code></pre>
+
+<pre><code>That board page carries one named group of links, and it offers exactly the two other boards she can open - each read by its own board name and each addressed at its own board - in the order she reads the names. The board she is on and the board she cannot open are offered nowhere.
+</code></pre>
+
+<pre><code>Without being told where to look, she sees which other boards she can go to from the board she is working on, and recognises each one by its name.
+</code></pre>
+
+<h5>Disposition</h5>
+
+<p>Tested</p>
+
+<p>crates/foundry-acceptance/tests/features/project-switcher.feature :: Every other board she can open is offered on the board she is on</p>
+
+<pre><code>A switcher that is named and offers exactly these destinations but sits where a person scanning the board never notices it, or that cannot be reached by keyboard or on a narrow screen - this test reads the served page, not its prominence or its reach.
+</code></pre>
+
+<h6>Obligations</h6>
+
+
+
+
+
+
+<h5>Covers</h5>
+
+<p>P1</p>
+
+<pre><code>Looking at a project board that is not the default one, she presses the destination named after the default project.
+</code></pre>
+
+<pre><code>She lands on the default project board: the page is headed with that board name and shows that board own columns, and the group of links on it now offers the two other boards she can open and not the one she has just reached.
+</code></pre>
+
+<pre><code>She gets back to the default project board in one press from wherever she was working, and the page she lands on tells her she is there.
+</code></pre>
+
+<h5>Disposition</h5>
+
+<p>Tested</p>
+
+<p>crates/foundry-acceptance/tests/features/project-switcher.feature :: She reaches the default project&#x27;s board from another project&#x27;s board</p>
+
+<pre><code>A landing board that keeps something of the board she left - a filter, a cached card or a column that is not its own - or that the browser back button returns her to in some other state; this test reads the page the press opens, once.
+</code></pre>
+
+<h6>Obligations</h6>
+
+
+
+<h5>Covers</h5>
+
+<p>P1</p>
+
+<pre><code>She reaches the address of a board owned by a team she does not belong to, the one board the switcher never offers her.
+</code></pre>
+
+<pre><code>The board is refused: none of its work is shown and the refusal does not name it.
+</code></pre>
+
+<pre><code>A board that is not hers stays closed to her, whether she is offered it or reaches its address another way.
+</code></pre>
+
+<h5>Disposition</h5>
+
+<p>Tested</p>
+
+<p>crates/foundry-acceptance/tests/features/project-switcher.feature :: A board she cannot open refuses her at its own address</p>
+
+<pre><code>A refusal that is right for this member at this moment but differs for another viewer role, or for a membership withdrawn after the page was served; this test reads one member, once.
+</code></pre>
+
+<h6>Obligations</h6>
+
+
+<h5>Covers</h5>
+
+<p>P1</p>
+
+<pre><code>A member whose only board is the one she is looking at opens that board.
+</code></pre>
+
+<pre><code>The board answers with its own columns, and the named place where boards are changed is still there and says in words that there are no other boards, holding no destination at all.
+</code></pre>
+
+<pre><code>A viewer with one board reads that there is nowhere else to go, instead of an empty strip she cannot tell from a page that forgot to offer her anything.
+</code></pre>
+
+<h5>Disposition</h5>
+
+<p>Tested</p>
+
+<p>crates/foundry-acceptance/tests/features/project-switcher.feature :: A viewer whose only board is the one she is on is offered nowhere else</p>
+
+<pre><code>A region that says there are no other boards to a viewer who in fact has one, since this scenario gives her only the board she is on; the scenario that offers two destinations reads that case.
+</code></pre>
+
+<h6>Obligations</h6>
+
+
+
+<h5>Covers</h5>
+
+<p>P1</p>
+
+<pre><code>The read that answers which boards the viewer can see fails outright, and then answers only the board she is on.
+</code></pre>
+
+<pre><code>In both cases no destination is offered at all, and the read failing is never turned into a refusal of the board page.
+</code></pre>
+
+<pre><code>If her list of boards cannot be read she keeps her board and its work and is offered nowhere to go, instead of meeting an error.
+</code></pre>
+
+<h5>Disposition</h5>
+
+<p>Tested</p>
+
+<p>crates/foundry-app/src/project_switcher.rs::a_read_that_did_not_answer_offers_no_destination</p>
+
+<pre><code>A degraded page that offers nothing and says nothing about it, which these two cases do not read; the served-page empty case reads that the named region still says there are no other boards.
+</code></pre>
+
+<h6>Obligations</h6>
+
+
+
+<h5>Covers</h5>
+
+<p>P1</p>
+
+<pre><code>Over up to eight boards a viewer can see on several teams - including a list whose only entry is the board she is on, a board whose address her display name would not produce, and two boards carrying the same name - the rule that decides what a board offers is asked for every generated case.
+</code></pre>
+
+<pre><code>Every board she can see other than the one she is on is offered exactly once, in every case.
+</code></pre>
+
+<pre><code>No board she can open is missing from the switcher and none is offered twice, whatever her workspace holds.
+</code></pre>
+
+<h5>Disposition</h5>
+
+<p>Tested</p>
+
+<p>crates/foundry-app/src/project_switcher.rs::every_other_openable_board_is_one_press_away</p>
+
+<pre><code>A rule that offers the right boards from the rows it is handed while the page hands it rows that are not the ones she can see; the served board page scenario reads that.
+</code></pre>
+
+<h6>Obligations</h6>
+
+
+
+
+
+
+<h5>Covers</h5>
+
+<p>P1</p>
+
+<pre><code>The same generated cases are asked of the rule, and each offered address is matched back against the boards the read answered.
+</code></pre>
+
+<pre><code>Nothing is offered that was not one of the boards the read answered.
+</code></pre>
+
+<pre><code>She is never offered a board that would refuse her when she presses it.
+</code></pre>
+
+<h5>Disposition</h5>
+
+<p>Tested</p>
+
+<p>crates/foundry-app/src/project_switcher.rs::every_offered_board_is_one_the_viewer_can_open</p>
+
+<pre><code>A rule that offers only answered boards while the page reads a wider list than the one she may open; the single-owner source rule and the served-page refusal scenario read that.
+</code></pre>
+
+<h6>Obligations</h6>
+
+
+
+
+
+
+<h5>Covers</h5>
+
+<p>P1</p>
+
+<pre><code>The same generated cases are asked of the rule, with the board she is on drawn from the list each time, and every offered address is compared with it.
+</code></pre>
+
+<pre><code>The board she is on is offered in no case.
+</code></pre>
+
+<pre><code>No press takes her back to the page she is already reading.
+</code></pre>
+
+<h5>Disposition</h5>
+
+<p>Tested</p>
+
+<p>crates/foundry-app/src/project_switcher.rs::no_offer_leads_back_to_the_current_board</p>
+
+<pre><code>A rule that leaves out the board it is told she is on while the page tells it the wrong one; the served-page scenarios read which board she is actually on.
+</code></pre>
+
+<h6>Obligations</h6>
+
+
+
+
+
+
+<h5>Covers</h5>
+
+<p>P1</p>
+
+<pre><code>The same generated cases are asked of the rule, and each offered address is rebuilt in the test from that board own two stored words, with a board whose address her display name would not produce always present.
+</code></pre>
+
+<pre><code>Every offered address is the stored team and board pair of its own board, never one built from a display name.
+</code></pre>
+
+<pre><code>Every destination opens the board it names, including a board renamed after it was created.
+</code></pre>
+
+<h5>Disposition</h5>
+
+<p>Tested</p>
+
+<p>crates/foundry-app/src/project_switcher.rs::every_address_is_its_own_stored_board</p>
+
+<pre><code>An address that the rule builds correctly and something rewrites on its way to the page; the served-page scenario reads the addresses the page actually carries.
+</code></pre>
+
+<h6>Obligations</h6>
+
+
+
+
+
+
+<h5>Covers</h5>
+
+<p>P1</p>
+
+<pre><code>The same generated cases are asked of the rule, and the offered words are compared, as a sequence, with the answered boards minus the one she is on.
+</code></pre>
+
+<pre><code>The destinations keep the order of the boards the read answered, which is their name order.
+</code></pre>
+
+<pre><code>She meets the boards in the order she reads their names, so she can find the one she wants.
+</code></pre>
+
+<h5>Disposition</h5>
+
+<p>Tested</p>
+
+<p>crates/foundry-app/src/project_switcher.rs::the_offered_order_is_the_answered_order</p>
+
+<pre><code>An order the rule keeps and the page re-sorts; the ordered table on the served board page reads that.
+</code></pre>
+
+<h6>Obligations</h6>
+
+
+
+
+
+
+<h5>Covers</h5>
+
+<p>P1</p>
+
+<pre><code>The sources of the application are enumerated and every surface that may offer a board is checked for a workspace-wide project read, on the shipped tree, on a clean staged tree, on a staged tree where such a read was planted in a board-offering surface, and on a tree that cannot be read.
+</code></pre>
+
+<pre><code>Only the instance-admin surface may name such a read: the shipped and clean trees pass, the planted surface is refused by name, and a tree that cannot be read is itself a violation.
+</code></pre>
+
+<pre><code>No surface can grow later that offers her a board she may not open - the fault this feature would otherwise repeat on a new page.
+</code></pre>
+
+<h5>Disposition</h5>
+
+<p>Tested</p>
+
+<p>xtask/src/check_arch.rs::member_scoped_read_owner_refuses_the_read_in_a_board_offering_surface</p>
+
+<pre><code>A board-offering surface built from rows fetched through some further helper the rule does not name, since the rule reads the named reads; the served-page refusal and offered-list scenarios read the consequence for the viewer.
+</code></pre>
+
+<h6>Obligations</h6>
+
 
 <h2>Expectations</h2>
 

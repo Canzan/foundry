@@ -34,6 +34,7 @@ pub mod metrics_server;
 pub mod nav;
 pub mod notify;
 pub mod oidc;
+pub mod project_switcher;
 pub mod projects;
 pub mod rate_limit;
 pub mod reset_password;
