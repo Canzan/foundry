@@ -462,40 +462,66 @@ None.
 
 ### E1
 
-not_examined
+met
+
+#### Observations
 
 ```text
-No board page was ever rendered: the probe harness failed to build the candidate (rsync of the worktree .git aborted), so no observation exists of a visible, labelled project-changing control (O2, O3). The public projection carries no board template (O4). Prerequisite: a bootable probe instance. Owner: evidence-capture (harness/host). Remedy: make examine-foundry sync a git-worktree candidate, or run the examination against a checkout whose .git is a directory; then re-probe browser <viewer> go <board> look.
+On the Identity Platform board page (team/backend/project/identity-platform) signed in as Priya Raman, a browser look at 1280x800 reports a visible navigation landmark named "Change project" at x=272 y=130 h=37 holding one visible link "Sandbox" whose words are painted and seen. The same region on the Sandbox board (team/general/project/sandbox) holds one visible link "Identity Platform". Neither region offers the board the viewer is already on. The only painted text inside the region is the destination project name; the words "Change project" are the regions accessible name and are not painted anywhere on screen.
+```
+
+```text
+Limits of these captures: the fixture workspace holds two projects, so every switcher region was seen with at most one destination and no ordering, truncation, scrolling or duplicate-name behaviour was observable. A tab-order walk of the first 14 stops on the Identity Platform board ended on the links "Change report" (13) and "Integrations" (14) and never reached the "Sandbox" destination, so its keyboard reachability is unmeasured. On a 390x844 phone viewport the switcher region and its "Sandbox" link stay visible and painted at x=16 w=88 h=44 with no horizontal page scroll. No reload or browser-back capture was taken after a switch.
 ```
 
 ### E2
 
-not_examined
+met
+
+#### Observations
 
 ```text
-No destination list was observed. The subject never started, so the human-readable names of other visible projects, and the presence of the default project among them, were never captured (O2, O3); no public document lists them (O4). Same prerequisite, owner and remedy as E1; then re-probe the board page of a viewer on two teams (Priya) and read its switcher destinations.
+Priya Ramans home page (signed in, workspace Canzan Labs) lists her projects as "AUTH Identity Platform" linking to team/backend/project/identity-platform and "GEN Sandbox" linking to team/general/project/sandbox. The board switcher region names its destinations with the same human-readable project names, "Sandbox" and "Identity Platform", and never with a key prefix, a numeric id or a URL; each destination is addressed at that projects own board path.
+```
+
+```text
+On the Identity Platform board page (team/backend/project/identity-platform) signed in as Priya Raman, a browser look at 1280x800 reports a visible navigation landmark named "Change project" at x=272 y=130 h=37 holding one visible link "Sandbox" whose words are painted and seen. The same region on the Sandbox board (team/general/project/sandbox) holds one visible link "Identity Platform". Neither region offers the board the viewer is already on. The only painted text inside the region is the destination project name; the words "Change project" are the regions accessible name and are not painted anywhere on screen.
+```
+
+```text
+Limits of these captures: the fixture workspace holds two projects, so every switcher region was seen with at most one destination and no ordering, truncation, scrolling or duplicate-name behaviour was observable. A tab-order walk of the first 14 stops on the Identity Platform board ended on the links "Change report" (13) and "Integrations" (14) and never reached the "Sandbox" destination, so its keyboard reachability is unmeasured. On a 390x844 phone viewport the switcher region and its "Sandbox" link stay visible and painted at x=16 w=88 h=44 with no horizontal page scroll. No reload or browser-back capture was taken after a switch.
 ```
 
 ### E3
 
-not_examined
+met
+
+#### Observations
 
 ```text
-No landing was observed. With no running instance, choosing a destination, the answered status, the heading identifying the chosen project and that project's own items were all uncapturable (O2, O3). Same prerequisite, owner and remedy as E1; then re-probe browser go <board A>, click <project B>, look, and compare the landed heading and items with get <board B>.
+Pressing the destination named "Sandbox" on the Identity Platform board in the browser changed the page to team/general/project/sandbox with status 200. The landed page carries the title "Sandbox - General", the heading "Sandbox", the labelled value Key prefix GEN, and its lanes show its own item GEN-1 "Tidy the shelf" while the Identity Platform item AUTH-1 "Rotate the signing key" is absent. The left rail Board link is marked current=page on that landed board.
 ```
 
 ### E4
 
-not_examined
+met
+
+#### Observations
 
 ```text
-No start point was observed. Switching from a non-default board and returning to the default project's board could not be attempted, because no board of any project was reachable (O2, O3). Same prerequisite, owner and remedy as E1; then re-probe both directions between the two boards a two-team viewer can see.
+Starting from the Sandbox board instead of the Identity Platform board, a GET as Priya of team/general/project/sandbox answers 200 and its switcher region offers one destination, "Identity Platform", addressed at team/backend/project/identity-platform; a GET of that destination answers 200 with the title "Identity Platform - Backend" and the heading "Identity Platform". Priya, a Canzan Labs workspace admin and lead of both owning teams, sees exactly two projects in the workspace, so whichever of the two is the workspaces default project, it is offered as a destination from the other board and lands on its own board.
+```
+
+```text
+On the Identity Platform board page (team/backend/project/identity-platform) signed in as Priya Raman, a browser look at 1280x800 reports a visible navigation landmark named "Change project" at x=272 y=130 h=37 holding one visible link "Sandbox" whose words are painted and seen. The same region on the Sandbox board (team/general/project/sandbox) holds one visible link "Identity Platform". Neither region offers the board the viewer is already on. The only painted text inside the region is the destination project name; the words "Change project" are the regions accessible name and are not painted anywhere on screen.
 ```
 
 ### E5
 
-not_examined
+met
+
+#### Observations
 
 ```text
-The negative case, probed first by design, was also uncapturable. Requests as Lena (team Backend only) and as Tomas (on no team) for another team's board returned only 'no probe instance is running' (O2), so neither the absence of an unopenable project from the destination list nor the refusal of a direct visit was observed (O3, O4). Same prerequisite, owner and remedy as E1; then re-probe get <restricted viewer> <other team board> for its refusal and read that viewer's switcher destinations.
+Signed in as Lena Park, a Canzan Labs member on the Backend team only, the Identity Platform boards switcher region is present (navigation "Change project", h=23) and holds no destination link at all; the text rendering of that region reads "No other boards". A direct GET of the other projects board, team/general/project/sandbox, as Lena answers HTTP 404 with the page "Not found - The requested resource does not exist or is not available." and shows no heading, lane or issue of that project. The same direct GET as Tomas Rivera, a Canzan Labs workspace admin on no team, also answers 404. Signed out, the same path answers the sign-in page at /sign-in.
 ```
