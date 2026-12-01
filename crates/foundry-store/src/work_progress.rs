@@ -140,6 +140,7 @@ mod tests {
                 id: id(100),
                 name: "P".into(),
                 key_prefix: "PP".into(),
+                parent_id: None,
             }],
             milestones: vec![],
             issues,

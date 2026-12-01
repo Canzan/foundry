@@ -117,6 +117,7 @@ Feature: The left nav says where the operator is and offers only what opens
       | Home  | /                             |
       | Board | /team/backend/project/sandbox |
       | Teams | /teams                        |
+      | Work map| /work                        |
     And every place the left nav offers her opens for her
 
     Examples:
@@ -136,6 +137,7 @@ Feature: The left nav says where the operator is and offers only what opens
       | Home            | /                             |
       | Board           | /team/backend/project/sandbox |
       | Teams           | /teams                        |
+      | Work map       | /work                        |
       | Invite a member | /workspace/invites            |
       | Machine tokens  | /admin/tokens                 |
     And every place the left nav offers her opens for her

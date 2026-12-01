@@ -30,6 +30,8 @@ pub enum NavSection {
     /// `/teams` and its descendants (the team list, a team's own page, its
     /// members) — the destination every signed-in operator is offered.
     Teams,
+    /// `/work` — the work map (sunburst) of every project the viewer can see.
+    Work,
     /// `/workspace/invites` — the invite form and its "invite sent" render.
     Invites,
     /// `/admin/tokens` — every machine-token render of that surface.
@@ -60,7 +62,9 @@ impl NavSection {
     fn offered_mark(self, is_workspace_admin: bool) -> Self {
         match self {
             Self::Invites | Self::Tokens if !is_workspace_admin => Self::Home,
-            Self::Home | Self::Board | Self::Teams | Self::Invites | Self::Tokens => self,
+            Self::Home | Self::Board | Self::Teams | Self::Work | Self::Invites | Self::Tokens => {
+                self
+            }
         }
     }
 }
@@ -194,6 +198,26 @@ impl NavContext {
         .await
     }
 
+    /// Assemble the `Work`-section rail for `/work` (work visualization). Same
+    /// identity resolution as [`Self::home_for`], differing only in the section.
+    pub(crate) async fn work_for(
+        state: &crate::AppState,
+        user_id: uuid::Uuid,
+        workspace_id: uuid::Uuid,
+        is_instance_admin: bool,
+        csrf: String,
+    ) -> Self {
+        Self::resolved(
+            state,
+            user_id,
+            workspace_id,
+            is_instance_admin,
+            csrf,
+            NavSection::Work,
+        )
+        .await
+    }
+
     /// Assemble the `Invites`-section rail for `/workspace/invites`
     /// (ui-nav-polish P1). Same identity resolution as [`Self::home_for`].
     pub(crate) async fn invites_for(
@@ -297,6 +321,11 @@ impl NavContext {
     /// Whether the Teams primary item is the current page.
     pub fn is_teams(&self) -> bool {
         self.active == NavSection::Teams
+    }
+
+    /// Whether the Work-map primary item is the current page.
+    pub fn is_work(&self) -> bool {
+        self.active == NavSection::Work
     }
 
     /// Whether the Invite-a-member primary item is the current page.
@@ -471,6 +500,7 @@ mod tests {
             NavSection::Home,
             NavSection::Board,
             NavSection::Teams,
+            NavSection::Work,
             NavSection::Invites,
             NavSection::Tokens,
         ] {
@@ -478,6 +508,7 @@ mod tests {
             let current = usize::from(nav.is_home())
                 + usize::from(nav.is_board())
                 + usize::from(nav.is_teams())
+                + usize::from(nav.is_work())
                 + usize::from(nav.is_invites())
                 + usize::from(nav.is_tokens());
             assert_eq!(
@@ -512,6 +543,8 @@ mod tests {
             (NavSection::Board, true, NavSection::Board),
             (NavSection::Teams, false, NavSection::Teams),
             (NavSection::Teams, true, NavSection::Teams),
+            (NavSection::Work, false, NavSection::Work),
+            (NavSection::Work, true, NavSection::Work),
             (NavSection::Invites, false, NavSection::Home),
             (NavSection::Invites, true, NavSection::Invites),
             (NavSection::Tokens, false, NavSection::Home),
@@ -528,6 +561,7 @@ mod tests {
             let current = usize::from(nav.is_home())
                 + usize::from(nav.is_board())
                 + usize::from(nav.is_teams())
+                + usize::from(nav.is_work())
                 + usize::from(nav.is_invites())
                 + usize::from(nav.is_tokens());
             assert_eq!(

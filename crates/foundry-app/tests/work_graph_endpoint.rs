@@ -286,3 +286,69 @@ async fn a_member_sees_only_their_teams_projects_and_no_hidden_text() {
     assert_eq!(projects[0]["progress"]["fraction"], 0.0);
     assert_eq!(json["issues"].as_array().expect("issues").len(), 1);
 }
+
+#[tokio::test]
+async fn the_work_page_refuses_a_signed_out_caller() {
+    let (h, _store) = harness().await;
+    let (status, _body) = get(&h.router, "/work", "").await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn the_work_page_draws_the_members_map_and_marks_its_menu_item() {
+    let (h, store) = harness().await;
+    let workspace_id = uuid::Uuid::now_v7();
+    exec(
+        &store,
+        "INSERT INTO workspaces (id, name) VALUES ($1, 'Acme')",
+        &[workspace_id],
+        "seed workspace",
+    )
+    .await;
+    let rita = seed_user(&store, workspace_id, RITA).await;
+    seed_team_project(
+        &store,
+        workspace_id,
+        rita,
+        ("partners", "Portal", "PO"),
+        "Ship the portal",
+    )
+    .await;
+    let other_author = seed_user(&store, workspace_id, "other@example.com").await;
+    seed_team_project(
+        &store,
+        workspace_id,
+        other_author,
+        ("backend", HIDDEN_PROJECT, "VA"),
+        HIDDEN_ISSUE,
+    )
+    .await;
+    exec(
+        &store,
+        "INSERT INTO team_memberships (team_id, user_id, role)
+         SELECT t.id, $1, 'member' FROM teams t WHERE t.slug = 'partners'",
+        &[rita],
+        "add rita to partners",
+    )
+    .await;
+
+    let session = sign_in(&h.router, RITA).await;
+    let (status, body) = get(&h.router, "/work", &session).await;
+    assert_eq!(status, StatusCode::OK);
+
+    let html = String::from_utf8(body).expect("utf-8 html");
+    assert!(
+        html.contains("work-map__arc--not-started"),
+        "the member's leaf is drawn"
+    );
+    assert!(html.contains("Portal"), "the member's project is listed");
+    assert!(
+        html.contains(r#"href="/work" aria-current="page""#),
+        "the Work map menu item is the current page"
+    );
+    assert!(
+        !html.contains(HIDDEN_PROJECT),
+        "hidden project leaked: {html}"
+    );
+    assert!(!html.contains(HIDDEN_ISSUE), "hidden issue title leaked");
+}

@@ -11,11 +11,11 @@
      an inline SVG glyph and its word in `span.sidebar__label`. Read this before
      you add a destination, and give the new one both.
 
-     TEN MEMBERS live in this file today: five primary destinations in
-     `nav#sidebar-nav` (Home, Board, Teams, and the workspace-admin Invite a
+     ELEVEN MEMBERS live in this file today: six primary destinations in
+     `nav#sidebar-nav` (Home, Board, Teams, Work map, and the workspace-admin Invite a
      member and Machine tokens) and five in `.sidebar__user` (Settings, Keyboard
      shortcuts, the workspace-admin Integrations, the instance-admin Instance
-     admin, and Sign out). FOUR of the ten are rendered on a condition; the law
+     admin, and Sign out). FOUR of the eleven are rendered on a condition; the law
      holds over each of them wherever it is rendered. The count is
      here for the auditor who re-verifies the glyphs against the vendored Lucide
      release (static/VENDOR.md); nothing in the code counts members, and
@@ -69,6 +69,7 @@
        fails closed and offers only what opens. `/teams` keeps no condition: it
        needs a session and nothing more. #}
     <a class="sidebar__item{% if nav.is_teams() %} sidebar__item--active{% endif %}" href="/teams"{% if nav.is_teams() %} aria-current="page"{% endif %}><svg class="sidebar__icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg><span class="sidebar__label">Teams</span></a>
+    <a class="sidebar__item{% if nav.is_work() %} sidebar__item--active{% endif %}" href="/work"{% if nav.is_work() %} aria-current="page"{% endif %}><svg class="sidebar__icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.996.398-.996.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/></svg><span class="sidebar__label">Work map</span></a>
     {% if nav.is_workspace_admin %}<a class="sidebar__item{% if nav.is_invites() %} sidebar__item--active{% endif %}" href="/workspace/invites"{% if nav.is_invites() %} aria-current="page"{% endif %}><svg class="sidebar__icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg><span class="sidebar__label">Invite a member</span></a>{% endif %}
     {% if nav.is_workspace_admin %}<a class="sidebar__item{% if nav.is_tokens() %} sidebar__item--active{% endif %}" href="/admin/tokens"{% if nav.is_tokens() %} aria-current="page"{% endif %}><svg class="sidebar__icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg><span class="sidebar__label">Machine tokens</span></a>{% endif %}
   </nav>

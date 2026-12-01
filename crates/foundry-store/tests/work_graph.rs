@@ -200,6 +200,59 @@ async fn parent_depth_is_capped_at_three_levels_including_the_moved_subtree() {
 }
 
 #[tokio::test]
+async fn project_parent_is_set_read_back_and_refused_on_self_and_cycle() {
+    let (store, _container) = migrated_store().await;
+    let (ws, user, team) = seed_base(&store).await;
+    let root = seed_project(&store, ws, team, "RT").await;
+    let child = seed_project(&store, ws, team, "CH").await;
+    let grandchild = seed_project(&store, ws, team, "GC").await;
+
+    store
+        .set_project_parent(ws, child, Some(root))
+        .await
+        .expect("child under root");
+    store
+        .set_project_parent(ws, grandchild, Some(child))
+        .await
+        .expect("grandchild under child");
+
+    let graph = store.work_graph(ws, user).await.expect("work graph");
+    let parent_of = |id| {
+        graph
+            .projects
+            .iter()
+            .find(|p| p.id == id)
+            .and_then(|p| p.parent_id)
+    };
+    assert_eq!(parent_of(child), Some(root), "parent is read back");
+    assert_eq!(parent_of(grandchild), Some(child));
+    assert_eq!(parent_of(root), None, "root has no parent");
+
+    let itself = store.set_project_parent(ws, root, Some(root)).await;
+    assert!(
+        matches!(itself, Err(WorkGraphError::SelfLink)),
+        "got {itself:?}"
+    );
+    // root under grandchild closes root -> child -> grandchild -> root.
+    let cycle = store.set_project_parent(ws, root, Some(grandchild)).await;
+    assert!(matches!(cycle, Err(WorkGraphError::Cycle)), "got {cycle:?}");
+
+    store
+        .set_project_parent(ws, grandchild, None)
+        .await
+        .expect("clear parent");
+    let graph = store.work_graph(ws, user).await.expect("work graph");
+    assert_eq!(
+        graph
+            .projects
+            .iter()
+            .find(|p| p.id == grandchild)
+            .and_then(|p| p.parent_id),
+        None
+    );
+}
+
+#[tokio::test]
 async fn parent_cycles_and_self_parents_are_refused() {
     let (store, _container) = migrated_store().await;
     let (ws, user, team) = seed_base(&store).await;

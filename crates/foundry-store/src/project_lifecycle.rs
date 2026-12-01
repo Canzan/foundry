@@ -14,6 +14,7 @@
 //! and the use-case tests in `foundry-services` match on the row and outcome
 //! types below.
 
+use crate::work_graph::{WorkGraphError, WALK_GUARD};
 use crate::{Store, StoreError};
 
 /// The per-workspace export's `projects` entry, label and SQL together
@@ -521,5 +522,81 @@ impl Store {
             workspace_name: workspace_name.unwrap_or_default(),
             deleted_projects,
         })
+    }
+
+    /// Set or clear a project's parent project. Both projects must be live and in
+    /// `workspace_id`. Refuses self-parenting and a parent that is already a
+    /// descendant (cycle). The workspace row is locked, so two tree edits in one
+    /// workspace cannot each pass the cycle check against the other's old state.
+    pub async fn set_project_parent(
+        &self,
+        workspace_id: uuid::Uuid,
+        project_id: uuid::Uuid,
+        parent_id: Option<uuid::Uuid>,
+    ) -> Result<(), WorkGraphError> {
+        if parent_id == Some(project_id) {
+            return Err(WorkGraphError::SelfLink);
+        }
+        let mut tx = self.pool().begin().await?;
+        let locked: Option<(uuid::Uuid,)> =
+            sqlx::query_as("SELECT id FROM workspaces WHERE id = $1 FOR UPDATE")
+                .bind(workspace_id)
+                .fetch_optional(&mut *tx)
+                .await?;
+        if locked.is_none() {
+            return Err(WorkGraphError::NotFound);
+        }
+        require_live_project(&mut tx, workspace_id, project_id).await?;
+
+        if let Some(parent_id) = parent_id {
+            require_live_project(&mut tx, workspace_id, parent_id).await?;
+            // The parent's chain up to its root. The child must not appear in it.
+            let ancestors: Vec<(uuid::Uuid,)> = sqlx::query_as(
+                "WITH RECURSIVE up(id, parent_project_id, n) AS (
+                     SELECT id, parent_project_id, 1 FROM projects WHERE id = $1
+                     UNION ALL
+                     SELECT p.id, p.parent_project_id, up.n + 1
+                       FROM projects p JOIN up ON p.id = up.parent_project_id
+                      WHERE up.n < $2
+                 )
+                 SELECT id FROM up",
+            )
+            .bind(parent_id)
+            .bind(WALK_GUARD)
+            .fetch_all(&mut *tx)
+            .await?;
+            if ancestors.iter().any(|(id,)| *id == project_id) {
+                return Err(WorkGraphError::Cycle);
+            }
+        }
+
+        sqlx::query(
+            "UPDATE projects SET parent_project_id = $3 WHERE id = $2 AND workspace_id = $1",
+        )
+        .bind(workspace_id)
+        .bind(project_id)
+        .bind(parent_id)
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(())
+    }
+}
+
+/// A live (not deleted) project in `workspace_id`, or [`WorkGraphError::NotFound`].
+async fn require_live_project(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    workspace_id: uuid::Uuid,
+    project_id: uuid::Uuid,
+) -> Result<(), WorkGraphError> {
+    let found: Option<(uuid::Uuid,)> =
+        sqlx::query_as("SELECT id FROM live_projects WHERE id = $1 AND workspace_id = $2")
+            .bind(project_id)
+            .bind(workspace_id)
+            .fetch_optional(&mut **tx)
+            .await?;
+    match found {
+        Some(_) => Ok(()),
+        None => Err(WorkGraphError::NotFound),
     }
 }

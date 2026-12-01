@@ -20,7 +20,7 @@ pub const MAX_PARENT_DEPTH: i64 = 3;
 /// Walk bound for the recursive CTEs. Real chains are at most
 /// [`MAX_PARENT_DEPTH`] deep; the bound is a guard against corrupt data, never
 /// a limit a valid graph reaches.
-const WALK_GUARD: i32 = 64;
+pub(crate) const WALK_GUARD: i32 = 64;
 
 /// Visibility prefix for the workspace graph reads. Binds `$1` = workspace and
 /// `$2` = viewer. A project is visible when it is live, in the workspace, and
@@ -81,6 +81,8 @@ pub struct GraphProject {
     pub id: uuid::Uuid,
     pub name: String,
     pub key_prefix: String,
+    /// The parent project, when the viewer can see it. `None` makes this project a root.
+    pub parent_id: Option<uuid::Uuid>,
 }
 
 /// The raw workspace graph. Progress roll-up is computed by the read model from
@@ -386,16 +388,17 @@ impl Store {
         workspace_id: uuid::Uuid,
         viewer_id: uuid::Uuid,
     ) -> Result<WorkGraph, WorkGraphError> {
-        let projects: Vec<(uuid::Uuid, String, String)> = sqlx::query_as(&format!(
-            "{VISIBLE_PROJECTS}
-             SELECT p.id, p.name, p.key_prefix
+        let projects: Vec<(uuid::Uuid, String, String, Option<uuid::Uuid>)> =
+            sqlx::query_as(&format!(
+                "{VISIBLE_PROJECTS}
+             SELECT p.id, p.name, p.key_prefix, p.parent_project_id
                FROM live_projects p JOIN visible v ON v.id = p.id
               ORDER BY p.name, p.id"
-        ))
-        .bind(workspace_id)
-        .bind(viewer_id)
-        .fetch_all(self.pool())
-        .await?;
+            ))
+            .bind(workspace_id)
+            .bind(viewer_id)
+            .fetch_all(self.pool())
+            .await?;
 
         let milestones: Vec<(uuid::Uuid, uuid::Uuid, String, i32)> = sqlx::query_as(&format!(
             "{VISIBLE_PROJECTS}
@@ -437,10 +440,11 @@ impl Store {
         Ok(WorkGraph {
             projects: projects
                 .into_iter()
-                .map(|(id, name, key_prefix)| GraphProject {
+                .map(|(id, name, key_prefix, parent_id)| GraphProject {
                     id,
                     name,
                     key_prefix,
+                    parent_id,
                 })
                 .collect(),
             milestones: milestones

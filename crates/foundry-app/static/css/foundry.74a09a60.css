@@ -2349,3 +2349,100 @@ input[type="file"]::file-selector-button {
 :root[data-theme="dark"] .modal-dialog {
   background: var(--cz-graphite);
 }
+
+/* work-visualization — the work map (sunburst) page.
+
+   Colours are references to the design tokens defined once in foundry.*.css
+   (ADR-CANZAN-THEME-001), never literals here, so the map follows the light and
+   dark palettes without a second copy of either. Tone classes mark the progress
+   bucket each arc is in; the server picks the bucket, the stylesheet paints it. */
+
+.work-map {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+@media (min-width: 60rem) {
+  .work-map {
+    grid-template-columns: minmax(0, 40rem) minmax(0, 1fr);
+  }
+}
+
+.work-map__chart {
+  width: 100%;
+  height: auto;
+  max-width: 40rem;
+}
+
+.work-map__arc {
+  stroke: var(--cz-surface);
+  stroke-width: 1.5;
+}
+
+.work-map__arc--unmeasured {
+  fill: var(--cz-line);
+}
+
+.work-map__arc--dropped {
+  fill: var(--cz-faint);
+}
+
+.work-map__arc--not-started {
+  fill: var(--cz-silver);
+}
+
+.work-map__arc--in-progress {
+  fill: var(--cz-brand-yellow);
+}
+
+.work-map__arc--complete {
+  fill: var(--cz-brand-blue);
+}
+
+.work-map__centre {
+  fill: var(--cz-text);
+  font-size: 1rem;
+  text-anchor: middle;
+}
+
+.work-map__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--cz-muted);
+  font-size: 0.875rem;
+}
+
+.work-map__swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.35rem;
+  border-radius: 2px;
+  vertical-align: -0.1rem;
+}
+
+.work-map__projects {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-map__projects li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--cz-line);
+}
+
+.work-map__progress {
+  color: var(--cz-muted);
+  font-size: 0.875rem;
+}
+
+.work-map__empty {
+  color: var(--cz-muted);
+}

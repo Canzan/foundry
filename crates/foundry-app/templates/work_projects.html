@@ -1,0 +1,50 @@
+{% extends "app_shell.html" %}
+{% block title %}Project map{% endblock %}
+{% block app_content %}
+<main class="work">
+  <h1>Project map</h1>
+  <nav class="work-tabs" aria-label="Work views"><a href="/work">Issues</a> <a href="/work/projects" aria-current="page">Projects</a></nav>
+  {% if map.is_empty() %}
+  <p class="work-map__empty">No projects to show yet. Projects you belong to appear here.</p>
+  {% else %}
+  <div class="work-map">
+    <figure>
+      <svg class="work-map__chart" viewBox="0 0 {{ map.size }} {{ map.size }}" role="img" aria-labelledby="project-map-title">
+        <title id="project-map-title">Project map: {{ map.centre_text }}</title>
+        {% for arc in map.arcs %}<path class="work-map__arc work-map__arc--{{ arc.tone.class() }}" d="{{ arc.d }}"><title>{{ arc.label }}</title></path>
+        {% endfor %}
+        <text class="work-map__centre" x="{{ map.centre }}" y="{{ map.centre }}">{{ map.centre_text }}</text>
+      </svg>
+    </figure>
+    <section>
+      <h2>Projects</h2>
+      <ul class="work-map__projects">
+        {% for row in map.rows %}<li><strong>{{ row.display_name() }}</strong> <span class="work-map__progress">{{ row.summary }}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+  {% endif %}
+  {% if can_edit %}
+  <section aria-labelledby="parent-editor-title">
+    <h2 id="parent-editor-title">Parent projects</h2>
+    <ul class="work-map__projects">
+      {% for editor in editors %}<li>
+        <form method="post" action="/work/projects/parent">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <input type="hidden" name="project_id" value="{{ editor.id }}">
+          <label>{{ editor.name }}
+            <select name="parent_id">
+              {% for option in editor.options %}<option value="{{ option.id }}"{% if option.selected %} selected{% endif %}>{{ option.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button type="submit">Save parent</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</main>
+{% endblock %}

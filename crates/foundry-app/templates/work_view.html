@@ -1,0 +1,37 @@
+{% extends "app_shell.html" %}
+{% block title %}Work map{% endblock %}
+{% block app_content %}
+<main class="work">
+  <h1>Work map</h1>
+  <nav class="work-tabs" aria-label="Work views"><a href="/work" aria-current="page">Issues</a> <a href="/work/projects">Projects</a></nav>
+  {% if sunburst.is_empty() %}
+  <p class="work-map__empty">No work to show yet. Projects you belong to appear here once they have issues.</p>
+  {% else %}
+  <div class="work-map">
+    <figure>
+      <svg class="work-map__chart" viewBox="0 0 {{ sunburst.size }} {{ sunburst.size }}" role="img" aria-labelledby="work-map-title">
+        <title id="work-map-title">Work map: {{ sunburst.centre_text }}</title>
+        {% for arc in sunburst.arcs %}<path class="work-map__arc work-map__arc--{{ arc.tone.class() }}" d="{{ arc.d }}"><title>{{ arc.label }}</title></path>
+        {% endfor %}
+        <text class="work-map__centre" x="{{ sunburst.centre }}" y="{{ sunburst.centre }}">{{ sunburst.centre_text }}</text>
+      </svg>
+      <figcaption>
+        <ul class="work-map__legend" aria-label="Legend">
+          <li><svg class="work-map__swatch" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><rect width="12" height="12" class="work-map__arc work-map__arc--not-started"/></svg>Not started</li>
+          <li><svg class="work-map__swatch" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><rect width="12" height="12" class="work-map__arc work-map__arc--in-progress"/></svg>In progress</li>
+          <li><svg class="work-map__swatch" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><rect width="12" height="12" class="work-map__arc work-map__arc--complete"/></svg>Done</li>
+          <li><svg class="work-map__swatch" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><rect width="12" height="12" class="work-map__arc work-map__arc--dropped"/></svg>Cancelled</li>
+        </ul>
+      </figcaption>
+    </figure>
+    <section>
+      <h2>Projects</h2>
+      <ul class="work-map__projects">
+        {% for project in sunburst.projects %}<li><strong>{{ project.name }}</strong> <span class="work-map__progress">{{ project.summary }}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+  {% endif %}
+</main>
+{% endblock %}

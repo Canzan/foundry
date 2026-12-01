@@ -43,6 +43,10 @@ pub mod signin;
 pub mod teams;
 pub mod unsubscribe;
 pub mod views;
+pub mod work_page;
+pub mod work_project_map;
+pub mod work_projects;
+pub mod work_sunburst;
 pub mod work_view;
 
 // release-version-footer US-RVF-02 — AC-5/AC-6/DDD-5 unit examples (DISTILL
@@ -344,7 +348,7 @@ mod static_cache_policy_tests {
         // Content-hashed CSS + pinned vendored libs stay long-lived immutable
         // (their URLs are content-addressed / version-pinned).
         assert!(
-            static_cache_control_value("/static/css/foundry.241c0712.css").contains("immutable")
+            static_cache_control_value("/static/css/foundry.74a09a60.css").contains("immutable")
         );
         assert!(static_cache_control_value("/static/vendor/htmx.min.js").contains("immutable"));
     }
@@ -361,7 +365,7 @@ mod static_cache_policy_tests {
         // a year at exactly the URLs that can never change to bust the cache.
         // Repairing the origin did not clear them.
         for path in [
-            "/static/css/foundry.241c0712.css",
+            "/static/css/foundry.74a09a60.css",
             "/static/vendor/htmx.min.js",
             "/static/js/board-dnd.js",
         ] {
@@ -380,7 +384,7 @@ mod static_cache_policy_tests {
         // A success still gets the full path-aware policy — the fix must not
         // quietly disable immutable caching for the assets that earn it.
         assert!(
-            static_cache_control_value_for(StatusCode::OK, "/static/css/foundry.241c0712.css")
+            static_cache_control_value_for(StatusCode::OK, "/static/css/foundry.74a09a60.css")
                 .contains("immutable")
         );
         assert_eq!(
@@ -441,7 +445,13 @@ pub fn build_router(state: AppState) -> Router {
     let router = router.route("/__test/slow", get(test_slow));
     router
         .route("/dashboard", get(bootstrap::dashboard))
+        .route(work_page::WORK_PAGE_PATH, get(work_page::show))
         .route(work_view::WORK_GRAPH_PATH, get(work_view::show))
+        .route(work_projects::WORK_PROJECTS_PATH, get(work_projects::show))
+        .route(
+            work_projects::WORK_PROJECT_PARENT_PATH,
+            post(work_projects::submit_parent),
+        )
         .route(
             "/bootstrap",
             get(bootstrap::show_form).post(bootstrap::submit),

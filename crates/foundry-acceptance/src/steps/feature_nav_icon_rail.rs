@@ -60,7 +60,14 @@ use std::time::{Duration, Instant};
 /// owed set splits with the rights it is built from. They are named HERE rather
 /// than read back from the nav on purpose — a rail compared only against the
 /// page it is drawn from agrees with itself even when both lose a destination.
-const EVERY_OPERATOR: [&str; 5] = ["Home", "Board", "Teams", "Settings", "Keyboard shortcuts"];
+const EVERY_OPERATOR: [&str; 6] = [
+    "Home",
+    "Board",
+    "Teams",
+    "Work map",
+    "Settings",
+    "Keyboard shortcuts",
+];
 const FOR_A_WORKSPACE_ADMIN: [&str; 3] = ["Invite a member", "Machine tokens", "Integrations"];
 const FOR_AN_INSTANCE_ADMIN: &str = "Instance admin";
 const ALWAYS_LAST: &str = "Sign out";

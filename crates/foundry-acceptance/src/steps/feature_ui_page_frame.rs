@@ -109,6 +109,7 @@ fn framed_pages() -> Vec<(&'static str, String)> {
         ("her board", BOARD_PATH.to_string()),
         ("the change report", REPORT_PATH.to_string()),
         ("Teams", "/teams".to_string()),
+        ("the work map", "/work".to_string()),
         ("workspace invites", "/workspace/invites".to_string()),
         ("machine tokens", "/admin/tokens".to_string()),
         ("account settings", "/account/settings".to_string()),

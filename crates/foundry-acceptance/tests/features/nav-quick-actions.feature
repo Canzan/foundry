@@ -44,6 +44,7 @@ Feature: An operator opens Teams, Invite a member and Machine tokens from the le
       | Home            | /                             |
       | Board           | /team/general/project/sandbox |
       | Teams           | /teams                        |
+      | Work map       | /work                        |
       | Invite a member | /workspace/invites            |
       | Machine tokens  | /admin/tokens                 |
     And each of those destinations shows one icon and its own word
@@ -60,6 +61,7 @@ Feature: An operator opens Teams, Invite a member and Machine tokens from the le
       | Home            | /                             |
       | Board           | /team/general/project/sandbox |
       | Teams           | /teams                        |
+      | Work map       | /work                        |
     And the user menu does not contain a link to "/workspace/integrations"
     And the user menu does not contain a link to "/admin/instance/workspaces"
 
@@ -74,6 +76,7 @@ Feature: An operator opens Teams, Invite a member and Machine tokens from the le
       | Home            | /                             |
       | Board           | /team/general/project/sandbox |
       | Teams           | /teams                        |
+      | Work map       | /work                        |
     And the user menu does not contain a link to "/workspace/integrations"
     And the user menu contains a link to "/admin/instance/workspaces"
 
@@ -86,6 +89,7 @@ Feature: An operator opens Teams, Invite a member and Machine tokens from the le
       | Home            | /                             |
       | Board           | /team/general/project/sandbox |
       | Teams           | /teams                        |
+      | Work map       | /work                        |
       | Invite a member | /workspace/invites            |
       | Machine tokens  | /admin/tokens                 |
     And the user menu contains a link to "/workspace/integrations"
@@ -102,6 +106,7 @@ Feature: An operator opens Teams, Invite a member and Machine tokens from the le
       | Home            | /                  |
       | Board           | /                  |
       | Teams           | /teams             |
+      | Work map       | /work             |
       | Invite a member | /workspace/invites |
       | Machine tokens  | /admin/tokens      |
 
