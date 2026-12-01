@@ -14,6 +14,19 @@
    content-hashed stylesheet is untouched. #}
 <nav class="board-actions project-switcher" aria-label="Change project">{% if project_switcher.is_empty() %}<span class="project-switcher__empty">No other boards</span>{% else %}{% for option in project_switcher %}<a class="project-switcher__link button secondary" href="{{ option.href }}">{{ option.name }}</a>{% endfor %}{% endif %}</nav>
 <button type="button" data-action="new-issue" hx-get="/team/{{ team_slug }}/project/{{ project_slug }}/issues/new" hx-target="#modal-root" hx-swap="innerHTML">New issue</button>
+{# bulk-move-issues: the move form is ALWAYS rendered and it WRAPS the columns,
+   because the per-card tick boxes inside them are its fields (D1): a plain
+   form post is the port, so the move works with scripts off once the boxes are
+   revealed. Select mode hides and reveals exactly as the lane overflow menu
+   does — the `hidden` attribute IS the state (D10) — so the content-hashed
+   stylesheet keeps its name and nothing stores the selection twice. The
+   counter is server-rendered, so it exists before any script runs, and
+   board-select.js only rewrites its text. With no other board to move to, the
+   picker region says so in words rather than offering an empty select. #}
+<form class="board-move" method="post" action="/team/{{ team_slug }}/project/{{ project_slug }}/issues/move" data-board-move>
+<input type="hidden" name="_csrf" value="{{ nav.csrf }}">
+{% if move_error.is_some() %}<p class="error" data-move-error>{{ move_error.as_deref().unwrap_or("") }}</p>{% endif %}
+<nav class="board-actions board-move__actions" aria-label="Move issues to another board"><button type="button" class="button secondary" data-action="toggle-select-mode" aria-pressed="false">Select issues</button><span class="board-move__count" data-move-selected-count>0 selected</span>{% if move_targets.is_empty() %}<span class="board-move__empty">No other boards</span>{% else %}<label class="board-move__target">Move to <select name="target">{% for option in move_targets %}<option value="{{ option.value }}">{{ option.name }}</option>{% endfor %}</select></label><button type="submit" class="button secondary" data-action="move-issues">Move</button>{% endif %}</nav>
 {# id="board-columns": the lane-delete confirm's out-of-band swap target
    (board-lane-management, architecture-design.md §5.3). The columns loop
    lives in the shared partial so the OOB refresh renders byte-identical
@@ -21,5 +34,6 @@
 <div class="board" id="board-columns">
 {% include "partials/board_columns.html" %}
 </div>
+</form>
 <div id="modal-root"></div>
 {% endblock %}

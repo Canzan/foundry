@@ -10,6 +10,9 @@
 pub mod attachments;
 pub mod integrations;
 pub mod issue_delete;
+// bulk-move-issues: the ONE cross-project mover — two project locks, a block
+// re-key and the issue home change, in one transaction.
+pub mod issue_move;
 pub mod lanes;
 #[cfg(feature = "test-support")]
 pub mod name_rule_legacy_seam;

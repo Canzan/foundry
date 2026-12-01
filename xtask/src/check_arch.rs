@@ -2826,6 +2826,11 @@ mod pre_paint_script_tests {
             ("/static/js/board-dnd.js", vec!["defer"]),
             ("/static/js/board-lane-dnd.js", vec!["defer"]),
             ("/static/js/board-live.js", vec!["defer"]),
+            // bulk-move-issues: board-select.js only reacts to clicks after
+            // paint — the server already renders the move form, its hidden
+            // tick boxes and the "0 selected" counter — so it defers with its
+            // board neighbours and never sits on the render-blocking path.
+            ("/static/js/board-select.js", vec!["defer"]),
             ("/static/js/csrf-upload.js", vec!["defer"]),
             ("/static/js/keyboard.js", vec!["defer"]),
             ("/static/js/form-errors.js", vec!["defer"]),

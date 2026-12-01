@@ -70,6 +70,8 @@
 <script src="/static/js/board-dnd.js" defer></script>
 <script src="/static/js/board-lane-dnd.js" defer></script>
 <script src="/static/js/board-live.js" defer></script>
+{# board-select.js defers: the server already renders the move form, its hidden tick boxes and the "0 selected" counter, so this script only reacts to clicks after paint. #}
+<script src="/static/js/board-select.js" defer></script>
 <script src="/static/js/csrf-upload.js" defer></script>
 <script src="/static/js/keyboard.js" defer></script>
 <script src="/static/js/form-errors.js" defer></script>

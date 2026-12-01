@@ -530,6 +530,94 @@ pub async fn delete_issue(
     }
 }
 
+/// What a committed bulk move did, for the handler's answer: how many issues
+/// landed, and the board they landed on (the address the move redirects to).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MovedBatch {
+    pub count: usize,
+    pub target_team_slug: String,
+    pub target_project_slug: String,
+}
+
+/// bulk-move-issues — move the ticked issues of one board onto another.
+///
+/// Membership of BOTH boards is the write right (K1): the same
+/// [`resolve_member_project`] gate the single-issue use cases run is called
+/// once for the source and once for the target, BEFORE the transaction opens,
+/// so a stale picker option, a hand-crafted target and a board of another
+/// workspace all refuse `NotFound` — the uniform answer a never-existed board
+/// gets (Y2, K7).
+///
+/// The selection is folded first, so an empty or over-cap POST is refused
+/// before either board is even resolved. Everything else — the two project
+/// locks, the block allocation, the placement and the writes — belongs to the
+/// one store transaction (D2).
+pub async fn move_issues_to_project(
+    store: &Store,
+    principal: &Principal,
+    source: (&str, &str),
+    target: (&str, &str),
+    numbers: &[i32],
+) -> Result<MovedBatch, ServiceError> {
+    let selection =
+        foundry_core::bulk_move::BulkMoveSelection::try_new(numbers).map_err(refusal_error)?;
+
+    let (_source_team, source_project, source_key) =
+        resolve_member_project(store, principal, source.0, source.1).await?;
+    let (_target_team, target_project, target_key) =
+        resolve_member_project(store, principal, target.0, target.1).await?;
+
+    if source_project.id == target_project.id {
+        return Err(refusal_error(
+            foundry_core::bulk_move::MoveRefusal::SameBoard,
+        ));
+    }
+
+    let context = foundry_store::issue_move::BulkMoveContext {
+        workspace_id: principal.workspace_id(),
+        source_project_id: source_project.id,
+        source_project_name: source_project.name.clone(),
+        source_key_prefix: source_key.as_str().to_string(),
+        target_project_id: target_project.id,
+        target_key_prefix: target_key,
+        actor_id: principal.user_id(),
+    };
+    match store.move_issues_to_project(&context, &selection).await {
+        Ok(foundry_store::issue_move::MoveOutcome::Moved { count }) => Ok(MovedBatch {
+            count,
+            target_team_slug: target.0.to_string(),
+            target_project_slug: target.1.to_string(),
+        }),
+        Ok(foundry_store::issue_move::MoveOutcome::Refused(refusal)) => Err(refusal_error(refusal)),
+        Err(_) => Err(ServiceError::Internal),
+    }
+}
+
+/// Map a domain refusal onto this layer's outcome (D12/D15).
+///
+/// An ADDRESSING refusal — a target that is not offered, or a ticked issue that
+/// has left the source board between the render and the POST — is `NotFound`,
+/// so it renders the ONE uniform page and confirms nothing about which boards
+/// or issues exist. Every other refusal is a validation outcome the board
+/// re-renders in words, carrying the refusal's own sentence.
+fn refusal_error(refusal: foundry_core::bulk_move::MoveRefusal) -> ServiceError {
+    use foundry_core::bulk_move::MoveRefusal;
+    match refusal {
+        MoveRefusal::NotOffered | MoveRefusal::IssueGone => ServiceError::NotFound,
+        MoveRefusal::EmptySelection => validation("empty_selection", refusal),
+        MoveRefusal::TooMany => validation("too_many_issues", refusal),
+        MoveRefusal::SameBoard => validation("same_board", refusal),
+        MoveRefusal::NumbersExhausted => validation("numbers_exhausted", refusal),
+    }
+}
+
+fn validation(code: &str, refusal: foundry_core::bulk_move::MoveRefusal) -> ServiceError {
+    ServiceError::Validation {
+        code: code.to_string(),
+        message: refusal.to_string(),
+    }
+}
+
 /// Resolve ONE issue by `(team, project_slug, number)` behind the membership
 /// gate, returning it with the project's key prefix. The shared preamble of
 /// every per-issue use case that addresses an issue by NUMBER:

@@ -10,7 +10,7 @@
 //! Three items, in the order the page uses them:
 //!   * [`project_switcher_options`] — the pure, total rule. No store, no state,
 //!     no error outcome, so every law below is pinned without a live DB.
-//!   * [`resolve_project_switcher`] — the thin async read that feeds it, through
+//!   * [`member_scoped_rows`] — the thin async read that feeds it, through
 //!     the SAME member-scoped `Store::list_projects_for_workspace` the rail and
 //!     the dashboard already read (its third consumer; no new query, no new
 //!     ordering). A read that does not answer degrades to NO destination and
@@ -124,19 +124,17 @@ fn rows_or_no_destination<E: std::fmt::Display>(
 ///
 /// Its outcomes are the resolved list or the empty list — never a refusal of the
 /// page.
-pub(crate) async fn resolve_project_switcher(
+pub(crate) async fn member_scoped_rows(
     state: &crate::AppState,
     workspace_id: uuid::Uuid,
     user_id: uuid::Uuid,
-    current: (&str, &str),
-) -> Vec<ProjectSwitcherOption> {
-    let rows = rows_or_no_destination(
+) -> Vec<(String, String, String, String)> {
+    rows_or_no_destination(
         state
             .store
             .list_projects_for_workspace(workspace_id, user_id)
             .await,
-    );
-    project_switcher_options(&rows, current)
+    )
 }
 
 #[cfg(test)]

@@ -1442,6 +1442,7 @@ version = "0.24.0"
 dependencies = [
  "async-trait",
  "foundry-core",
+ "foundry-realtime",
  "foundry-store",
  "metrics",
  "proptest",

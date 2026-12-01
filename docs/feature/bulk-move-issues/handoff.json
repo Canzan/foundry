@@ -89,7 +89,7 @@
 "C": 2,
 "D": 16,
 "E": 6,
-"F": 341,
+"F": 348,
 "K": 14,
 "L": 7,
 "N": 5,
@@ -372,7 +372,7 @@
 },
 {
 "id": "D13",
-"text": "F299"
+"text": "F342"
 },
 {
 "id": "D14",
@@ -877,7 +877,7 @@
 "move": "F237",
 "preserved": "F238",
 "verification": [
-"scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=board-lane-management CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance"
+"scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=blm CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance"
 ]
 },
 "public_oracle": {
@@ -1024,6 +1024,18 @@
 "kind": "board page builder",
 "locator": "crates/foundry-app/src/projects.rs:871",
 "reason": "F267"
+},
+{
+"decision": "Changed",
+"kind": "architecture gate",
+"locator": "xtask/src/check_arch.rs:1950",
+"reason": "F347"
+},
+{
+"decision": "Changed",
+"kind": "document shell template",
+"locator": "crates/foundry-app/templates/base.html:73",
+"reason": "F348"
 }
 ],
 "reuse": [
@@ -1128,6 +1140,18 @@
 "locator": "crates/foundry-app/static/js/board-select.js:1",
 "reason": "F255",
 "symbol": "board-select"
+},
+{
+"decision": "Extend",
+"locator": "xtask/src/check_arch.rs:1950",
+"reason": "F345",
+"symbol": "check_pre_paint_scripts_are_render_blocking"
+},
+{
+"decision": "Extend",
+"locator": "crates/foundry-app/templates/base.html:73",
+"reason": "F346",
+"symbol": "stylesheet"
 }
 ]
 },
@@ -1206,6 +1230,16 @@
 "change": "Create",
 "path": "crates/foundry-app/static/js/board-select.js",
 "reason": "F233"
+},
+{
+"change": "Extend",
+"path": "xtask/src/check_arch.rs",
+"reason": "F343"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/templates/base.html",
+"reason": "F344"
 }
 ],
 "verification": [
@@ -1213,7 +1247,7 @@
 "scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-core --lib bulk_move",
 "scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-store --test issue_move",
 "scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo xtask check-arch",
-"scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=board-lane-management CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance"
+"scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=blm CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance"
 ]
 },
 "S2": {
@@ -1648,7 +1682,6 @@
 "F296": "The picker reads the same four fields the switcher reads.",
 "F297": "The rail keeps reading it unchanged.",
 "F298": "The slice only adds a gate arm, a refusal mapping and an exclusion to the offering S1 creates; no shipped structure needs a preserving move first, and S1 already lifted the one shared store helper.",
-"F299": "Lane mapping follows the owner rule exactly: the target lane whose label is byte-equal to the label of the lane the issue left, else the target lane with the lowest position. Different case, different spacing or a renamed lane therefore falls back to the first lane. Labels are not unique per project, so when two target lanes carry the same label the lowest position wins, which keeps the rule a function. Lane rows come from Store::list_project_lanes, never a static list; the slug of the chosen row is what the issue state becomes, because slug is the fk_issues_lane referent.",
 "F3": "From a board's select mode, a member moves the ticked issues to another board they can open; the issues leave this board, appear on the target board re-keyed under its prefix, and land in the target's same-named lane or else its first lane",
 "F30": "Re-key: one block allocation under the target project row lock, UPDATE live_projects SET next_issue_number = next_issue_number + N WHERE id = target RETURNING next_issue_number - N, giving base; the batch takes base to base+N-1 in source number ascending order. UNIQUE (project_id, number) stays the schema guard. No source number travels with the issue.",
 "F300": "Change history carries the origin: per moved issue one issue_change_events row with field project, old_value naming the source board and the old key (for example AUTH-9 on Sandbox) and new_value the new key, plus one row with field status only when the mapped lane differs from the lane the issue left. Both go through the shared record_issue_change writer with the target project_id; report.html renders any field value as text, so no template change is needed. Rows written before the move keep the project they were written under.",
@@ -1695,6 +1728,13 @@
 "F339": "Signed in as a member of both the Web board and the Platform board, GET /team/web-team/project/web, read the Move to picker option value for Platform, then POST /team/web-team/project/web/issues/move with _csrf, issue=1, issue=2, issue=3 and that target value, where WEB-1 and WEB-2 sit in a lane whose label Platform also carries and WEB-3 sits in a lane no Platform label matches.",
 "F340": "A 303 to the Platform board. The Platform board shows three cards keyed with the Platform prefix and the next three free numbers in source number order, the first two in the Platform lane whose label is byte-equal to the label of the lane they left and the third in Platform first lane, each appended at the bottom of its lane with the cards already there keeping their order. The Web board shows none of the three. Each moved issue change history shows one project row naming the source board and the old key, with the new key as its new value, and the re-laned issue also shows one status row.",
 "F341": "A Platform card that kept a Web number, two moved issues sharing a number, a card in a lane Platform does not own, a card placed by a case-insensitive or slug match instead of byte-equal labels, only part of the ticked set moved, or a missing project history row.",
+"F342": "Lane mapping follows the owner rule exactly: the target lane whose label is byte-equal to the label of the lane the issue left, else the target lane with the lowest position. Different case, different spacing or a renamed lane therefore falls back to the first lane. Labels are not unique per project, so when two target lanes carry the same label the lowest position wins, which keeps the rule a function. The slug of the chosen row is what the issue state becomes, because slug is the fk_issues_lane referent. The lane rows are resolved INSIDE the store transaction, through the shared read_project_lanes owner extracted in crates/foundry-store/src/lanes.rs, so the mapping binds to the exact lane set fk_issues_lane checks and the bounded retry re-resolves it on a concurrent lane delete; list_project_lanes stays the single owner of that read and both the pool read and the in-transaction read go through it, so no static lane list and no second lane read exist.",
+"F343": "pre-paint gold table gains board-select.js among the deferred head scripts",
+"F344": "the document shell loads board-select.js with defer, so it stays off the render-blocking path",
+"F345": "The one owner of the head-script law; its gold table is where a new deferred script is declared, not a second check.",
+"F346": "The one document shell that loads every page script; board-select.js joins the deferred list beside the shipped board scripts.",
+"F347": "The pre-paint gold table pins the shipped head on both sides and names board-select.js as deferred.",
+"F348": "Loads board-select.js with defer.",
 "F35": "Realtime: per moved issue one IssueUpdated outbox row mirroring the move_cards_to_destination payload with the new key, the mapped lane, from_state, and the added from_project_id and from_key. The target board updates live; the source board receives no removal event and shows the cards until a reload, an allowed degradation.",
 "F36": "Carriers and owners: BulkMoveSelection (non-empty, de-duplicated, ascending numbers), LanePlacement (SameNamed or FirstLane, carrying which rule applied), BulkMovePlan (one row per issue: issue id, old key, new number, placement) and MoveRefusal (NotOffered, EmptySelection, SameBoard, TooMany, IssueGone, NumbersExhausted) live in crates/foundry-core/src/bulk_move.rs. BulkMoveContext (workspace, source project, target project, key prefixes, actor) lives in crates/foundry-store/src/issue_move.rs. Per-request state lives only in the handler; no shared mutable state.",
 "F38": "Layer algebra. Domain: states are a selection, the target lane rows and an allocated base; operations are BulkMoveSelection::try_new and plan_bulk_move; the observation is the plan rows. Application: outcomes are Moved with a count, Refused with a reason, or Internal; the observation is the answer the handler renders. Adapter: states are the board page with select mode and picker options; operations are the board GET and the move POST; observations are the rendered HTML and the 303 to the target board. Infrastructure: states are issue rows, next_issue_number, change events and outbox rows; the operation is the one transaction; the observation is all rows committed or none.",

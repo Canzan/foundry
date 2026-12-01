@@ -35,6 +35,12 @@ serde_json = { workspace = true }
 metrics = { workspace = true }
 
 [dev-dependencies]
+# bulk-move-issues T3: the IssueUpdated contract test decodes the row this
+# crate writes with the CONSUMER's own `EventPayload`, so the agreement is read
+# through the consuming type rather than a local copy of it. Dev-only, and
+# foundry-realtime depends on foundry-core alone, so the crate graph stays
+# acyclic and the dependency-direction ban is untouched.
+foundry-realtime = { path = "../foundry-realtime" }
 # Integration tests spin a real Postgres (the probe's column check uses
 # information_schema + current_schema(), which can't be faked). `tokio` is
 # already a runtime dep with the `full` feature set (incl. the test macros).

@@ -32,6 +32,11 @@ pub use project_name::{
     mint_project_slug, MintedSlug, ProjectName, ProjectNameError, PROJECT_NAME_MAX_CHARS,
 };
 
+// bulk-move-issues D9: the selection carrier, the lane-placement choice and
+// the block re-key plan, beside the shipped lane and key rules they read
+// (`lane_slug` stays the one slug minting rule, `IssueKey` the one key rule).
+pub mod bulk_move;
+
 /// Marker IDs. Strong-typed wrappers around UUIDs to prevent
 /// accidental cross-aggregate ID mix-ups at the type system level.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

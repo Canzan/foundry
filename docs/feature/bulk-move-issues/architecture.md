@@ -71,7 +71,7 @@ Refusals are decided on a pure description before any write: an unoffered or abs
 #### D13
 
 ```text
-Lane mapping follows the owner rule exactly: the target lane whose label is byte-equal to the label of the lane the issue left, else the target lane with the lowest position. Different case, different spacing or a renamed lane therefore falls back to the first lane. Labels are not unique per project, so when two target lanes carry the same label the lowest position wins, which keeps the rule a function. Lane rows come from Store::list_project_lanes, never a static list; the slug of the chosen row is what the issue state becomes, because slug is the fk_issues_lane referent.
+Lane mapping follows the owner rule exactly: the target lane whose label is byte-equal to the label of the lane the issue left, else the target lane with the lowest position. Different case, different spacing or a renamed lane therefore falls back to the first lane. Labels are not unique per project, so when two target lanes carry the same label the lowest position wins, which keeps the rule a function. The slug of the chosen row is what the issue state becomes, because slug is the fk_issues_lane referent. The lane rows are resolved INSIDE the store transaction, through the shared read_project_lanes owner extracted in crates/foundry-store/src/lanes.rs, so the mapping binds to the exact lane set fk_issues_lane checks and the bounded retry re-resolves it on a concurrent lane delete; list_project_lanes stays the single owner of that read and both the pool read and the in-transaction read go through it, so no static lane list and no second lane read exist.
 ```
 
 #### D14
@@ -1590,6 +1590,22 @@ Create
 Click-only toggle flipping the hidden attribute; no keydown listener.
 ```
 
+xtask\/src\/check\_arch\.rs
+
+Extend
+
+```text
+pre-paint gold table gains board-select.js among the deferred head scripts
+```
+
+crates\/foundry\-app\/templates\/base\.html
+
+Extend
+
+```text
+the document shell loads board-select.js with defer, so it stays off the render-blocking path
+```
+
 crates\/foundry\-acceptance\/tests\/features\/bulk\-move\-issues\-01\-move\.feature
 
 #### Verification
@@ -1599,7 +1615,7 @@ scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=bulk-move-01 CARGO_BUILD_JOB
 scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-core --lib bulk_move
 scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-store --test issue_move
 scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo xtask check-arch
-scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=board-lane-management CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance
+scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=blm CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance
 ```
 
 #### Supports
@@ -1643,7 +1659,7 @@ crates\/foundry\-acceptance\/tests\/features\/board\-lane\-management\.feature
 ##### Verification
 
 ```text
-scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=board-lane-management CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance
+scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=blm CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance
 ```
 
 #### Records
@@ -1828,6 +1844,26 @@ CreateNew
 board-dnd.js and board-lane-dnd.js own drag and lane posts; the select-mode toggle is a separate click-only script, and no shipped script reveals hidden controls.
 ```
 
+check\_pre\_paint\_scripts\_are\_render\_blocking
+
+xtask\/src\/check\_arch\.rs\:1950
+
+Extend
+
+```text
+The one owner of the head-script law; its gold table is where a new deferred script is declared, not a second check.
+```
+
+stylesheet
+
+crates\/foundry\-app\/templates\/base\.html\:73
+
+Extend
+
+```text
+The one document shell that loads every page script; board-select.js joins the deferred list beside the shipped board scripts.
+```
+
 ##### Impact
 
 store module
@@ -1968,6 +2004,26 @@ Changed
 
 ```text
 Builds the select-mode context and the move target options.
+```
+
+architecture gate
+
+xtask\/src\/check\_arch\.rs\:1950
+
+Changed
+
+```text
+The pre-paint gold table pins the shipped head on both sides and names board-select.js as deferred.
+```
+
+document shell template
+
+crates\/foundry\-app\/templates\/base\.html\:73
+
+Changed
+
+```text
+Loads board-select.js with defer.
 ```
 
 ##### Agreement

@@ -244,6 +244,33 @@ pub async fn show_board(
     let Some(user) = signed_in_user(&session).await else {
         return redirect_to("/sign-in");
     };
+    board_response(
+        &state,
+        &headers,
+        &user,
+        &team_slug,
+        &project_slug,
+        None,
+        StatusCode::OK,
+    )
+    .await
+}
+
+/// Serve ONE board page — the single builder of this answer, shared by the
+/// board GET and by a REFUSED bulk move, which re-renders her own board with
+/// the reason on it rather than stranding her on a bare page (D15). The only
+/// differences between the two are `move_error` and `status`, so a member who
+/// was refused keeps reading exactly the board she was working on.
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn board_response(
+    state: &AppState,
+    headers: &HeaderMap,
+    user: &SessionUser,
+    team_slug: &str,
+    project_slug: &str,
+    move_error: Option<String>,
+    status: StatusCode,
+) -> Response {
     // Scope EVERY tenant lookup on this path by the RESOLVED acting workspace
     // (ADR-002) — never by a path-parsed id. A team/project that belongs to a
     // FOREIGN workspace resolves to `None` exactly as a never-existed slug does,
@@ -256,7 +283,7 @@ pub async fn show_board(
     let acting = user.acting_workspace();
     let team = match state
         .store
-        .find_team_by_slug(acting.workspace_id(), &team_slug)
+        .find_team_by_slug(acting.workspace_id(), team_slug)
         .await
     {
         Ok(Some(t)) => t,
@@ -271,7 +298,7 @@ pub async fn show_board(
     // (own-workspace) team collapses to the SAME uniform 404 as a foreign one.
     let project = match state
         .store
-        .find_project_by_slug(team.id, &project_slug)
+        .find_project_by_slug(team.id, project_slug)
         .await
     {
         Ok(Some(p)) => p,
@@ -289,8 +316,8 @@ pub async fn show_board(
     let board = match foundry_services::board::board_view(
         &state.store,
         &principal,
-        &team_slug,
-        &project_slug,
+        team_slug,
+        project_slug,
     )
     .await
     {
@@ -315,10 +342,10 @@ pub async fn show_board(
     // carries a cookie-matched token on the board page too (04-03 D1 — the board
     // previously set no CSRF cookie, leaving the sign-out `_csrf` empty). Resolve the
     // user's REAL instance-admin authority for the Instance-admin item (04-03 D2).
-    let is_instance_admin = crate::nav::resolve_is_instance_admin(&state, user.user_id).await;
-    let (csrf, set_cookie) = ensure_csrf_cookie(&state, &headers);
+    let is_instance_admin = crate::nav::resolve_is_instance_admin(state, user.user_id).await;
+    let (csrf, set_cookie) = ensure_csrf_cookie(state, headers);
     let nav = crate::nav::NavContext::board_for(
-        &state,
+        state,
         user.user_id,
         user.workspace_id,
         is_instance_admin,
@@ -329,7 +356,7 @@ pub async fn show_board(
     // for those it answers (a team lead or a workspace admin). Fail-closed.
     let can_manage = match state
         .store
-        .team_access_facts(acting.workspace_id(), &team_slug, user.user_id)
+        .team_access_facts(acting.workspace_id(), team_slug, user.user_id)
         .await
     {
         Ok(facts) => facts.is_some_and(|f| {
@@ -348,32 +375,78 @@ pub async fn show_board(
     // One extra cheap indexed read per board render; a read that does not answer
     // degrades to NO destination and the page still answers 200 with its columns.
     // No route, form or authorization is added here.
-    let project_switcher = crate::project_switcher::resolve_project_switcher(
-        &state,
-        acting.workspace_id(),
-        user.user_id,
-        (&team_slug, &project_slug),
-    )
-    .await;
+    // ONE member-scoped read feeds BOTH offerings this page carries: the
+    // project switcher's links and the Move to picker's options (K5). Reading
+    // it twice would let the two disagree about which boards this viewer can
+    // open; the read itself stays in `project_switcher`, its owner.
+    let member_rows =
+        crate::project_switcher::member_scoped_rows(state, acting.workspace_id(), user.user_id)
+            .await;
+    let current = (team_slug, project_slug);
+    let project_switcher = crate::project_switcher::project_switcher_options(&member_rows, current);
+    let move_targets = move_target_options(&member_rows, current);
     let location = BoardLocation {
         team_name: &team.name,
-        team_slug: &team_slug,
-        project_slug: &project_slug,
+        team_slug,
+        project_slug,
     };
     match render_board(
-        &state,
+        state,
         &location,
         &project,
         &board,
         nav,
         can_manage,
         project_switcher,
+        move_targets,
+        move_error,
     ) {
-        Ok(html) => {
-            response_with_optional_cookie(StatusCode::OK, Html(html).into_response(), set_cookie)
-        }
-        Err(err) => render_500(&headers, "board", err),
+        Ok(html) => response_with_optional_cookie(status, Html(html).into_response(), set_cookie),
+        Err(err) => render_500(headers, "board", err),
     }
+}
+
+/// One option of the Move to picker: the board's own word, and the ADDRESS the
+/// move posts as its target.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MoveTargetOption {
+    /// The board's display name, as the viewer reads it elsewhere.
+    pub name: String,
+    /// `{team_slug}/{project_slug}` — the two STORED slugs of the row, which
+    /// is the only thing the move accepts as a target. Never derived from the
+    /// display name: a board renamed after creation keeps the slug it was
+    /// created with (the project-switcher L4 incident).
+    pub value: String,
+}
+
+/// L7 — the boards the Move to picker offers: exactly the boards of the acting
+/// workspace this mover is a member of, OTHER than the board she is on.
+///
+/// `rows` are the member-scoped rows exactly as
+/// `Store::list_projects_for_workspace` answers them — `(team_slug,
+/// project_slug, name, key_prefix)`, in `ORDER BY p.name`. That read, not this
+/// rule, is what keeps a board she cannot write off the offer (K5): the
+/// `member-scoped-read-owner` check-arch law forbids a workspace-wide project
+/// read anywhere under `crates/foundry-app/src` but `instance_admin.rs`.
+///
+/// Pure and total: an empty answer is an answer (no target), which the board
+/// renders in words rather than as a missing region.
+pub(crate) fn move_target_options(
+    rows: &[(String, String, String, String)],
+    current: (&str, &str),
+) -> Vec<MoveTargetOption> {
+    let (current_team, current_project) = current;
+    rows.iter()
+        .filter(|(team_slug, project_slug, _name, _key_prefix)| {
+            !(team_slug.as_str() == current_team && project_slug.as_str() == current_project)
+        })
+        .map(
+            |(team_slug, project_slug, name, _key_prefix)| MoveTargetOption {
+                name: name.clone(),
+                value: format!("{team_slug}/{project_slug}"),
+            },
+        )
+        .collect()
 }
 
 // --------------------------------------- GET /team/:team/project/:slug/report
@@ -840,6 +913,7 @@ struct BoardLocation<'a> {
 /// `issue-card` partials — and now links the vendored `/static` stylesheet +
 /// htmx script via the base layout. Data ordering (column state-filtering)
 /// stays HERE in the handler-side builder; the template only loops.
+#[allow(clippy::too_many_arguments)]
 fn render_board(
     state: &AppState,
     location: &BoardLocation<'_>,
@@ -848,6 +922,8 @@ fn render_board(
     nav: crate::nav::NavContext,
     can_manage: bool,
     project_switcher: Vec<crate::project_switcher::ProjectSwitcherOption>,
+    move_targets: Vec<MoveTargetOption>,
+    move_error: Option<String>,
 ) -> Result<String, askama::Error> {
     // Test-only render-injection: when the harness has flipped the
     // `force_board_render_failure` flag, short-circuit to the same `Err`
@@ -865,7 +941,17 @@ fn render_board(
         }
     }
     let _ = state;
-    build_board_page(location, project, board, nav, can_manage, project_switcher).render()
+    build_board_page(
+        location,
+        project,
+        board,
+        nav,
+        can_manage,
+        project_switcher,
+        move_targets,
+        move_error,
+    )
+    .render()
 }
 
 /// Map a template render failure to a CLEAN server error (US-B01 @error,
@@ -892,6 +978,7 @@ fn render_500(headers: &HeaderMap, template_name: &str, err: askama::Error) -> R
 /// Materialize the [`crate::views::BoardPage`] view-model from the neutral
 /// service rows. Kept separate from rendering so it is unit-testable without a
 /// running server.
+#[allow(clippy::too_many_arguments)]
 fn build_board_page(
     location: &BoardLocation<'_>,
     project: &foundry_store::ProjectRow,
@@ -899,6 +986,8 @@ fn build_board_page(
     nav: crate::nav::NavContext,
     can_manage: bool,
     project_switcher: Vec<crate::project_switcher::ProjectSwitcherOption>,
+    move_targets: Vec<MoveTargetOption>,
+    move_error: Option<String>,
 ) -> crate::views::BoardPage {
     // The columns are the project's own lane rows in board order
     // (board-lane-management D8), materialized by the SHARED
@@ -919,6 +1008,11 @@ fn build_board_page(
         // field. An empty list is a value the template renders in words, never
         // an absent region.
         project_switcher,
+        // bulk-move-issues: the Move to picker's options and, on a refused
+        // move, the reason — the same two carriers whether the page answers a
+        // read or a refusal, so the board never renders a half-form.
+        move_targets,
+        move_error,
     }
 }
 
@@ -1024,9 +1118,18 @@ mod board_render_tests {
         // project-switcher: these render tests pin the board CONTENT, not the
         // destinations, so they pass the empty destination list — the case the
         // template renders as its "no other boards" words.
-        build_board_page(&location, project, &board, nav, false, Vec::new())
-            .render()
-            .expect("board template renders")
+        build_board_page(
+            &location,
+            project,
+            &board,
+            nav,
+            false,
+            Vec::new(),
+            Vec::new(),
+            None,
+        )
+        .render()
+        .expect("board template renders")
     }
 
     fn project() -> foundry_store::ProjectRow {
@@ -1192,5 +1295,165 @@ mod board_render_tests {
             lower.contains("press") && lower.contains("file the first"),
             "empty board lacks file-the-first-issue guidance"
         );
+    }
+}
+
+#[cfg(test)]
+mod move_target_options_tests {
+    //! L7 — what the Move to picker offers. The expected option set is built
+    //! HERE from the generated rows by removing the current pair, never by
+    //! calling the production rule a second time.
+    //!
+    //! The served page's half of the law (a picker that offers a board she
+    //! cannot write, or names one anywhere) is observed by the acceptance
+    //! oracle; nothing here renders a page.
+
+    use super::{move_target_options, MoveTargetOption};
+    use proptest::prelude::*;
+
+    type Row = (String, String, String, String);
+
+    fn row(team_slug: &str, project_slug: &str, name: &str, key_prefix: &str) -> Row {
+        (
+            team_slug.to_string(),
+            project_slug.to_string(),
+            name.to_string(),
+            key_prefix.to_string(),
+        )
+    }
+
+    fn offered(options: &[MoveTargetOption]) -> Vec<(String, String)> {
+        options
+            .iter()
+            .map(|option| (option.name.clone(), option.value.clone()))
+            .collect()
+    }
+
+    /// The expected offer: every answered row but the current pair, as
+    /// `(name, {team_slug}/{project_slug})`, in the answered order.
+    fn expected(rows: &[Row], current: (&str, &str)) -> Vec<(String, String)> {
+        rows.iter()
+            .filter(|(team_slug, project_slug, _, _)| {
+                !(team_slug.as_str() == current.0 && project_slug.as_str() == current.1)
+            })
+            .map(|(team_slug, project_slug, name, _)| {
+                (name.clone(), format!("{team_slug}/{project_slug}"))
+            })
+            .collect()
+    }
+
+    /// F119 — the read answers ONLY the current board: nothing is offered, so
+    /// the form says so in words instead of offering the board she is on.
+    #[test]
+    fn only_the_current_board_in_the_rows_offers_nothing() {
+        let rows = vec![row("web-team", "web", "Web", "WEB")];
+        assert!(move_target_options(&rows, ("web-team", "web")).is_empty());
+    }
+
+    /// F120 — two boards sharing a project NAME under different teams are both
+    /// offered, each at its own address: the address is what the move posts, so
+    /// two same-named boards must stay distinguishable.
+    #[test]
+    fn two_boards_sharing_a_name_are_offered_at_their_own_addresses() {
+        let rows = vec![
+            row("web-team", "platform", "Platform", "WPL"),
+            row("infra-team", "platform", "Platform", "PLAT"),
+            row("web-team", "web", "Web", "WEB"),
+        ];
+        assert_eq!(
+            offered(&move_target_options(&rows, ("web-team", "web"))),
+            vec![
+                ("Platform".to_string(), "web-team/platform".to_string()),
+                ("Platform".to_string(), "infra-team/platform".to_string()),
+            ]
+        );
+    }
+
+    /// The board whose stored slug is NOT its name's slug: an address built
+    /// from the display name answers not-found, so the rule must never build
+    /// one.
+    const RENAMED: (&str, &str, &str, &str) = ("web-team", "alpha-site", "Website", "WEB");
+
+    fn any_row() -> impl Strategy<Value = Row> {
+        (
+            prop::sample::select(vec!["web-team", "infra-team", "closed"]),
+            prop::sample::select(vec!["web", "alpha-site", "platform", "closed"]),
+            prop::sample::select(vec!["Web", "Website", "Platform", "Closed"]),
+            prop::sample::select(vec!["WEB", "WSB", "PLAT", "CLO"]),
+        )
+            .prop_map(|(team, project, name, prefix)| row(team, project, name, prefix))
+    }
+
+    /// `(rows, current)`: 1 to 8 rows, one per project as the store answers,
+    /// always including the renamed board, with the current pair drawn from
+    /// the rows by index.
+    fn rows_and_current() -> impl Strategy<Value = (Vec<Row>, usize)> {
+        (
+            prop::collection::vec(any_row(), 0..=7),
+            0usize..8,
+            0usize..8,
+        )
+            .prop_map(|(generated, at, current)| {
+                let mut seen: Vec<(String, String)> =
+                    vec![(RENAMED.0.to_string(), RENAMED.1.to_string())];
+                let mut rows: Vec<Row> = Vec::new();
+                for candidate in generated {
+                    let pair = (candidate.0.clone(), candidate.1.clone());
+                    if !seen.contains(&pair) {
+                        seen.push(pair);
+                        rows.push(candidate);
+                    }
+                }
+                let at = at.min(rows.len());
+                rows.insert(at, row(RENAMED.0, RENAMED.1, RENAMED.2, RENAMED.3));
+                let current = current % rows.len();
+                (rows, current)
+            })
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(256))]
+
+        /// L7 — the offer is exactly the answered rows minus the current
+        /// board, in the answered order, each at its own STORED address. An
+        /// option for the current board, an option for a row the read did not
+        /// return, or an address built from a display name all fail here.
+        #[test]
+        fn the_offer_is_every_other_member_board_at_its_own_address(
+            (rows, at) in rows_and_current()
+        ) {
+            let current = (rows[at].0.clone(), rows[at].1.clone());
+            let options = move_target_options(&rows, (&current.0, &current.1));
+            prop_assert_eq!(
+                offered(&options),
+                expected(&rows, (&current.0, &current.1))
+            );
+            let here = format!("{}/{}", current.0, current.1);
+            for option in &options {
+                prop_assert_ne!(&option.value, &here, "the board she is on is not a target");
+                let segments: Vec<&str> = option.value.split('/').collect();
+                prop_assert_eq!(segments.len(), 2, "a target is exactly two slugs");
+                prop_assert!(
+                    rows.iter().any(|(team_slug, project_slug, name, _)| {
+                        team_slug == segments[0]
+                            && project_slug == segments[1]
+                            && name == &option.name
+                    }),
+                    "{:?} is offered but the member-scoped read answered no such row",
+                    option
+                );
+            }
+            // The renamed board is offered at the address it was CREATED with,
+            // exactly when it is not the board she is on — never at the one
+            // its display name slugifies to.
+            let stored = format!("{}/{}", RENAMED.0, RENAMED.1);
+            let from_the_name = format!("{}/{}", RENAMED.0, foundry_core::slugify(RENAMED.2));
+            prop_assert_ne!(&stored, &from_the_name, "the fixture row must be RENAMED");
+            prop_assert_eq!(
+                options.iter().any(|option| option.value == stored && option.name == RENAMED.2),
+                !(current.0 == RENAMED.0 && current.1 == RENAMED.1)
+            );
+            prop_assert!(options.iter().all(|option| option.value != from_the_name));
+        }
     }
 }

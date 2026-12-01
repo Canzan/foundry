@@ -214,7 +214,7 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 
 <h4>D13</h4>
 
-<pre><code>Lane mapping follows the owner rule exactly: the target lane whose label is byte-equal to the label of the lane the issue left, else the target lane with the lowest position. Different case, different spacing or a renamed lane therefore falls back to the first lane. Labels are not unique per project, so when two target lanes carry the same label the lowest position wins, which keeps the rule a function. Lane rows come from Store::list_project_lanes, never a static list; the slug of the chosen row is what the issue state becomes, because slug is the fk_issues_lane referent.
+<pre><code>Lane mapping follows the owner rule exactly: the target lane whose label is byte-equal to the label of the lane the issue left, else the target lane with the lowest position. Different case, different spacing or a renamed lane therefore falls back to the first lane. Labels are not unique per project, so when two target lanes carry the same label the lowest position wins, which keeps the rule a function. The slug of the chosen row is what the issue state becomes, because slug is the fk_issues_lane referent. The lane rows are resolved INSIDE the store transaction, through the shared read_project_lanes owner extracted in crates/foundry-store/src/lanes.rs, so the mapping binds to the exact lane set fk_issues_lane checks and the bounded retry re-resolves it on a concurrent lane delete; list_project_lanes stays the single owner of that read and both the pool read and the in-transaction read go through it, so no static lane list and no second lane read exist.
 </code></pre>
 
 <h4>D14</h4>
@@ -1524,6 +1524,20 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 <pre><code>Click-only toggle flipping the hidden attribute; no keydown listener.
 </code></pre>
 
+<p>xtask/src/check_arch.rs</p>
+
+<p>Extend</p>
+
+<pre><code>pre-paint gold table gains board-select.js among the deferred head scripts
+</code></pre>
+
+<p>crates/foundry-app/templates/base.html</p>
+
+<p>Extend</p>
+
+<pre><code>the document shell loads board-select.js with defer, so it stays off the render-blocking path
+</code></pre>
+
 <p>crates/foundry-acceptance/tests/features/bulk-move-issues-01-move.feature</p>
 
 <h4>Verification</h4>
@@ -1532,7 +1546,7 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-core --lib bulk_move
 scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-store --test issue_move
 scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo xtask check-arch
-scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=board-lane-management CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance
+scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=blm CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance
 </code></pre>
 
 <h4>Supports</h4>
@@ -1570,7 +1584,7 @@ scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=board-lane-management CARGO_
 
 <h5>Verification</h5>
 
-<pre><code>scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=board-lane-management CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance
+<pre><code>scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=blm CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance
 </code></pre>
 
 <h4>Records</h4>
@@ -1738,6 +1752,24 @@ scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=board-lane-management CARGO_
 <pre><code>board-dnd.js and board-lane-dnd.js own drag and lane posts; the select-mode toggle is a separate click-only script, and no shipped script reveals hidden controls.
 </code></pre>
 
+<p>check_pre_paint_scripts_are_render_blocking</p>
+
+<p>xtask/src/check_arch.rs:1950</p>
+
+<p>Extend</p>
+
+<pre><code>The one owner of the head-script law; its gold table is where a new deferred script is declared, not a second check.
+</code></pre>
+
+<p>stylesheet</p>
+
+<p>crates/foundry-app/templates/base.html:73</p>
+
+<p>Extend</p>
+
+<pre><code>The one document shell that loads every page script; board-select.js joins the deferred list beside the shipped board scripts.
+</code></pre>
+
 <h5>Impact</h5>
 
 <p>store module</p>
@@ -1864,6 +1896,24 @@ scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=board-lane-management CARGO_
 <p>Changed</p>
 
 <pre><code>Builds the select-mode context and the move target options.
+</code></pre>
+
+<p>architecture gate</p>
+
+<p>xtask/src/check_arch.rs:1950</p>
+
+<p>Changed</p>
+
+<pre><code>The pre-paint gold table pins the shipped head on both sides and names board-select.js as deferred.
+</code></pre>
+
+<p>document shell template</p>
+
+<p>crates/foundry-app/templates/base.html:73</p>
+
+<p>Changed</p>
+
+<pre><code>Loads board-select.js with defer.
 </code></pre>
 
 <h5>Agreement</h5>

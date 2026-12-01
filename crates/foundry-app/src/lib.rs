@@ -26,6 +26,8 @@ pub mod instance_admin;
 pub mod integrations;
 pub mod integrations_cli;
 pub mod invites_accept;
+// bulk-move-issues: the bulk move form's POST handler.
+pub mod issue_move;
 pub mod issues;
 pub mod keyboard;
 pub mod lanes;
@@ -642,6 +644,16 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             "/team/{team_slug}/project/{project_slug}/issues/new",
             get(keyboard::show_new_issue_modal),
+        )
+        // bulk-move-issues (D1) — the board's move form: `_csrf`, one repeated
+        // `issue` field per ticked card and one `target` board address.
+        // Mounted HERE, under `csrf::csrf_middleware` + `session_layer`, like
+        // every other board POST, so a tokenless post is refused by the
+        // pre-handler. Both boards are re-resolved through the membership gate
+        // inside the use case, so a stale picker option moves nothing.
+        .route(
+            "/team/{team_slug}/project/{project_slug}/issues/move",
+            post(issue_move::move_issues),
         )
         .route(
             "/team/{team_slug}/project/{project_slug}/search",

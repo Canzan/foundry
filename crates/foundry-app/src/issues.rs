@@ -732,8 +732,9 @@ pub(crate) fn render_issue_card(
     // §1) now lives INSIDE the dialog (`issue_edit_modal.html`), not on the card,
     // so a click anywhere on the card is a dialog-open and never a full-page nav.
     format!(
-        r##"<article class="issue-card" id="issue-{key}" data-issue-key="{key}" draggable="true" data-state-url="{state}" hx-get="{edit}" hx-target="#modal-root" hx-swap="innerHTML" style="cursor:pointer"><span class="key">{key}</span> <span class="title">{title}</span><span data-card-grip aria-hidden="true"></span></article>"##,
+        r##"<article class="issue-card" id="issue-{key}" data-issue-key="{key}" draggable="true" data-state-url="{state}" hx-get="{edit}" hx-target="#modal-root" hx-swap="innerHTML" style="cursor:pointer"><input class="issue-tick" type="checkbox" name="issue" value="{number}" aria-label="Select {key}" hidden><span class="key">{key}</span> <span class="title">{title}</span><span data-card-grip aria-hidden="true"></span></article>"##,
         key = html_escape(&issue_key.to_string()),
+        number = issue_key.number(),
         state = html_escape(state_url),
         edit = html_escape(edit_url),
         title = html_escape(title),
@@ -829,6 +830,7 @@ mod tests {
         let from_template = BoardCard {
             card: IssueCard {
                 key: key.to_string(),
+                number: 41,
                 title: title.to_string(),
                 edit_url: edit_url.to_string(),
                 state_url: state_url.to_string(),

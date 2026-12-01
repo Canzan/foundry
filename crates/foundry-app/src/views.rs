@@ -299,6 +299,11 @@ pub struct StateChip {
 pub struct IssueCard {
     /// Canonical `{PREFIX}-{N}` key (e.g. `AUTH-2`).
     pub key: String,
+    /// The issue's per-project number — the value its bulk-move tick box
+    /// submits (`input[name="issue"]`). The number, not the key: the move form
+    /// names issues of ONE board, and the number is what the store resolves
+    /// them by.
+    pub number: i32,
     pub title: String,
     /// `GET …/issues/{n}/edit` — the card's `hx-get` to open the edit dialog
     /// (issue-edit-dialog, R1). The card targets `#modal-root` so a click
@@ -556,6 +561,7 @@ pub(crate) fn board_columns(
                 .filter(|issue| issue.state == lane.slug)
                 .map(|issue| IssueCard {
                     key: issue.key.clone(),
+                    number: issue.number,
                     title: issue.title.clone(),
                     edit_url: format!(
                         "/team/{team_slug}/project/{project_slug}/issues/{}/edit",
@@ -687,6 +693,15 @@ pub struct BoardPage {
     /// switcher region and, with nothing to offer, says so in words, so an
     /// empty switcher and a forgotten one never read the same.
     pub project_switcher: Vec<crate::project_switcher::ProjectSwitcherOption>,
+    /// bulk-move-issues: the boards this mover may move issues TO, each option
+    /// valued at that board's own `{team_slug}/{project_slug}` address (L7).
+    /// EMPTY is a value: the move form says so in words instead of offering a
+    /// picker with nothing in it.
+    pub move_targets: Vec<crate::projects::MoveTargetOption>,
+    /// The reason a bulk move was refused, rendered in the house `.error`
+    /// element on HER OWN board (D15). `None` on a plain board read — silence
+    /// is never a refusal, and a refusal never strands her on another page.
+    pub move_error: Option<String>,
 }
 
 /// The sign-in page. Extends `base.html`, which links the vendored `/static`
