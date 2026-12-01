@@ -18,9 +18,12 @@
 #
 # Harness: the shared in-process axum router with the real session and
 # double-submit CSRF layers over real Postgres, as every other board feature
-# uses. Page scripts are not executed here, so the tick boxes and the picker are
-# driven as a plain form post — which is exactly how a member with scripting
-# switched off performs the move.
+# uses. Page scripts are not executed here, so the move is submitted as the same
+# form the page itself serves: the tick values and the picker option value are
+# read out of the served board and posted straight back, which is the move's real
+# wire contract. Turning select mode on and ticking a card is script-driven and
+# is NOT observed here — the selection and its size are recorded untested, with
+# their owner, in the acceptance brief.
 
 @bulk-move-01 @real-io @driving_port
 Feature: Moving a handful of issues onto the board they belong on

@@ -9,7 +9,10 @@
 //! POST, the two served board pages, the target board's change report and the
 //! moved issue's own page. Nothing here calls a store, service or domain
 //! function of the move itself: the selection is read out of the rendered form
-//! and posted back, exactly as a browser with no scripting would.
+//! and posted straight back, so the stimulus is the move's real wire contract
+//! rather than a guess at it. Turning select mode on and ticking a card is
+//! script-driven and is NOT observed by these steps — the ticked state and its
+//! size are recorded untested, with their owner, in the acceptance brief.
 //!
 //! The seeding Givens are PRECONDITIONS, not the behaviour under test, and
 //! write through the harness pool like every other board feature's fixture
