@@ -116,24 +116,7 @@ impl Store {
         &self,
         project_id: uuid::Uuid,
     ) -> Result<Vec<LaneRow>, StoreError> {
-        let rows: Vec<(uuid::Uuid, uuid::Uuid, String, String, i32)> = sqlx::query_as(
-            "SELECT l.id, l.project_id, l.slug, l.label, l.position
-               FROM lanes l JOIN live_projects p ON p.id = l.project_id
-              WHERE l.project_id = $1 ORDER BY l.position ASC",
-        )
-        .bind(project_id)
-        .fetch_all(self.pool())
-        .await?;
-        Ok(rows
-            .into_iter()
-            .map(|(id, project_id, slug, label, position)| LaneRow {
-                id,
-                project_id,
-                slug,
-                label,
-                position,
-            })
-            .collect())
+        read_project_lanes(self.pool(), project_id).await
     }
 
     /// Live count of the cards a lane holds — the dialog's advisory copy
@@ -314,35 +297,31 @@ impl Store {
                 .bind(project_id)
                 .fetch_one(&mut **tx)
                 .await?;
-        let (occupied,): (i64,) =
-            sqlx::query_as("SELECT count(*) FROM issues WHERE project_id = $1 AND state = $2")
-                .bind(project_id)
-                .bind(destination_slug)
-                .fetch_one(&mut **tx)
-                .await?;
+        let occupied = destination_landing_position(tx, project_id, destination_slug).await?;
         for (index, (issue_id, number)) in cards.iter().enumerate() {
             sqlx::query(
                 "UPDATE issues SET state = $1, position = $2, updated_at = now() WHERE id = $3",
             )
             .bind(destination_slug)
-            .bind(occupied as i32 + index as i32)
+            .bind(occupied + index as i32)
             .bind(issue_id)
             .execute(&mut **tx)
             .await?;
-            let payload = serde_json::json!({
-                "issue_id": issue_id,
-                "project_id": project_id,
-                "workspace_id": workspace_id,
-                "number": number,
-                "key": format!("{key_prefix}-{number}"),
-                "state": destination_slug,
-                "from_state": dying_slug,
-                "author_id": actor_id,
-            });
-            sqlx::query("INSERT INTO outbox (event_type, payload) VALUES ('IssueUpdated', $1)")
-                .bind(payload)
-                .execute(&mut **tx)
-                .await?;
+            announce_issue_updated(
+                tx,
+                &IssueUpdatedAnnouncement {
+                    issue_id: *issue_id,
+                    project_id,
+                    workspace_id,
+                    number: *number,
+                    key: &format!("{key_prefix}-{number}"),
+                    state: destination_slug,
+                    from_state: dying_slug,
+                    actor_id,
+                    moved_from: None,
+                },
+            )
+            .await?;
             self.record_issue_change(
                 tx,
                 workspace_id,
@@ -358,6 +337,132 @@ impl Store {
         }
         Ok(cards.len() as u64)
     }
+}
+
+/// The project's lane rows in board order, read through `live_projects`, on
+/// WHATEVER executor the caller holds — the pool for
+/// [`Store::list_project_lanes`], or an open transaction for a writer that
+/// must bind the lane set it is about to write against (bulk-move-issues D13:
+/// the cross-project mover resolves the target lanes INSIDE its own
+/// transaction, so a lane deleted meanwhile is caught by `fk_issues_lane` and
+/// the bounded retry re-reads them).
+///
+/// ONE owner for the lane-row read and its board ordering: a second copy of
+/// this SELECT is how a writer and a reader start disagreeing about what the
+/// first lane is.
+pub(crate) async fn read_project_lanes<'e, E>(
+    executor: E,
+    project_id: uuid::Uuid,
+) -> Result<Vec<LaneRow>, StoreError>
+where
+    E: sqlx::PgExecutor<'e>,
+{
+    let rows: Vec<(uuid::Uuid, uuid::Uuid, String, String, i32)> = sqlx::query_as(
+        "SELECT l.id, l.project_id, l.slug, l.label, l.position
+               FROM lanes l JOIN live_projects p ON p.id = l.project_id
+              WHERE l.project_id = $1 ORDER BY l.position ASC",
+    )
+    .bind(project_id)
+    .fetch_all(executor)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(id, project_id, slug, label, position)| LaneRow {
+            id,
+            project_id,
+            slug,
+            label,
+            position,
+        })
+        .collect())
+}
+
+/// Where an appended batch starts in a destination lane: the lane's occupied
+/// count (0012 contiguity — occupied positions are `0..C-1`, so the batch takes
+/// `C..C+N-1` and the cards already there keep their rendered order).
+///
+/// Extracted from [`Store::move_cards_to_destination`] so the cross-project
+/// mover (`crate::issue_move`) shares the arithmetic instead of copying it
+/// (bulk-move-issues L6).
+pub(crate) async fn destination_landing_position(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    project_id: uuid::Uuid,
+    destination_slug: &str,
+) -> Result<i32, StoreError> {
+    let (occupied,): (i64,) =
+        sqlx::query_as("SELECT count(*) FROM issues WHERE project_id = $1 AND state = $2")
+            .bind(project_id)
+            .bind(destination_slug)
+            .fetch_one(&mut **tx)
+            .await?;
+    Ok(occupied as i32)
+}
+
+/// The board a moved issue LEFT, for an announcement that crosses projects.
+/// `None` on an in-board move, which is what keeps the shipped
+/// `move_cards_to_destination` payload byte-identical (the agreement's
+/// `UnchangedCompatible` producer).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct MovedFrom<'a> {
+    pub project_id: uuid::Uuid,
+    /// The key the issue carried on the board it left (e.g. `WEB-3`).
+    pub key: &'a str,
+}
+
+/// One `IssueUpdated` outbox row for a card whose lane (and, across projects,
+/// whose home and key) has just changed.
+///
+/// The eight shipped fields are the agreement `foundry-realtime`'s
+/// `EventPayload` decodes; `moved_from` adds `from_project_id` and `from_key`
+/// beside them, which a consumer that does not declare them ignores, so
+/// `schema_version` stays 1 (bulk-move-issues T3).
+pub(crate) struct IssueUpdatedAnnouncement<'a> {
+    pub issue_id: uuid::Uuid,
+    /// The project the issue belongs to NOW.
+    pub project_id: uuid::Uuid,
+    pub workspace_id: uuid::Uuid,
+    /// The number the issue carries NOW.
+    pub number: i32,
+    /// The key the issue carries NOW.
+    pub key: &'a str,
+    pub state: &'a str,
+    pub from_state: &'a str,
+    pub actor_id: uuid::Uuid,
+    pub moved_from: Option<MovedFrom<'a>>,
+}
+
+/// Write one `IssueUpdated` row on the caller's transaction — the ONE producer
+/// shape both the in-board lane mover and the cross-project mover emit, so a
+/// board listener reads one payload whichever moved the card.
+pub(crate) async fn announce_issue_updated(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    announcement: &IssueUpdatedAnnouncement<'_>,
+) -> Result<(), StoreError> {
+    let mut payload = serde_json::json!({
+        "issue_id": announcement.issue_id,
+        "project_id": announcement.project_id,
+        "workspace_id": announcement.workspace_id,
+        "number": announcement.number,
+        "key": announcement.key,
+        "state": announcement.state,
+        "from_state": announcement.from_state,
+        "author_id": announcement.actor_id,
+    });
+    if let Some(origin) = announcement.moved_from {
+        // `payload` is built by `json!` above, so it is always an object.
+        if let Some(fields) = payload.as_object_mut() {
+            fields.insert(
+                "from_project_id".to_string(),
+                serde_json::json!(origin.project_id),
+            );
+            fields.insert("from_key".to_string(), serde_json::json!(origin.key));
+        }
+    }
+    sqlx::query("INSERT INTO outbox (event_type, payload) VALUES ('IssueUpdated', $1)")
+        .bind(payload)
+        .execute(&mut **tx)
+        .await?;
+    Ok(())
 }
 
 /// Everything `issue_delete::delete_issues_with_outbox` needs to compose its
@@ -383,9 +488,10 @@ async fn issue_delete_context(
     })
 }
 
-/// `record_issue_change` speaks `IssueInsertError`; inside the lane-fate
-/// transaction only its sqlx arm is reachable (no project resolution here).
-fn issue_change_error(err: IssueInsertError) -> StoreError {
+/// `record_issue_change` speaks `IssueInsertError`; inside a lane-fate or
+/// cross-project-move transaction only its sqlx arm is reachable (no project
+/// resolution happens there).
+pub(crate) fn issue_change_error(err: IssueInsertError) -> StoreError {
     match err {
         IssueInsertError::Store(sqlx_error) => StoreError::Sqlx(sqlx_error),
         other => StoreError::Sqlx(sqlx::Error::Protocol(other.to_string())),
