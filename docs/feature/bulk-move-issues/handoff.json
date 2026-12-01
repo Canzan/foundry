@@ -1,0 +1,1847 @@
+{
+"acceptance": {
+"S1": [
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"still_passes_if": "F317",
+"test": "crates/foundry-acceptance/tests/features/bulk-move-issues-01-move.feature :: The ticked issues arrive on the chosen board under that board's own key"
+},
+"expected": "F315",
+"stimulus": "F314",
+"user_result": "F316"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"still_passes_if": "F321",
+"test": "crates/foundry-acceptance/tests/features/bulk-move-issues-01-move.feature :: The moved issues are gone from the board they left"
+},
+"expected": "F319",
+"stimulus": "F318",
+"user_result": "F320"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L6/F115"
+],
+"still_passes_if": "F325",
+"test": "crates/foundry-acceptance/tests/features/bulk-move-issues-01-move.feature :: Each moved issue lands in the list of the same name, or else in the first list"
+},
+"expected": "F323",
+"stimulus": "F322",
+"user_result": "F324"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"still_passes_if": "F329",
+"test": "crates/foundry-acceptance/tests/features/bulk-move-issues-01-move.feature :: A moved issue arrives whole"
+},
+"expected": "F327",
+"stimulus": "F326",
+"user_result": "F328"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"still_passes_if": "F333",
+"test": "crates/foundry-acceptance/tests/features/bulk-move-issues-01-move.feature :: The change report says which board each issue came from and under which key"
+},
+"expected": "F331",
+"stimulus": "F330",
+"user_result": "F332"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "NotTested",
+"owner": "design owner",
+"reason": "F337"
+},
+"expected": "F335",
+"stimulus": "F334",
+"user_result": "F336"
+}
+]
+},
+"counters": {
+"B": 6,
+"C": 2,
+"D": 16,
+"E": 6,
+"F": 341,
+"K": 14,
+"L": 7,
+"N": 5,
+"P": 2,
+"S": 2,
+"T": 3,
+"Y": 8
+},
+"design": {
+"adrs": [
+{
+"key": "005",
+"status": "Proposed",
+"title": "Cross-board move re-keys from a fresh block"
+}
+],
+"paradigm": "procedural",
+"shared": {
+"architectural_tests": [
+{
+"command": "scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo xtask check-arch",
+"id": "T1",
+"obligation": "F216",
+"oracle": "xtask/src/check_arch.rs"
+},
+{
+"command": "scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo xtask check-arch",
+"id": "T2",
+"obligation": "F217",
+"oracle": "xtask/src/check_arch.rs"
+}
+],
+"boundaries": {
+"dependency_direction": "F54",
+"driven_ports": [
+"F50",
+"F51",
+"F52",
+"F53"
+],
+"driving_port": "F49",
+"failures": [
+{
+"condition": "F55",
+"id": "B1",
+"observation": "F56",
+"outcome": "Refusal"
+},
+{
+"condition": "F57",
+"id": "B2",
+"observation": "F58",
+"outcome": "Refusal"
+},
+{
+"condition": "F59",
+"id": "B3",
+"observation": "F60",
+"outcome": "Refusal"
+},
+{
+"condition": "F61",
+"id": "B4",
+"observation": "F62",
+"outcome": "Retry"
+},
+{
+"condition": "F63",
+"id": "B5",
+"observation": "F64",
+"outcome": "Refusal"
+},
+{
+"condition": "F65",
+"id": "B6",
+"observation": "F66",
+"outcome": "Indeterminate"
+}
+]
+},
+"claims": [
+{
+"admitted_input": "F135",
+"bypass": "F137",
+"constructor": "BulkMoveSelection::try_new",
+"consumer": "plan_bulk_move, then foundry_store::issue_move::move_issues_to_project",
+"harm": "F134",
+"id": "C1",
+"owner": "crates/foundry-core/src/bulk_move.rs",
+"proposition": "F133",
+"public_observation": "F136"
+},
+{
+"admitted_input": "F140",
+"bypass": "F142",
+"constructor": "map_lane",
+"consumer": "foundry_store::issue_move::move_issues_to_project",
+"harm": "F139",
+"id": "C2",
+"owner": "crates/foundry-core/src/bulk_move.rs",
+"proposition": "F138",
+"public_observation": "F141"
+}
+],
+"closure": [
+{
+"axis": "Safety",
+"basis": "F172",
+"design": "Pass",
+"evidence": [
+"docs/feature/bulk-move-issues/design/bulk_move_issues.qnt",
+"docs/feature/bulk-move-issues/design/verification-receipt.md"
+],
+"runtime": "DesignedNotBuilt",
+"subject": "F171"
+},
+{
+"axis": "Inhabitation",
+"basis": "F173",
+"design": "Pass",
+"evidence": [
+"docs/feature/bulk-move-issues/design/bulk_move_issues.qnt"
+],
+"runtime": "DesignedNotBuilt",
+"subject": "F171"
+},
+{
+"axis": "PublicReachability",
+"basis": "F174",
+"design": "Pass",
+"evidence": [
+"docs/feature/bulk-move-issues/design/verification-receipt.md"
+],
+"runtime": "DesignedNotBuilt",
+"subject": "F171"
+},
+{
+"axis": "Liveness",
+"basis": "F175",
+"design": "Pass",
+"evidence": [
+"docs/feature/bulk-move-issues/design/verification-receipt.md"
+],
+"runtime": "DesignedNotBuilt",
+"subject": "F171"
+}
+],
+"constraints": [
+{
+"id": "K1",
+"text": "F40"
+},
+{
+"id": "K2",
+"text": "F41"
+},
+{
+"id": "K3",
+"text": "F42"
+},
+{
+"id": "K4",
+"text": "F43"
+},
+{
+"id": "K5",
+"text": "F44"
+},
+{
+"id": "K6",
+"text": "F45"
+},
+{
+"id": "K7",
+"text": "F46"
+},
+{
+"id": "K8",
+"text": "F47"
+},
+{
+"id": "K9",
+"text": "F48"
+},
+{
+"id": "K10",
+"text": "F24"
+},
+{
+"id": "K11",
+"text": "F25"
+},
+{
+"id": "K12",
+"text": "F26"
+},
+{
+"id": "K13",
+"text": "F27"
+},
+{
+"id": "K14",
+"text": "F23"
+}
+],
+"constructors": [
+{
+"name": "BulkMoveSelection::try_new",
+"signature": "fn try_new(numbers: &[i32]) -> Result<BulkMoveSelection, MoveRefusal>"
+},
+{
+"name": "LanePlacement",
+"signature": "enum LanePlacement { SameNamed(LaneSlug), FirstLane(LaneSlug) }"
+},
+{
+"name": "plan_bulk_move",
+"signature": "fn plan_bulk_move(selection: &BulkMoveSelection, source_rows: &[SourceIssue], target_lanes: &[LaneRow], base: i32, target_prefix: &ProjectKey) -> Result<BulkMovePlan, MoveRefusal>"
+},
+{
+"name": "Store::move_issues_to_project",
+"signature": "async fn move_issues_to_project(&self, ctx: &BulkMoveContext, selection: &BulkMoveSelection) -> Result<MoveOutcome, StoreError>"
+},
+{
+"name": "move_issues_to_project",
+"signature": "async fn move_issues_to_project(store: &Store, principal: &Principal, source: (&str, &str), target: (&str, &str), numbers: &[i32]) -> Result<MovedBatch, ServiceError>"
+}
+],
+"contract_tests": [
+{
+"command": "scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-store --test issue_move_outbox",
+"consumer": "crates/foundry-realtime/src/lib.rs:67",
+"contract": "the IssueUpdated outbox payload",
+"id": "T3",
+"obligation": "F218",
+"observation": "F219",
+"oracle": "crates/foundry-store/tests/issue_move_outbox.rs",
+"producer": "crates/foundry-store/src/issue_move.rs"
+}
+],
+"decisions": [
+{
+"id": "D1",
+"text": "F28"
+},
+{
+"id": "D2",
+"text": "F29"
+},
+{
+"id": "D3",
+"text": "F30"
+},
+{
+"id": "D5",
+"text": "F32"
+},
+{
+"id": "D6",
+"text": "F33"
+},
+{
+"id": "D8",
+"text": "F35"
+},
+{
+"id": "D9",
+"text": "F36"
+},
+{
+"id": "D10",
+"text": "F338"
+},
+{
+"id": "D11",
+"text": "F38"
+},
+{
+"id": "D12",
+"text": "F39"
+},
+{
+"id": "D13",
+"text": "F299"
+},
+{
+"id": "D14",
+"text": "F300"
+},
+{
+"id": "D15",
+"text": "F301"
+},
+{
+"id": "D16",
+"text": "F313"
+}
+],
+"equality": [
+{
+"definition": "F75",
+"under": "the four public observations"
+}
+],
+"laws": [
+{
+"evidence": [
+"docs/feature/bulk-move-issues/design/bulk_move_issues.qnt",
+"docs/feature/bulk-move-issues/design/verification-receipt.md"
+],
+"id": "L1",
+"kind": "Invariant",
+"layer": "Domain",
+"owner": "crates/foundry-core/src/bulk_move.rs plan_bulk_move",
+"statement": "F76",
+"treatment": {
+"falsifier": "F83",
+"generator": {
+"depth_bound": "flat rows, no nesting",
+"domain": "F77",
+"must_include": [
+"F78",
+"F79",
+"F80"
+],
+"seed_policy": "proptest deterministic default seed; a failure replays from the printed seed and its shrunk case is pinned as a regression example",
+"shrinking": "F81",
+"size_bound": "8 issues, 5 target lanes, 256 cases"
+},
+"independent_observation": "F82",
+"kind": "Broad"
+}
+},
+{
+"evidence": [
+"docs/feature/bulk-move-issues/design/bulk_move_issues.qnt",
+"docs/feature/bulk-move-issues/design/verification-receipt.md"
+],
+"id": "L2",
+"kind": "Invariant",
+"layer": "Domain",
+"owner": "crates/foundry-core/src/bulk_move.rs map_lane",
+"statement": "F302",
+"treatment": {
+"falsifier": "F309",
+"generator": {
+"depth_bound": "flat rows, no nesting",
+"domain": "F303",
+"must_include": [
+"F304",
+"F305",
+"F306",
+"F88"
+],
+"seed_policy": "proptest deterministic default seed; a failure replays from the printed seed and its shrunk case is pinned as a regression example",
+"shrinking": "F307",
+"size_bound": "5 target lanes, 256 cases"
+},
+"independent_observation": "F308",
+"kind": "Broad"
+}
+},
+{
+"evidence": [
+"docs/feature/bulk-move-issues/design/bulk_move_issues.qnt"
+],
+"id": "L3",
+"kind": "Invariant",
+"layer": "Domain",
+"owner": "crates/foundry-core/src/bulk_move.rs plan_bulk_move",
+"statement": "F92",
+"treatment": {
+"falsifier": "F98",
+"generator": {
+"depth_bound": "flat rows, no nesting",
+"domain": "F93",
+"must_include": [
+"F94",
+"F95"
+],
+"seed_policy": "proptest deterministic default seed; a failure replays from the printed seed and its shrunk case is pinned as a regression example",
+"shrinking": "F96",
+"size_bound": "8 issues, 256 cases"
+},
+"independent_observation": "F97",
+"kind": "Broad"
+}
+},
+{
+"id": "L4",
+"kind": "Invariant",
+"layer": "Domain",
+"owner": "crates/foundry-core/src/bulk_move.rs BulkMoveSelection::try_new",
+"statement": "F99",
+"treatment": {
+"cases": [
+"F100",
+"F101",
+"F102",
+"F103",
+"F104"
+],
+"kind": "Finite",
+"reason": "F105"
+}
+},
+{
+"evidence": [
+"docs/feature/bulk-move-issues/design/bulk_move_issues.qnt",
+"docs/feature/bulk-move-issues/design/verification-receipt.md"
+],
+"id": "L5",
+"kind": "Invariant",
+"layer": "Application",
+"owner": "crates/foundry-core/src/bulk_move.rs plan_bulk_move and foundry_store::issue_move::move_issues_to_project",
+"statement": "F106",
+"treatment": {
+"falsifier": "F112",
+"generator": {
+"depth_bound": "flat rows, no nesting",
+"domain": "F107",
+"must_include": [
+"F108",
+"F109"
+],
+"seed_policy": "proptest deterministic default seed; a failure replays from the printed seed and its shrunk case is pinned as a regression example",
+"shrinking": "F110",
+"size_bound": "8 rows, 8 numbers, 256 cases"
+},
+"independent_observation": "F111",
+"kind": "Broad"
+}
+},
+{
+"id": "L6",
+"kind": "Invariant",
+"layer": "Infrastructure",
+"owner": "crates/foundry-store/src/issue_move.rs move_issues_to_project",
+"statement": "F113",
+"treatment": {
+"cases": [
+"F114",
+"F115"
+],
+"kind": "Finite",
+"reason": "F116"
+}
+},
+{
+"id": "L7",
+"kind": "Invariant",
+"layer": "Application",
+"owner": "crates/foundry-app/src/projects.rs move_target_options",
+"statement": "F117",
+"treatment": {
+"falsifier": "F123",
+"generator": {
+"depth_bound": "flat rows, no nesting",
+"domain": "F118",
+"must_include": [
+"F119",
+"F120"
+],
+"seed_policy": "proptest deterministic default seed; a failure replays from the printed seed and its shrunk case is pinned as a regression example",
+"shrinking": "F121",
+"size_bound": "8 rows, 256 cases"
+},
+"independent_observation": "F122",
+"kind": "Broad"
+}
+}
+],
+"models": [
+{
+"assumptions": [
+"F161",
+"F162",
+"F163",
+"F164",
+"F165"
+],
+"atoms": [
+{
+"kind": "State",
+"name": "issues",
+"site": "crates/foundry-store/migrations/0001_init.sql:64",
+"symbol": "the issues rows (project_id, number, state)"
+},
+{
+"kind": "State",
+"name": "nextNumber",
+"site": "crates/foundry-store/src/lib.rs:1990",
+"symbol": "live_projects.next_issue_number"
+},
+{
+"atomicity": "F158",
+"kind": "State",
+"name": "lockOwner",
+"site": "crates/foundry-store/src/project_lifecycle.rs:186",
+"symbol": "the FOR NO KEY UPDATE row lock lock_live_project holds"
+},
+{
+"kind": "State",
+"name": "selection",
+"site": "crates/foundry-core/src/bulk_move.rs",
+"symbol": "the repeated issue fields of the move POST, carried as BulkMoveSelection"
+},
+{
+"kind": "State",
+"name": "movedBy",
+"site": "docs/feature/bulk-move-issues/design/bulk_move_issues.qnt",
+"symbol": "model-only: no runtime symbol records who moved an issue beyond the change-event actor"
+},
+{
+"atomicity": "F159",
+"kind": "Action",
+"name": "commitMove",
+"site": "crates/foundry-store/src/issue_move.rs",
+"symbol": "one call of move_issues_to_project that commits"
+},
+{
+"atomicity": "F160",
+"kind": "Action",
+"name": "fileIssue",
+"site": "crates/foundry-store/src/lib.rs:1918",
+"symbol": "one concurrent insert_issue_with_outbox on the target board"
+}
+],
+"language": "Quint",
+"mutants": [
+{
+"description": "F166",
+"id": "N1",
+"kills": [
+"everyIssueNumberIsUniqueInItsProject"
+]
+},
+{
+"description": "F167",
+"id": "N2",
+"kills": [
+"everyIssueSitsInALaneOfItsOwnProject"
+]
+},
+{
+"description": "F168",
+"id": "N3",
+"kills": [
+"aMoveIsAllOrNothing"
+]
+},
+{
+"description": "F169",
+"id": "N4",
+"kills": [
+"onlyAMemberOfBothBoardsEverMovesAnIssue"
+]
+},
+{
+"description": "F170",
+"id": "N5",
+"kills": [
+"noLockCycleIsEverReached"
+]
+}
+],
+"path": "docs/feature/bulk-move-issues/design/bulk_move_issues.qnt",
+"properties": [
+{
+"kind": "Invariant",
+"name": "everyIssueNumberIsUniqueInItsProject",
+"site": "crates/foundry-store/src/issue_move.rs",
+"statement": "F153",
+"symbol": "UNIQUE (project_id, number) with the block allocation in move_issues_to_project"
+},
+{
+"kind": "Invariant",
+"name": "everyIssueSitsInALaneOfItsOwnProject",
+"site": "crates/foundry-core/src/bulk_move.rs",
+"statement": "F154",
+"symbol": "map_lane plus fk_issues_lane"
+},
+{
+"kind": "Invariant",
+"name": "aMoveIsAllOrNothing",
+"site": "crates/foundry-store/src/issue_move.rs",
+"statement": "F155",
+"symbol": "the one transaction of move_issues_to_project"
+},
+{
+"kind": "Invariant",
+"name": "onlyAMemberOfBothBoardsEverMovesAnIssue",
+"site": "crates/foundry-services/src/issues.rs:569",
+"statement": "F156",
+"symbol": "resolve_member_project called for both boards"
+},
+{
+"kind": "Invariant",
+"name": "noLockCycleIsEverReached",
+"site": "crates/foundry-store/src/project_lifecycle.rs:186",
+"statement": "F157",
+"symbol": "lock_live_project taken in ascending project uuid order"
+}
+]
+}
+],
+"observations": [
+{
+"cannot_distinguish": "F68",
+"description": "F67",
+"result_type": "rendered HTML"
+},
+{
+"cannot_distinguish": "F70",
+"description": "F69",
+"result_type": "rendered history list"
+},
+{
+"cannot_distinguish": "F72",
+"description": "F71",
+"result_type": "rendered option values"
+},
+{
+"cannot_distinguish": "F74",
+"description": "F73",
+"result_type": "HTTP response"
+}
+],
+"refuted": [
+{
+"cause": "F311",
+"counterexample": "F312",
+"statement": "F310"
+},
+{
+"cause": "F128",
+"counterexample": "F129",
+"statement": "F127"
+},
+{
+"cause": "F131",
+"counterexample": "F132",
+"statement": "F130"
+}
+],
+"risks": [
+{
+"allowed": "F178",
+"forbidden": "F179",
+"id": "Y1",
+"kind": "Stressor",
+"owner": "crates/foundry-store/src/issue_move.rs",
+"preserved": "F177",
+"residue": "F180",
+"source": "F176"
+},
+{
+"allowed": "F183",
+"forbidden": "F184",
+"id": "Y2",
+"kind": "Stressor",
+"owner": "crates/foundry-services/src/issues.rs",
+"preserved": "F182",
+"residue": "F185",
+"source": "F181"
+},
+{
+"allowed": "F188",
+"forbidden": "F189",
+"id": "Y3",
+"kind": "Stressor",
+"owner": "crates/foundry-store/src/issue_move.rs",
+"preserved": "F187",
+"residue": "F190",
+"source": "F186"
+},
+{
+"allowed": "F193",
+"forbidden": "F194",
+"id": "Y4",
+"kind": "SinglePointOfFailure",
+"owner": "crates/foundry-store/src/issue_move.rs",
+"preserved": "F192",
+"residue": "F195",
+"source": "F191"
+},
+{
+"allowed": "F198",
+"forbidden": "F199",
+"id": "Y5",
+"kind": "Bypass",
+"owner": "xtask/src/check_arch.rs",
+"preserved": "F197",
+"residue": "F200",
+"source": "F196"
+},
+{
+"allowed": "F203",
+"forbidden": "F204",
+"id": "Y6",
+"kind": "Bypass",
+"owner": "product owner",
+"preserved": "F202",
+"residue": "F205",
+"source": "F201"
+},
+{
+"allowed": "F208",
+"forbidden": "F209",
+"id": "Y7",
+"kind": "Stressor",
+"owner": "crates/foundry-store/src/issue_move.rs",
+"preserved": "F207",
+"residue": "F210",
+"source": "F206"
+},
+{
+"allowed": "F213",
+"forbidden": "F214",
+"id": "Y8",
+"kind": "Stressor",
+"owner": "crates/foundry-app/src/issue_move.rs",
+"preserved": "F212",
+"residue": "F215",
+"source": "F211"
+}
+],
+"states": [
+{
+"kind": "Admitted",
+"owner": "crates/foundry-core/src/bulk_move.rs",
+"state": "F143"
+},
+{
+"kind": "Admitted",
+"owner": "crates/foundry-core/src/bulk_move.rs",
+"state": "F144"
+},
+{
+"kind": "Admitted",
+"owner": "crates/foundry-store/src/issue_move.rs",
+"state": "F145"
+},
+{
+"kind": "Excluded",
+"owner": "crates/foundry-core/src/bulk_move.rs",
+"state": "F146"
+},
+{
+"kind": "Excluded",
+"owner": "crates/foundry-store/src/issue_move.rs",
+"state": "F147"
+},
+{
+"kind": "Excluded",
+"owner": "crates/foundry-store/src/issue_move.rs",
+"state": "F148"
+},
+{
+"kind": "Excluded",
+"owner": "crates/foundry-services/src/issues.rs",
+"state": "F149"
+},
+{
+"kind": "Unknown",
+"owner": "product owner",
+"state": "F150"
+},
+{
+"kind": "Unknown",
+"owner": "product owner",
+"state": "F151"
+},
+{
+"kind": "Unknown",
+"owner": "product owner",
+"state": "F152"
+}
+]
+},
+"slices": {
+"S1": {
+"oracle": "crates/foundry-acceptance/tests/features/bulk-move-issues-01-move.feature",
+"prefactoring": {
+"existing_oracle": "crates/foundry-acceptance/tests/features/board-lane-management.feature",
+"move": "F237",
+"preserved": "F238",
+"verification": [
+"scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=board-lane-management CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance"
+]
+},
+"public_oracle": {
+"expected": "F340",
+"falsifier": "F341",
+"promises": [
+"P1"
+],
+"stimulus": "F339"
+},
+"records": {
+"agreement": [
+{
+"contract": "the IssueUpdated outbox payload (issue_id, project_id, workspace_id, number, key, state, from_state, author_id)",
+"decision": "UnchangedCompatible",
+"locator": "crates/foundry-store/src/lanes.rs:332",
+"party": "Producer",
+"reason": "F268"
+},
+{
+"contract": "the IssueUpdated outbox payload (issue_id, project_id, workspace_id, number, key, state, from_state, author_id)",
+"decision": "Migrated",
+"locator": "crates/foundry-store/src/issue_move.rs:1",
+"party": "Producer",
+"reason": "F269"
+},
+{
+"contract": "the IssueUpdated outbox payload (issue_id, project_id, workspace_id, number, key, state, from_state, author_id)",
+"decision": "UnchangedCompatible",
+"locator": "crates/foundry-realtime/src/lib.rs:67",
+"party": "Consumer",
+"reason": "F270"
+},
+{
+"contract": "the issue_change_events row shape (field, old_value, new_value)",
+"decision": "UnchangedCompatible",
+"locator": "crates/foundry-store/src/lib.rs:2338",
+"party": "Producer",
+"reason": "F271"
+},
+{
+"contract": "the issue_change_events row shape (field, old_value, new_value)",
+"decision": "UnchangedCompatible",
+"locator": "crates/foundry-app/templates/report.html:6",
+"party": "Consumer",
+"reason": "F272"
+},
+{
+"contract": "the BoardPage fields board.html reads",
+"decision": "Migrated",
+"locator": "crates/foundry-app/src/views.rs:665",
+"party": "Producer",
+"reason": "F273"
+},
+{
+"contract": "the BoardPage fields board.html reads",
+"decision": "Migrated",
+"locator": "crates/foundry-app/templates/board.html:4",
+"party": "Consumer",
+"reason": "F274"
+}
+],
+"impact": [
+{
+"decision": "Changed",
+"kind": "store module",
+"locator": "crates/foundry-store/src/issue_move.rs:1",
+"reason": "F256"
+},
+{
+"decision": "Changed",
+"kind": "crate module list",
+"locator": "crates/foundry-store/src/lib.rs:1",
+"reason": "F223"
+},
+{
+"decision": "Changed",
+"kind": "domain module",
+"locator": "crates/foundry-core/src/bulk_move.rs:1",
+"reason": "F257"
+},
+{
+"decision": "Changed",
+"kind": "use case",
+"locator": "crates/foundry-services/src/issues.rs:504",
+"reason": "F258"
+},
+{
+"decision": "Changed",
+"kind": "route handler",
+"locator": "crates/foundry-app/src/issue_move.rs:1",
+"reason": "F259"
+},
+{
+"decision": "Changed",
+"kind": "router and module list",
+"locator": "crates/foundry-app/src/lib.rs:609",
+"reason": "F260"
+},
+{
+"decision": "Migrated",
+"kind": "view-model struct",
+"locator": "crates/foundry-app/src/views.rs:665",
+"reason": "F261"
+},
+{
+"decision": "Migrated",
+"kind": "page template",
+"locator": "crates/foundry-app/templates/board.html:4",
+"reason": "F262"
+},
+{
+"decision": "Migrated",
+"kind": "columns partial",
+"locator": "crates/foundry-app/templates/partials/board_columns.html:45",
+"reason": "F263"
+},
+{
+"decision": "Migrated",
+"kind": "card partial",
+"locator": "crates/foundry-app/templates/partials/issue_card.html:1",
+"reason": "F264"
+},
+{
+"decision": "Changed",
+"kind": "static script",
+"locator": "crates/foundry-app/static/js/board-select.js:1",
+"reason": "F265"
+},
+{
+"decision": "UnchangedCompatible",
+"kind": "existing in-board mover",
+"locator": "crates/foundry-store/src/lanes.rs:303",
+"reason": "F266"
+},
+{
+"decision": "Changed",
+"kind": "crate module list",
+"locator": "crates/foundry-core/src/lib.rs:375",
+"reason": "F221"
+},
+{
+"decision": "Changed",
+"kind": "board page builder",
+"locator": "crates/foundry-app/src/projects.rs:871",
+"reason": "F267"
+}
+],
+"reuse": [
+{
+"decision": "Reuse",
+"locator": "crates/foundry-store/src/lanes.rs:303",
+"reason": "F239",
+"symbol": "move_cards_to_destination"
+},
+{
+"decision": "Reuse",
+"locator": "crates/foundry-store/src/lib.rs:1918",
+"reason": "F240",
+"symbol": "insert_issue_with_outbox"
+},
+{
+"decision": "Reuse",
+"locator": "crates/foundry-store/src/lib.rs:2338",
+"reason": "F241",
+"symbol": "record_issue_change"
+},
+{
+"decision": "Reuse",
+"locator": "crates/foundry-store/src/lanes.rs:116",
+"reason": "F242",
+"symbol": "list_project_lanes"
+},
+{
+"decision": "Reuse",
+"locator": "crates/foundry-store/src/lib.rs:1075",
+"reason": "F243",
+"symbol": "list_projects_for_workspace"
+},
+{
+"decision": "CreateNew",
+"locator": "crates/foundry-core/src/bulk_move.rs:1",
+"reason": "F244",
+"symbol": "bulk_move"
+},
+{
+"decision": "CreateNew",
+"locator": "crates/foundry-store/src/issue_move.rs:1",
+"reason": "F245",
+"symbol": "issue_move"
+},
+{
+"decision": "Reuse",
+"locator": "crates/foundry-services/src/issues.rs:569",
+"reason": "F246",
+"symbol": "resolve_member_project"
+},
+{
+"decision": "Extend",
+"locator": "crates/foundry-app/src/projects.rs:871",
+"reason": "F247",
+"symbol": "build_board_page"
+},
+{
+"decision": "Extend",
+"locator": "crates/foundry-core/src/lib.rs:375",
+"reason": "F248",
+"symbol": "lane_slug"
+},
+{
+"decision": "CreateNew",
+"locator": "crates/foundry-app/src/issue_move.rs:1",
+"reason": "F249",
+"symbol": "move_issues"
+},
+{
+"decision": "Extend",
+"locator": "crates/foundry-app/src/lib.rs:609",
+"reason": "F250",
+"symbol": "submit_create"
+},
+{
+"decision": "Extend",
+"locator": "crates/foundry-app/src/views.rs:665",
+"reason": "F251",
+"symbol": "BoardPage"
+},
+{
+"decision": "Extend",
+"locator": "crates/foundry-app/templates/board.html:5",
+"reason": "F252",
+"symbol": "board-actions"
+},
+{
+"decision": "Extend",
+"locator": "crates/foundry-app/templates/partials/board_columns.html:45",
+"reason": "F253",
+"symbol": "column"
+},
+{
+"decision": "Extend",
+"locator": "crates/foundry-app/templates/partials/issue_card.html:1",
+"reason": "F254",
+"symbol": "issue-card"
+},
+{
+"decision": "CreateNew",
+"locator": "crates/foundry-app/static/js/board-select.js:1",
+"reason": "F255",
+"symbol": "board-select"
+}
+]
+},
+"supports": [
+"crates/foundry-acceptance/src/steps/feature_bulk_move_issues.rs",
+"crates/foundry-acceptance/src/lib.rs",
+"crates/foundry-acceptance/tests/acceptance.rs"
+],
+"targets": [
+{
+"change": "Create",
+"path": "crates/foundry-core/src/bulk_move.rs",
+"reason": "F220"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-core/src/lib.rs",
+"reason": "F221"
+},
+{
+"change": "Create",
+"path": "crates/foundry-store/src/issue_move.rs",
+"reason": "F222"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-store/src/lib.rs",
+"reason": "F223"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-store/src/lanes.rs",
+"reason": "F224"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-services/src/issues.rs",
+"reason": "F225"
+},
+{
+"change": "Create",
+"path": "crates/foundry-app/src/issue_move.rs",
+"reason": "F226"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/src/lib.rs",
+"reason": "F227"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/src/projects.rs",
+"reason": "F228"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/src/views.rs",
+"reason": "F229"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/templates/board.html",
+"reason": "F230"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/templates/partials/board_columns.html",
+"reason": "F231"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/templates/partials/issue_card.html",
+"reason": "F232"
+},
+{
+"change": "Create",
+"path": "crates/foundry-app/static/js/board-select.js",
+"reason": "F233"
+}
+],
+"verification": [
+"scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=bulk-move-01 CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance",
+"scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-core --lib bulk_move",
+"scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-store --test issue_move",
+"scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo xtask check-arch",
+"scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=board-lane-management CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance"
+]
+},
+"S2": {
+"oracle": "crates/foundry-acceptance/tests/features/bulk-move-issues-02-rights.feature",
+"public_oracle": {
+"expected": "F281",
+"falsifier": "F282",
+"promises": [
+"P2"
+],
+"stimulus": "F280"
+},
+"records": {
+"agreement": [
+{
+"contract": "the list_projects_for_workspace row tuple (team_slug, project_slug, name, key_prefix)",
+"decision": "UnchangedCompatible",
+"locator": "crates/foundry-store/src/lib.rs:1075",
+"party": "Producer",
+"reason": "F295"
+},
+{
+"contract": "the list_projects_for_workspace row tuple (team_slug, project_slug, name, key_prefix)",
+"decision": "UnchangedCompatible",
+"locator": "crates/foundry-app/src/projects.rs:871",
+"party": "Consumer",
+"reason": "F296"
+},
+{
+"contract": "the list_projects_for_workspace row tuple (team_slug, project_slug, name, key_prefix)",
+"decision": "UnchangedCompatible",
+"locator": "crates/foundry-app/src/nav.rs:343",
+"party": "Consumer",
+"reason": "F297"
+}
+],
+"impact": [
+{
+"decision": "Changed",
+"kind": "use case gate",
+"locator": "crates/foundry-services/src/issues.rs:504",
+"reason": "F290"
+},
+{
+"decision": "Changed",
+"kind": "route handler",
+"locator": "crates/foundry-app/src/issue_move.rs:1",
+"reason": "F291"
+},
+{
+"decision": "Changed",
+"kind": "board page builder",
+"locator": "crates/foundry-app/src/projects.rs:871",
+"reason": "F292"
+},
+{
+"decision": "Changed",
+"kind": "domain refusal reasons",
+"locator": "crates/foundry-core/src/bulk_move.rs:1",
+"reason": "F293"
+},
+{
+"decision": "UnchangedCompatible",
+"kind": "member-scoped read",
+"locator": "crates/foundry-store/src/lib.rs:1075",
+"reason": "F294"
+},
+{
+"decision": "Migrated",
+"kind": "page template",
+"locator": "crates/foundry-app/templates/board.html:5",
+"reason": "F279"
+}
+],
+"not_applicable": [
+{
+"analysis": "prefactoring",
+"reason": "F298"
+}
+],
+"reuse": [
+{
+"decision": "Extend",
+"locator": "crates/foundry-app/src/projects.rs:871",
+"reason": "F283",
+"symbol": "build_board_page"
+},
+{
+"decision": "Reuse",
+"locator": "crates/foundry-app/src/projects.rs:238",
+"reason": "F284",
+"symbol": "resource_not_found_page"
+},
+{
+"decision": "Reuse",
+"locator": "crates/foundry-app/src/project_switcher.rs:1",
+"reason": "F285",
+"symbol": "project_switcher_options"
+},
+{
+"decision": "Extend",
+"locator": "crates/foundry-services/src/issues.rs:504",
+"reason": "F286",
+"symbol": "delete_issue"
+},
+{
+"decision": "CreateNew",
+"locator": "crates/foundry-app/src/issue_move.rs:1",
+"reason": "F287",
+"symbol": "move_issues"
+},
+{
+"decision": "CreateNew",
+"locator": "crates/foundry-core/src/bulk_move.rs:1",
+"reason": "F288",
+"symbol": "MoveRefusal"
+},
+{
+"decision": "Extend",
+"locator": "crates/foundry-app/templates/board.html:5",
+"reason": "F289",
+"symbol": "board-actions"
+}
+]
+},
+"supports": [
+"crates/foundry-acceptance/src/steps/feature_bulk_move_issues.rs",
+"crates/foundry-acceptance/src/lib.rs",
+"crates/foundry-acceptance/tests/acceptance.rs"
+],
+"targets": [
+{
+"change": "Extend",
+"path": "crates/foundry-services/src/issues.rs",
+"reason": "F275"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/src/issue_move.rs",
+"reason": "F276"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/src/projects.rs",
+"reason": "F277"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-core/src/bulk_move.rs",
+"reason": "F278"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/templates/board.html",
+"reason": "F279"
+}
+],
+"verification": [
+"scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=bulk-move-02 CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance",
+"scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-app --lib move_target_options",
+"scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-services --lib move_issues",
+"scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo xtask check-arch"
+]
+}
+}
+},
+"expectations": {
+"rows": [
+{
+"id": "E1",
+"lacuna": "F12",
+"promises": [
+"P1"
+],
+"text": "F11"
+},
+{
+"id": "E2",
+"lacuna": "F14",
+"promises": [
+"P1"
+],
+"text": "F13"
+},
+{
+"id": "E3",
+"lacuna": "F16",
+"promises": [
+"P1"
+],
+"text": "F15"
+},
+{
+"id": "E4",
+"lacuna": "F18",
+"promises": [
+"P1"
+],
+"text": "F17"
+},
+{
+"id": "E5",
+"lacuna": "F20",
+"promises": [
+"P2"
+],
+"text": "F19"
+},
+{
+"id": "E6",
+"lacuna": "F22",
+"promises": [
+"P2"
+],
+"text": "F21"
+}
+]
+},
+"facts": {
+"F1": "Add a bulk move issue that will allow someone to move tasks from one board to another board. Owner decisions: moved issues land in the target board's same-named lane when one exists, otherwise its first lane; selection is a select mode on the board (tick issues across lanes, then Move to... with a project picker). Forced by the model: issues are renumbered under the target project's key prefix; the mover needs rights on both boards.",
+"F10": "Unwritable boards are not offered and an over-reach move changes nothing",
+"F100": "an empty list refuses with EmptySelection",
+"F101": "a list of 101 numbers refuses with TooMany",
+"F102": "the list 7 gives the selection 7",
+"F103": "the list 7 7 gives the selection 7",
+"F104": "the list 9 7 gives the selection 7 9",
+"F105": "the domain of the constructor splits into these five closed cases; the broad numeric behaviour is covered by the ordering and block laws",
+"F106": "A batch is all or nothing: a selection naming a number that is not on the source board yields a refusal and no plan, so no issue moves, no change event is written and no outbox row is announced.",
+"F107": "1 to 8 source rows and a selection of 1 to 8 numbers, some runs fully contained in the source rows and some runs naming one absent number",
+"F108": "a selection where only the last number is absent",
+"F109": "a selection fully contained in the source rows",
+"F11": "Select mode is findable and the selection is legible: from an open board a member can turn on select mode and tick several issue cards that sit in different lanes, and before any move the board shows plainly which cards are ticked and how many, so the member can correct the selection.",
+"F110": "proptest shrinks the selection; the shrunk case is kept as an example test",
+"F111": "the test computes the set difference between the selection and the source numbers and expects a refusal exactly when it is non-empty",
+"F112": "a plan that silently drops the absent number and moves the rest",
+"F113": "Moved cards land at the bottom of the mapped lane: their positions start at the destination lane occupied count and run contiguously in batch order, so the board order of the cards already there is unchanged.",
+"F114": "an empty target lane takes the batch at positions 0 upward",
+"F115": "a target lane holding two cards takes a two-issue batch at positions 2 and 3, and the two cards already there keep their rendered order",
+"F116": "the position arithmetic has two closed cases, empty and occupied, and the board-order observation is public in the acceptance oracle",
+"F117": "The Move to picker offers exactly the boards of the acting workspace the mover is a member of, other than the current board, and every offered address is the stored team and project slug pair.",
+"F118": "0 to 8 member-scoped rows of team slug, project slug, name and key prefix, always including the current board, with duplicate names allowed",
+"F119": "only the current board in the rows",
+"F12": "The oracle drives select mode by a known control, so it cannot see whether a member who was not told finds select mode at all, whether the ticked state stays legible on a crowded board, or whether a tick survives scrolling, filtering and lane switching.",
+"F120": "two rows sharing a project name under different teams",
+"F121": "proptest shrinks the row list; the shrunk case is kept as an example test",
+"F122": "the test builds the expected option set from the generated rows by removing the current pair and compares it with the rendered values",
+"F123": "an option for the current board, an option for a row the read did not return, or an address built from a display name",
+"F127": "Re-keying can keep the source number when the target holds no issue with that number.",
+"F128": "next_issue_number is the only allocator; a kept number is never reserved, so a later create on the target hands the same number out again and UNIQUE (project_id, number) aborts that create.",
+"F129": "Move WEB-7 into a target whose counter stands at 3: the target shows PLAT-7, and the seventh issue filed there later claims PLAT-7 too.",
+"F13": "The move is complete and loses nothing: after the member confirms a move to the chosen board, every ticked issue has left the source board and is present on the target board, each one still carrying its title, description, comments and attachments, with no ticked issue missing, duplicated or left behind.",
+"F130": "The cross-project move can reuse Store::move_cards_to_destination.",
+"F131": "That writer moves cards inside ONE project; it changes state and position only and never touches project_id or number, and it reads the key prefix of the single project it was given.",
+"F132": "Calling it with a target lane slug leaves project_id at the source, so fk_issues_lane (project_id, state) rejects the slug and the statement aborts.",
+"F133": "A move with no ticked issue, or with a repeated issue, is not representable: BulkMoveSelection is the only input of plan_bulk_move and its smart constructor refuses an empty list and folds repeats.",
+"F134": "A no-op or duplicate-bearing POST would allocate numbers, write change history and announce a move that did not happen.",
+"F135": "the repeated issue form fields of the move POST, each parsed as i32",
+"F136": "the POST answers the form-error contract message and both boards are unchanged",
+"F137": "Rust blocks this while the inner field stays private and no Deserialize is derived on the carrier; a crafter who makes the field public, or SQL written outside foundry-store, bypasses it, so the store writer also refuses an empty plan",
+"F138": "A placement naming a lane the target does not own is not representable: LanePlacement is built only by map_lane from the target lane rows and the store writer takes LanePlacement, not a free string.",
+"F139": "A card would carry a state no lane of its new project owns, which the board cannot render and which fk_issues_lane aborts mid-transaction.",
+"F14": "The oracle inspects the fields it names on the two boards it looks at, so it cannot see unnamed content such as attachment bytes, labels, assignees, due dates or watchers, nor what a second member viewing the same boards during the move sees.",
+"F140": "the source lane slug and the target lane rows read by Store::list_project_lanes",
+"F141": "every moved card appears in a lane the target board renders",
+"F142": "the composite FK fk_issues_lane stays the last line of defence for SQL written outside this writer; a lane deleted between the read and the UPDATE is caught by the FK and the bounded retry, not by the type",
+"F143": "A selection of 1 to 100 issues ticked across any lanes of the source board.",
+"F144": "A source lane whose slug the target owns, and a source lane the target lacks, in the same batch.",
+"F145": "A target board with exactly one lane, and a target whose counter already passed the source numbers.",
+"F146": "An empty or repeated-number selection: the smart constructor refuses it.",
+"F147": "A moved issue carrying a state no lane of its new project owns: only LanePlacement reaches the writer, and fk_issues_lane is the last guard.",
+"F148": "A moved issue keeping its source number, or two issues of one batch sharing a number.",
+"F149": "A move whose target is the current board, or a target the mover is not a member of.",
+"F15": "The re-key is visible and traceable: on the target board each moved issue shows a key under that board prefix (an issue shown as AUTH-9 now reads as, for example, OPS-17), and the issue itself tells a reader it came from the source board under its old key, so somebody holding the old key can still find it.",
+"F150": "Whether the source board live view should drop the moved cards without a reload.",
+"F151": "Whether the change rows written before a move should follow the issue into the target project report.",
+"F152": "Whether 100 issues is the right batch bound, and whether a move should be undoable.",
+"F153": "No two issues of one project ever hold the same number, including after a move and a concurrent create on the target.",
+"F154": "Every issue state is a lane slug its own project owns, at every reachable state.",
+"F155": "A batch that reports a move has every ticked issue on the target; otherwise it moved nothing.",
+"F156": "Every moved issue was moved by a mover holding membership of the source board and of the target board.",
+"F157": "No state has two movers each waiting for a project the other holds, so two concurrent moves of the same pair cannot deadlock.",
+"F158": "one lock acquisition per step; a wait is a state, not a blocking call",
+"F159": "one transaction: both locks held, block allocated, every issue updated, events and outbox written, commit",
+"F16": "The oracle reads the new key and the history entry it wrote, so it cannot see whether an outside reference still reaches the issue (a bookmark, a link or mention in another issue, or a search for the old key), nor whether the history wording is understandable to a member.",
+"F160": "one transaction allocating one number",
+"F161": "Two boards, two movers and at most one concurrent single-issue create; no network, process or storage failure is modelled.",
+"F162": "Each action is atomic: a commit writes every row of a batch or none, which is what the single transaction buys.",
+"F163": "The lane set and the membership of each board are constant while a move runs; a lane deleted mid-move is handled by the design bounded retry, outside the model.",
+"F164": "Numbers are unbounded integers; the INTEGER range and the 100-issue cap are outside the model.",
+"F165": "Locks are taken one at a time in the total project order, which is how the runtime orders lock_live_project by project uuid.",
+"F166": "The plan keeps each source number instead of taking one from the allocated block.",
+"F167": "map_lane returns the source lane slug unconditionally instead of falling back to the first lane.",
+"F168": "The commit moves only the lowest-numbered ticked issue while still reporting the whole batch.",
+"F169": "The commit drops the target-side membership guard.",
+"F17": "Where each issue lands is predictable and visible: a moved issue appears in the target lane that has the same name as the lane it left, and when the target board has no lane of that name it appears in the first lane of the target board; the member can see where every moved issue landed.",
+"F170": "Locks are taken in request order (source then target) instead of the total project order.",
+"F171": "the bulk move of ticked issues from one board to another",
+"F172": "Five Quint invariants executed by simulation with no violation, each killed by its own mutant: number uniqueness per project under a concurrent create, every issue in a lane its own project owns, all-or-nothing batches, membership of both boards for every move, and no lock wait cycle. Three of the five also completed the symbolic pass.",
+"F173": "An intended move is constructible from admitted input: repeated issue fields to BulkMoveSelection::try_new, with the target lane rows to plan_bulk_move, into Store::move_issues_to_project, and the model reaches commitMove in its traces.",
+"F174": "Acyclic path from the public port: POST /team/{team_slug}/project/{project_slug}/issues/move at crates/foundry-app/src/issue_move.rs (Create) to foundry_services::issues::move_issues_to_project at crates/foundry-services/src/issues.rs (Extend) to foundry_store::issue_move::move_issues_to_project at crates/foundry-store/src/issue_move.rs (Create), observed back through GET /team/{team_slug}/project/{project_slug} at crates/foundry-app/src/projects.rs:238 and the issue history page.",
+"F175": "No liveness claim: the move is one bounded synchronous transaction the mover request completes, so no eventual-progress promise and no fairness assumption exist. The one progress hazard, two concurrent moves of the same pair waiting on each other, is excluded as the safety invariant noLockCycleIsEverReached, killed by its mutant.",
+"F176": "Negates the constant-lane-set assumption: a lane of the target is deleted while the move runs.",
+"F177": "Nothing half-applied; the batch either lands in lanes the target owns or not at all.",
+"F178": "One retry re-resolving the target lane rows, then an honest 500 and an unchanged pair of boards.",
+"F179": "A card stranded with a state no lane owns, or part of the batch committed.",
+"F18": "The oracle uses fixture lane names, so it cannot see how near-miss names are treated (case, spacing, renamed or translated lanes), the position of the issue inside the lane, or whether the member can tell a same-name landing from a first-lane fallback.",
+"F180": "The composite FK fk_issues_lane plus one transaction.",
+"F181": "Negates the constant-membership assumption: the mover loses membership of the target between the picker render and the POST.",
+"F182": "The server re-resolves both boards, so a stale offer cannot move anything.",
+"F183": "The uniform not-found answer on a stale option.",
+"F184": "A move executed on the strength of a rendered option.",
+"F185": "The server-side gate, never the rendered picker.",
+"F186": "Negates the atomic-commit assumption: the process dies between the first UPDATE and the commit.",
+"F187": "Postgres rolls back; boards, counter, history and outbox are untouched.",
+"F188": "A failed request the mover can repeat.",
+"F189": "Issues visible on both boards, or numbers consumed with no issue holding them.",
+"F19": "The target picker can be trusted: it lists only boards the member can open and write to, a board the member cannot write to is absent from the list rather than offered and then refused, and a target picked from that list accepts the move.",
+"F190": "One transaction with the allocation inside it.",
+"F191": "live_projects.next_issue_number is the one allocator of every board: a 100-issue move holds that row lock for the whole transaction, queueing every create and move on the target.",
+"F192": "Number uniqueness and the key format.",
+"F193": "Serialised waits on that board while a batch commits.",
+"F194": "A batch large enough to hold the allocator indefinitely, or an allocation outside the lock.",
+"F195": "The 100-issue cap plus the block allocation in one statement.",
+"F196": "Outside writers: the admin CLI, raw SQL or a future API route could UPDATE issues.project_id directly, skipping the re-key, the history row and the announcement.",
+"F197": "The one-writer rule: issues, change events and outbox stay foundry-store only.",
+"F198": "Nothing: such a write is a defect, not a degradation.",
+"F199": "A second cross-project mover outside crates/foundry-store/src/issue_move.rs.",
+"F2": "Bulk move issues across boards",
+"F20": "The oracle checks a fixed set of boards, so it cannot show that no writable board is wrongly hidden, that the reason a board is absent is permission and not an unrelated fault, or what happens when rights change between opening the picker and confirming the move.",
+"F200": "check-arch project-lifecycle-write-guard and store-natural-key-scoped over the new writer.",
+"F201": "Consumers deserialize the outbox payload by field name, so EventPayload silently ignores from_project_id and a source-board listener keeps a card that has left.",
+"F202": "The target board updates live and the data is correct on any reload.",
+"F203": "A stale card on the source board until that page reloads.",
+"F204": "Announcing the move as a deletion, which would tell integrations the issue is gone.",
+"F205": "The reload path, and the product Unknown about live source-board removal.",
+"F206": "Second stressor set, not used to derive the design: the mover double-submits the move form, so two identical POSTs race.",
+"F207": "The second POST finds the issues no longer on the source board and refuses the whole batch.",
+"F208": "The uniform not-found answer for the loser.",
+"F209": "A second block allocation or a second history row for the same issues.",
+"F21": "A refused move changes nothing: when a move would exceed the rights of the member, the member is told clearly that it did not happen, and both boards stay exactly as before, with no issue moved, no part of the selection moved, no issue re-keyed and no comment or attachment lost.",
+"F210": "The source-home guard inside the transaction, under the row locks.",
+"F211": "Second stressor set: the target counter sits near the INTEGER ceiling, or a hand-crafted POST names a board of another workspace.",
+"F212": "A checked add refuses the allocation, and both boards resolve under the acting workspace only.",
+"F213": "A refusal naming the exhausted board; the uniform not-found answer for a foreign board.",
+"F214": "A wrapped or negative number, and any cross-workspace move.",
+"F215": "The checked add plus ActingWorkspace scoping.",
+"F216": "Every foundry-store writer of issues holds lock_live_project on its transaction before its first write, and every query filtering on a slug, key prefix or number also compares workspace_id, team_id or project_id; the new cross-project writer holds both project locks.",
+"F217": "No source under crates/foundry-app/src outside instance_admin.rs names a workspace-wide project read, no app or api source carries a static lane list, and no board script registers a keydown listener, so the picker stays member-scoped, the mapping stays lane-row driven and board-select.js stays click-only.",
+"F218": "The IssueUpdated row the move writes decodes in the realtime consumer: the added from_project_id and from_key are ignored, schema_version stays 1, and the card the target board receives carries the new key and the mapped lane.",
+"F219": "the real payload row read from outbox and decoded by EventPayload yields the new key, the mapped lane and from_state, with no decode error",
+"F22": "The oracle compares the two boards after the refusal, so it cannot see effects outside them, such as notifications already sent, history or audit entries written, or a selection moved and then put back, and it cannot judge whether the refusal tells the member what to do next.",
+"F220": "BulkMoveSelection, LanePlacement, BulkMovePlan, MoveRefusal and the pure plan_bulk_move and map_lane.",
+"F221": "Declares the bulk_move module.",
+"F222": "The one transaction: both project locks in uuid order, row resolution FOR UPDATE, block allocation, one UPDATE per issue, change events, outbox rows, bounded retry.",
+"F223": "Declares pub mod issue_move.",
+"F224": "Extract the destination position and emit helper the in-board mover already owns, so the new writer shares it instead of copying it.",
+"F225": "move_issues_to_project: resolve both boards through the membership gate, read the target lanes, call the store writer.",
+"F226": "POST handler: CSRF, form parse into the selection carrier, answer rendering.",
+"F227": "Registers the move route and the module.",
+"F228": "The board page builds the select-mode context and the move target options from the member-scoped list.",
+"F229": "BoardPage gains the select-mode and move-target fields.",
+"F23": "A move carries the whole issue: title, description, comments and attachments travel with it; nothing is dropped or duplicated.",
+"F230": "Select-mode toggle plus the move form holding the picker and the submit.",
+"F231": "Columns render inside the move form.",
+"F232": "Each card carries a hidden tick box named issue with its number.",
+"F233": "Click-only toggle flipping the hidden attribute; no keydown listener.",
+"F237": "L4 extract: lift the destination position arithmetic and the per-card IssueUpdated plus change-event emit out of Store::move_cards_to_destination into a private helper of foundry-store, called by the in-board mover unchanged, so the new cross-project writer shares it instead of copying it (it makes the new writer a thin caller).",
+"F238": "The lane-delete MOVE fate behaviour: the same cards, positions, status events and outbox rows as today.",
+"F239": "Its emit shape (one IssueUpdated payload plus one record_issue_change row per card, positions from the destination occupied count) is the template the new cross-project writer follows; it cannot move an issue itself because it never changes project_id or number.",
+"F24": "A moved issue records its origin: its history names the source board and the old key (e.g. was AUTH-9 on Sandbox), so a holder of the old key can find it.",
+"F240": "Supplies the number allocation rule (UPDATE live_projects RETURNING next_issue_number - 1 under the row lock, which is also the live-project write guard) and the bounded one-retry envelope on a lane FK violation; the move allocates a block of N the same way.",
+"F241": "The one change-event writer; the move writes its project row and its conditional status row through it, on its own transaction.",
+"F242": "The target lane rows in board order come from this read, so the mapping never names a static lane list.",
+"F243": "The one member-scoped project list; the Move to picker is built from it alone, which is what keeps an unwritable board off the offer.",
+"F244": "No existing owner holds a selection carrier, a lane placement choice or a block re-key plan; foundry-core is the pure crate every layer already depends on and has proptest as a dev dependency.",
+"F245": "The cross-project transaction is a new writer: no shipped store function locks two projects, allocates a block or changes an issue home; issue_delete.rs is the precedent for a one-primitive module.",
+"F246": "The membership gate; the move calls it once for the source and once for the target, so membership stays the single write right.",
+"F247": "The board view model gains the select-mode toggle and the move target options; the page builder is the one place that already assembles that context.",
+"F248": "The pure crate gains the bulk_move module declaration beside the shipped lane and name rules; lane_slug stays the one slug minting rule the mapping relies on.",
+"F249": "No shipped handler owns a bulk form post over issues; issues.rs and lanes.rs own single-issue and lane posts, so a new handler module keeps one responsibility per file.",
+"F25": "Same-named lane means exact name equality with the lane the issue left; any other case (different case, spacing, renamed) falls back to the target's first lane.",
+"F250": "The one router; the move route is registered beside the shipped project posts.",
+"F251": "The one board view model; it gains the select-mode and move-target fields rather than a second page struct.",
+"F252": "Reuses the shipped board-actions row and button secondary rules for the toggle and the picker, so the content-hashed stylesheet keeps its name.",
+"F253": "The one columns partial both the full page and the out-of-band refresh render, so the tick boxes appear identically on both.",
+"F254": "The one card partial; the tick box belongs inside the card markup every surface shares.",
+"F255": "board-dnd.js and board-lane-dnd.js own drag and lane posts; the select-mode toggle is a separate click-only script, and no shipped script reveals hidden controls.",
+"F256": "New one-transaction cross-project mover.",
+"F257": "New carriers and the pure plan.",
+"F258": "Adds move_issues_to_project beside delete_issue, reusing the same resolve preamble.",
+"F259": "New POST handler for the move form.",
+"F26": "Moved issues append to the end of the target lane, keeping the relative order they held on the source board.",
+"F260": "Registers the move route and the new module.",
+"F261": "BoardPage gains the select-mode and move-target fields its template reads.",
+"F262": "Carries the select-mode toggle and the move form with the picker.",
+"F263": "Each card renders a hidden tick box inside the move form, and the out-of-band refresh renders the same markup.",
+"F264": "Holds the tick box keyed by the issue number.",
+"F265": "Click-only toggle that flips the hidden attribute; no keydown listener.",
+"F266": "Keeps its behaviour; only the shared position and emit helper it already owns is extracted.",
+"F267": "Builds the select-mode context and the move target options.",
+"F268": "The in-board mover keeps its payload exactly.",
+"F269": "Adds from_project_id and from_key beside the shipped fields; project_id, number and key name the new home.",
+"F27": "A refused move tells the member plainly that nothing was moved; silence is not a refusal.",
+"F270": "EventPayload ignores fields it does not declare, so schema_version stays 1 and the listener needs no change.",
+"F271": "The move writes through the shipped writer; only a new field value, project, appears.",
+"F272": "The report renders field, old and new as text, so the project row needs no template change.",
+"F273": "Adds the select-mode and move-target fields.",
+"F274": "Reads the new fields; the out-of-band columns refresh renders the same partial.",
+"F275": "Both-sides membership gate decided before the transaction opens; every addressing refusal is NotFound.",
+"F276": "Refusal mapping: NotFound to the uniform page, validation refusals to the form-error contract.",
+"F277": "The offer excludes the current board and says in words when there is no other board.",
+"F278": "The MoveRefusal reasons the gate and the handler carry.",
+"F279": "Renders the empty-offer state in place of the picker.",
+"F28": "Driving ports: the existing board page GET /team/{team_slug}/project/{project_slug} renders select mode and the Move to picker; one new POST /team/{team_slug}/project/{project_slug}/issues/move carries _csrf, one repeated issue field per ticked issue number and one target field whose value is the picker option {team_slug}/{project_slug}. A plain form post is the port, so the move is observable with scripts off.",
+"F280": "Signed in as a member of the Web board only, GET /team/web-team/project/web and read the Move to picker; then POST /team/web-team/project/web/issues/move with _csrf, issue=1 and target=platform-team/platform, the board the mover cannot write; then POST the same form with target=web-team/web.",
+"F281": "The picker offers no Platform option and the page names no Platform board anywhere. The first POST answers the same uniform not-found page a never-existed board gets, byte for byte. The second POST answers the form-error contract message for a same-board target. WEB-1 is still on the Web board in its lane, Platform has no new card, no change-history row exists for either attempt, and no outbox row was written.",
+"F282": "An offered option for a board the mover cannot write, a refusal that names the target or differs from the never-existed answer, or any issue, history or outbox row written by a refused POST.",
+"F283": "The one builder of the board context; its target offering, created in S1, gains the exclusion of the current board and the empty-offer copy, still fed by the member-scoped list alone.",
+"F284": "The one uniform refusal page; an unwritable target answers exactly it, so a reach cannot enumerate boards.",
+"F285": "Consulted owner of the same member-scoped offering rule (ADR-004); the move picker follows it instead of inventing a second visibility rule.",
+"F286": "The use-case module whose resolve preamble already makes a foreign, absent or gone issue indistinguishable; the move gate follows it for both boards.",
+"F287": "S1 creates this handler and S2 adds its refusal arms; the module does not exist yet, so there is no shipped owner to extend and no other handler owns a bulk form post.",
+"F288": "S1 creates this module and S2 adds the refusal reasons to it; no shipped type carries a move refusal, and the reasons belong with the carriers that produce them.",
+"F289": "The picker region renders its no-other-board state in words, as the shipped switcher does.",
+"F29": "Layers: adapter crates/foundry-app/src/issue_move.rs parses the form and renders the answer; application foundry_services::issues::move_issues_to_project gates rights and orchestrates; infrastructure foundry_store::issue_move::move_issues_to_project owns the one transaction and all SQL; domain crates/foundry-core/src/bulk_move.rs holds the pure carriers and the plan. Dependency direction app to services to store to Postgres, every layer onto the pure core.",
+"F290": "Both boards are re-resolved through the membership gate before any write, so a stale or hand-crafted target refuses.",
+"F291": "Maps NotFound to the uniform page and the validation refusals to the form-error contract.",
+"F292": "Excludes the current board from the offer and renders the no-other-board state in words.",
+"F293": "MoveRefusal carries NotOffered, SameBoard, EmptySelection, TooMany, IssueGone and NumbersExhausted.",
+"F294": "The picker consumes the shipped row tuple unchanged.",
+"F295": "No column added or reordered.",
+"F296": "The picker reads the same four fields the switcher reads.",
+"F297": "The rail keeps reading it unchanged.",
+"F298": "The slice only adds a gate arm, a refusal mapping and an exclusion to the offering S1 creates; no shipped structure needs a preserving move first, and S1 already lifted the one shared store helper.",
+"F299": "Lane mapping follows the owner rule exactly: the target lane whose label is byte-equal to the label of the lane the issue left, else the target lane with the lowest position. Different case, different spacing or a renamed lane therefore falls back to the first lane. Labels are not unique per project, so when two target lanes carry the same label the lowest position wins, which keeps the rule a function. Lane rows come from Store::list_project_lanes, never a static list; the slug of the chosen row is what the issue state becomes, because slug is the fk_issues_lane referent.",
+"F3": "From a board's select mode, a member moves the ticked issues to another board they can open; the issues leave this board, appear on the target board re-keyed under its prefix, and land in the target's same-named lane or else its first lane",
+"F30": "Re-key: one block allocation under the target project row lock, UPDATE live_projects SET next_issue_number = next_issue_number + N WHERE id = target RETURNING next_issue_number - N, giving base; the batch takes base to base+N-1 in source number ascending order. UNIQUE (project_id, number) stays the schema guard. No source number travels with the issue.",
+"F300": "Change history carries the origin: per moved issue one issue_change_events row with field project, old_value naming the source board and the old key (for example AUTH-9 on Sandbox) and new_value the new key, plus one row with field status only when the mapped lane differs from the lane the issue left. Both go through the shared record_issue_change writer with the target project_id; report.html renders any field value as text, so no template change is needed. Rows written before the move keep the project they were written under.",
+"F301": "Every refusal answers in words, never with silence: a validation refusal (empty selection, over the cap, same board, exhausted numbers) re-renders the board with the form-error contract message stating that nothing was moved and why, and an addressing refusal (a target the mover cannot write or that does not exist) answers the one uniform not-found page, which states plainly that the board is not there and leaves both boards untouched. Non-enumerability and a plain refusal hold together because the uniform page is itself the refusal.",
+"F302": "The placement of a moved issue is the target lane whose label is byte-equal to the label of the lane it left, taking the lowest position when two target lanes share that label, and otherwise the target lane with the lowest position; the chosen row is always a member of the target lane rows and its slug becomes the issue state.",
+"F303": "a source lane label and 1 to 5 target lane rows with distinct slugs and distinct positions, labels drawn from a small pool so exact matches, case variants and duplicates all occur",
+"F304": "an exact label match at a position other than the lowest",
+"F305": "a label that differs only in case or spacing",
+"F306": "two target lanes sharing the matching label",
+"F307": "proptest shrinks the lane list and the labels; the shrunk case is kept as an example test",
+"F308": "the test picks the expected row from the generated rows by its own byte comparison and lowest-position rule, then compares slugs",
+"F309": "a case variant treated as the same name, a placement naming a slug absent from the target rows, or the first lane chosen while an exact label match exists",
+"F310": "The same-named target lane can be found by label equality alone, with no tiebreak.",
+"F311": "Label has no unique constraint per project (0015_project_lanes.sql declares UNIQUE (project_id, slug) only), so label equality can answer with two lanes; the rule needs the lowest-position tiebreak to stay a function, and the slug of the chosen row is what the issue state becomes.",
+"F312": "A target holding lanes (slug review, label Review) at position 1 and (slug review_2, label Review) at position 3 answers one source label with two lanes; the rule takes position 1.",
+"F313": "The whole issue travels because the row itself moves: one UPDATE changes project_id, number, state and position on the existing issues row, so title, description, author and timestamps are untouched. Comments (0004) and attachments (0005) key on issue_id and workspace_id with no project_id, so they follow with no write; issue_change_events keeps its rows and gains only the move rows. Nothing is copied and nothing is deleted, so no duplicate and no dropped child can exist.",
+"F314": "A member of both boards ticks three issues that sit in two different lists of the first board and submits that board's Move to form naming the second board",
+"F315": "She is sent to the second board, which shows three cards keyed under that board's prefix with the next three numbers it had not handed out, and no card on it keeps a key from the board she moved them from",
+"F316": "Her three issues are on the board she chose, under that board's own keys",
+"F317": "A mover that dropped a card into any list of the target board, including one that does not match the list the card left, still shows these three keys; only the landing-list test pins which list each card reaches",
+"F318": "After that move, the member opens the board she moved the three issues off",
+"F319": "That board shows only the one card she did not tick, and none of the three ticked issues",
+"F32": "Lock order: the transaction takes lock_live_project on both projects ordered by project uuid ascending before its first write, satisfying project-lifecycle-write-guard for the source and the target and making a wait cycle between two concurrent moves of the same pair unreachable.",
+"F320": "The issues she moved are no longer on the board she cleared, and the one she left alone is untouched",
+"F321": "A mover that sent the three issues to a board other than the one she picked still empties this board; only the arrival test names where they went",
+"F322": "After that move, the member opens the board the issues arrived on and reads its two lists top to bottom",
+"F323": "The list whose name both boards share reads its two original cards, then the two moved issues in the order they had on the board they left; the list the other board did not have reads its two original cards, then the third moved issue",
+"F324": "Every moved issue sits in the list of the same name, or in the first list when that board has no such list, at the bottom and in the order she had them",
+"F325": "A mover that treated a list name differing only in case or spacing as the same name still lands these cards correctly, because both boards here name the shared list identically; the pure placement law covers near-miss names",
+"F326": "A ticked issue carries a title, a comment and an attached file before the move; after the move the member opens that issue at its new key",
+"F327": "The page reads the same title and still shows that comment and that file",
+"F328": "Nothing of the issue is lost on the way: she still reads what it says, what people wrote on it and the file attached to it",
+"F329": "A mover that dropped a second comment or a second file still passes, because the issue here carries exactly one of each and the test reads the named pair",
+"F33": "One UPDATE per issue sets project_id, number, state to the mapped lane slug, position to the destination lane occupied count plus the batch index, and updated_at. The composite FK fk_issues_lane (project_id, state) is checked at statement end, so home and lane change together and no intermediate row names a lane the new project lacks.",
+"F330": "After that move, the member opens the change report of the board the issues arrived on",
+"F331": "The report holds one line per moved issue naming the board it came from and the key it carried there beside its new key, and shows a changed list only for the issue whose list the new board does not have",
+"F332": "Somebody holding an old key can read which board the issue came from and which key it carries now",
+"F333": "Wording a member cannot follow still passes, because the test reads that the old key and the old board name appear in the line, not that the sentence reads well",
+"F334": "A member turns on select mode on a board and ticks cards that sit in different lists, before she moves anything",
+"F335": "The board shows plainly which cards are ticked and how many, so she can correct the selection before she moves it",
+"F336": "She can see and correct what she is about to move before she moves it",
+"F337": "The ticked state appears only after a real click, and no declared surface states how many cards are ticked: the select-mode toggle only hides and reveals the tick boxes, so a served page carries no ticked state and no count. This oracle drives the form through the values the page renders, so it can observe neither. Covering it needs either a declared element that names the selection and its size, or a browser-driven observation; neither is declared for this slice.",
+"F338": "Select mode carries no new CSS: the toggle button flips the hidden attribute on the per-card tick boxes and on the move form, exactly as the lane overflow menu does, so the content-hashed stylesheet keeps its name. The move form also carries one visible selection counter element, a span with a data-move-selected-count marker inside the form, server-rendered as 0 selected so it exists with scripts off; crates/foundry-app/static/js/board-select.js rewrites its text to N selected on every tick and reveals the ticked boxes, binding click only, because check-arch forbids a keydown listener in a board script. The ticked state is the checkbox checked attribute itself and the counter is derived from it, so nothing stores selection twice.",
+"F339": "Signed in as a member of both the Web board and the Platform board, GET /team/web-team/project/web, read the Move to picker option value for Platform, then POST /team/web-team/project/web/issues/move with _csrf, issue=1, issue=2, issue=3 and that target value, where WEB-1 and WEB-2 sit in a lane whose label Platform also carries and WEB-3 sits in a lane no Platform label matches.",
+"F340": "A 303 to the Platform board. The Platform board shows three cards keyed with the Platform prefix and the next three free numbers in source number order, the first two in the Platform lane whose label is byte-equal to the label of the lane they left and the third in Platform first lane, each appended at the bottom of its lane with the cards already there keeping their order. The Web board shows none of the three. Each moved issue change history shows one project row naming the source board and the old key, with the new key as its new value, and the re-laned issue also shows one status row.",
+"F341": "A Platform card that kept a Web number, two moved issues sharing a number, a card in a lane Platform does not own, a card placed by a case-insensitive or slug match instead of byte-equal labels, only part of the ticked set moved, or a missing project history row.",
+"F35": "Realtime: per moved issue one IssueUpdated outbox row mirroring the move_cards_to_destination payload with the new key, the mapped lane, from_state, and the added from_project_id and from_key. The target board updates live; the source board receives no removal event and shows the cards until a reload, an allowed degradation.",
+"F36": "Carriers and owners: BulkMoveSelection (non-empty, de-duplicated, ascending numbers), LanePlacement (SameNamed or FirstLane, carrying which rule applied), BulkMovePlan (one row per issue: issue id, old key, new number, placement) and MoveRefusal (NotOffered, EmptySelection, SameBoard, TooMany, IssueGone, NumbersExhausted) live in crates/foundry-core/src/bulk_move.rs. BulkMoveContext (workspace, source project, target project, key prefixes, actor) lives in crates/foundry-store/src/issue_move.rs. Per-request state lives only in the handler; no shared mutable state.",
+"F38": "Layer algebra. Domain: states are a selection, the target lane rows and an allocated base; operations are BulkMoveSelection::try_new and plan_bulk_move; the observation is the plan rows. Application: outcomes are Moved with a count, Refused with a reason, or Internal; the observation is the answer the handler renders. Adapter: states are the board page with select mode and picker options; operations are the board GET and the move POST; observations are the rendered HTML and the 303 to the target board. Infrastructure: states are issue rows, next_issue_number, change events and outbox rows; the operation is the one transaction; the observation is all rows committed or none.",
+"F39": "Refusals are decided on a pure description before any write: an unoffered or absent target, a same-board target, an empty or over-cap selection and an issue no longer on the source board all answer before the transaction opens or inside it before the first UPDATE, so a refused move leaves every row untouched. An addressing refusal renders the one uniform resource_not_found_page, so an unwritable board and a never-existed board read the same.",
+"F4": "A board the mover cannot write to is never offered as a move target, and a move that would exceed the mover's rights changes nothing",
+"F40": "The mover must be a team member of both projects teams inside the resolved acting workspace. Membership is the write right in this repository (issue-card-delete D2); foundry_services resolve_member_project is the one gate and it runs for the source and for the target.",
+"F41": "Batch bound: the Request states no bound on the number of ticked issues. Deviation, narrower by design: one POST accepts 1 to 100 issue numbers, so one transaction holds a bounded set of row locks; 0 or more than 100 is a refusal that writes nothing.",
+"F42": "issues.number is INTEGER with UNIQUE (project_id, number); projects.next_issue_number is INTEGER. The block allocation uses a checked add, so a target whose counter plus the batch size would leave the i32 range refuses with NumbersExhausted instead of wrapping.",
+"F43": "Lane facts: lanes.slug matches ^[a-z][a-z0-9_]*, UNIQUE (project_id, slug); label is 1 to 64 characters with no unique constraint; a live project always has at least one lane, so the first-lane fallback is total.",
+"F44": "Target addresses come only from Store::list_projects_for_workspace, the one member-scoped project list; check-arch member-scoped-read-owner forbids a workspace-wide project read under crates/foundry-app/src outside instance_admin.rs. The picker therefore cannot offer a board the mover is not a member of.",
+"F45": "Every new store query that filters on a slug, a key prefix or an issue number also compares workspace_id, team_id or project_id to a bound parameter in the same disjunct (check-arch store-natural-key-scoped).",
+"F46": "The picker is workspace-scoped: both boards sit in the resolved acting workspace, so no move crosses a workspace. A hand-crafted POST naming a foreign board answers the uniform not-found page.",
+"F47": "Out of scope by authority: moving inside one board, merging or splitting projects, bulk edits other than move, and undo. A moved issue returns only by a second move.",
+"F48": "Comments and attachments carry issue_id and workspace_id but no project_id, so they follow the issue with no write. issue_change_events carries project_id, so only the rows this move writes name the target project.",
+"F49": "HTTP: GET /team/{team_slug}/project/{project_slug} renders select mode, the tick boxes and the Move to picker; POST /team/{team_slug}/project/{project_slug}/issues/move with _csrf, repeated issue numbers and one target board address performs the move",
+"F5": "Board select mode, a Move to picker of writable target boards, the cross-project move with re-keying and lane mapping, and the change-history record of the move",
+"F50": "Store::list_projects_for_workspace (member-scoped target offering)",
+"F51": "Store::list_project_lanes (target lane rows for the mapping)",
+"F52": "foundry_store::issue_move::move_issues_to_project (one transaction: both project locks, row resolution, block allocation, issue updates, change events, outbox)",
+"F53": "the outbox table consumed by foundry-realtime and foundry-integrations",
+"F54": "crates/foundry-app depends on crates/foundry-services depends on crates/foundry-store depends on Postgres; every layer depends on the pure crates/foundry-core, which depends on nothing. Templates read view-model structs only; SQL exists only in foundry-store.",
+"F55": "The target board is absent, not a member board of the mover, or not live",
+"F56": "The one uniform resource_not_found_page, byte-identical to a never-existed board; no row written",
+"F57": "A ticked issue is no longer on the source board (deleted or already moved) when the transaction resolves the rows",
+"F58": "The same uniform not-found answer; the whole batch is refused and no issue, change event or outbox row is written",
+"F59": "The selection is empty, holds more than 100 numbers, or names the current board as the target",
+"F6": "Moving issues within one board (drag already exists), merging or splitting projects, bulk edits other than move, and undo",
+"F60": "The board page re-rendered with the form-error contract message; no row written",
+"F61": "A lane of the target is deleted while the move runs, so the mapped slug no longer exists and fk_issues_lane aborts the statement",
+"F62": "One retry in a fresh transaction re-resolving the target lane rows, mirroring insert_issue_with_outbox; a second failure is an honest 500 with both boards unchanged",
+"F63": "The target project counter plus the batch size would leave the INTEGER range",
+"F64": "A refusal naming the exhausted board; no number allocated",
+"F65": "The connection or the process dies between the first UPDATE and the commit",
+"F66": "Postgres rolls the transaction back; the request fails and both boards, the counter, the history and the outbox are unchanged",
+"F67": "The cards a board page shows, each with its key and its lane, in rendered board order",
+"F68": "which placement rule chose the lane, the absolute position values, and the issue uuid behind a key",
+"F69": "The change-history rows of one issue, each as field, old value and new value",
+"F7": "The three issues leave her board and appear on Platform, re-keyed, in the matching or first lane",
+"F70": "which transaction wrote a row and which project_id the row carries",
+"F71": "The option values of the Move to picker on a board page",
+"F72": "a board absent from the workspace from a board the mover is not a member of",
+"F73": "The answer to a move POST: status, location and body",
+"F74": "an unwritable target from a never-existed target",
+"F75": "Two board states are equal when both boards show the same keys in the same lanes and rendered order, every issue shows the same history rows, the picker offers the same option values and every move POST gets the same answer. Equality ignores issue uuids, absolute position integers, outbox row ids and the project_id stored on a change row.",
+"F76": "Every planned number lies in the freshly allocated block base to base+N-1 and the plan gives two issues of one batch two different numbers, so no moved issue takes a number the target already gave out.",
+"F77": "1 to 8 source issues with distinct numbers from 1 to 64 and lane slugs from the source lane set; 1 to 5 target lanes; base from 1 to 1000",
+"F78": "a single-issue selection",
+"F79": "a selection whose source numbers are the lowest and the highest in the project",
+"F8": "relieved",
+"F80": "a target whose counter already passed the source numbers",
+"F81": "proptest shrinks the row list and the numbers; the shrunk case is kept as an example test",
+"F82": "the planned numbers collected and compared with the range base to base+N-1 computed in the test, not by the production function",
+"F83": "a plan that keeps a source number, or hands base to two issues",
+"F88": "a target with exactly one lane",
+"F9": "Selected issues move to the chosen board, re-keyed, into the matching or first lane",
+"F92": "The plan preserves the source order: if one ticked issue had a lower number than another on the source board, its new number is lower on the target board too.",
+"F93": "1 to 8 source issues with distinct numbers from 1 to 64, in arbitrary input order",
+"F94": "a selection submitted in descending order",
+"F95": "a selection with repeated numbers",
+"F96": "proptest shrinks the number list; the shrunk case is kept as an example test",
+"F97": "the pairs of old and new numbers sorted independently in the test and compared",
+"F98": "a plan whose numbers follow the submitted order instead of the source number order",
+"F99": "A selection is non-empty, de-duplicated and ascending by construction: try_new refuses an empty list and a list above the cap, and folds a repeated number to one."
+},
+"product": {
+"decisions": [
+{
+"status": {
+"kind": "Confirmed"
+},
+"text": "F23"
+},
+{
+"status": {
+"kind": "Confirmed"
+},
+"text": "F24"
+},
+{
+"status": {
+"kind": "Confirmed"
+},
+"text": "F25"
+},
+{
+"status": {
+"kind": "Confirmed"
+},
+"text": "F26"
+},
+{
+"status": {
+"kind": "Confirmed"
+},
+"text": "F27"
+}
+],
+"journey": [
+{
+"emotion": "F8",
+"step": "F7"
+}
+],
+"promises": [
+{
+"id": "P1",
+"kind": "Outcome",
+"text": "F3"
+},
+{
+"id": "P2",
+"kind": "Outcome",
+"text": "F4"
+}
+],
+"scope_in": [
+"F5"
+],
+"scope_out": [
+"F6"
+],
+"slices": [
+{
+"id": "S1",
+"observation": "F9",
+"promises": [
+"P1"
+]
+},
+{
+"id": "S2",
+"observation": "F10",
+"promises": [
+"P2"
+]
+}
+]
+},
+"request": "F1",
+"schema": "nwdes.handoff",
+"scope": {
+"id": "bulk-move-issues",
+"kind": "Feature"
+},
+"version": 4,
+"work": {
+"size": "M",
+"value": "F2"
+}
+}

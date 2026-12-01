@@ -57,6 +57,8 @@ use foundry_acceptance::steps::feature_board_new_issue as _feature_board_new_iss
 #[allow(unused_imports)]
 use foundry_acceptance::steps::feature_bootstrap_enum_oracle as _feature_bootstrap_enum_oracle;
 #[allow(unused_imports)]
+use foundry_acceptance::steps::feature_bulk_move_issues as _feature_bulk_move;
+#[allow(unused_imports)]
 use foundry_acceptance::steps::feature_canzan_theme as _feature_canzan_theme;
 #[allow(unused_imports)]
 use foundry_acceptance::steps::feature_card_drag_drop_feedback as _feature_cdf;

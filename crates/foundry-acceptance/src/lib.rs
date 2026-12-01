@@ -18,6 +18,7 @@ pub mod steps {
     pub mod feature_board_lane_reorder;
     pub mod feature_board_new_issue;
     pub mod feature_bootstrap_enum_oracle;
+    pub mod feature_bulk_move_issues;
     pub mod feature_canzan_theme;
     pub mod feature_card_drag_drop_feedback;
     pub mod feature_card_pointer_drag;
