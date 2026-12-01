@@ -7,6 +7,21 @@ minor-version breaking changes, flagged with a `BREAKING` heading.
 
 ## [Unreleased]
 
+## [v0.24.0] - 2026-12-01
+
+### Added
+
+- **Work map: project map and sunburst pages.** `/work` joins the left nav for
+  every signed-in member and gains a project map plus per-project sunburst
+  views of milestones, parent issues and dependencies, backed by a new
+  `project_parent` relation.
+
+### Changed
+
+- **The instance integrations page no longer names the instance key file.**
+  The page stops printing the key file's filesystem path and backup sentence;
+  what to back up stays in the deploy documentation instead of the UI.
+
 ## [v0.23.0] - 2026-11-30
 
 ### Added
