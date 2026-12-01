@@ -429,10 +429,10 @@ Feature: An instance admin turns on Slack and Matrix for this Foundry in the bro
   # ------------------------------------------------------------------ US-IIS-08
 
   @iis-subprocess @us-iis-08 @kpi-iis-6 @kpi-iis-2
-  Scenario: A standalone Foundry makes its own instance key, says what to back up, and turns on Matrix in one click
+  Scenario: A standalone Foundry makes its own instance key, and Priya turns on Matrix in one click
     Given Foundry runs as the operator's standalone process with no instance key setting and a writable data directory
     When Priya opens the instance integrations page
-    Then Priya reads "Instance key: made by Foundry in /var/lib/foundry/instance.key. Back up this file apart from the database. Every Foundry server must use the same file. Without it, saved connections must be reconnected."
+    Then the instance integrations page does not name the instance key file
     And the instance key file is readable only by Foundry's user
     When Priya chooses "Generate secrets key" on the instance integrations page
     Then Canzan Labs' workspace integrations page offers to connect Matrix
@@ -486,7 +486,6 @@ Feature: An instance admin turns on Slack and Matrix for this Foundry in the bro
 
     Examples:
       | setting                                                              | words                                                                                                    |
-      | FOUNDRY_INSTANCE_KEY and FOUNDRY_SECRETS_KEY both set to empty values | Instance key: made by Foundry in /var/lib/foundry/instance.key.                                          |
       | FOUNDRY_INSTANCE_KEY and FOUNDRY_SECRETS_KEY set to the same key      | Credentials saved here are sealed directly with the instance key. Move to a secrets key to manage it here. |
 
   @iis-subprocess @us-iis-08 @kpi-iis-g1 @error

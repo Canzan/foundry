@@ -169,7 +169,7 @@ Delivery split (D17):
 | I-22 | after moving | n ≥ 2: `Moved. {n} saved credentials are sealed under a new secrets key. Nobody needs to reconnect.` n = 1: `Moved. 1 saved credential is sealed under a new secrets key. Nobody needs to reconnect.` (n = 0 answers I-21, per I-2e0.) |
 | I-23 | replace-key confirm (B) | `Replace the secrets key? Foundry seals its {n} saved credentials again under a new key. Nobody needs to reconnect.` When n = 1 (approved 2026-11-11): `Replace the secrets key? Foundry seals its 1 saved credential again under a new key. Nobody needs to reconnect.` When n = 0 (approved 2026-11-11): `Replace the secrets key? This Foundry has no saved credentials yet, so nothing needs to be sealed again.` Then `Replace secrets key` |
 | I-24 | after replacing the key (B) | `Replaced. {n} saved credentials are sealed under the new key.` When n = 1 (approved 2026-11-11): `Replaced. 1 saved credential is sealed under the new key.` When n = 0 (approved 2026-11-11): `Replaced. This Foundry has a new secrets key.` |
-| I-25 | instance key line | Operator-set: `Instance key: set by the operator.` Made by Foundry: `Instance key: made by Foundry in {path}. Back up this file apart from the database. Every Foundry server must use the same file. Without it, saved connections must be reconnected.` |
+| I-25 | instance key line | Operator-set: `Instance key: set by the operator.` Made by Foundry: no line (removed; the page names no key file, and backup guidance lives in RELEASING.md). |
 | I-26 | the instance key cannot open the stored secrets key | `This Foundry cannot open its secrets key: the instance key it was sealed with is missing or different on this server. Until it is restored, saved connections cannot be used. An instance operator restores that instance key, or sets it as the previous instance key, and restarts Foundry.` Deliverable B appends `Start over`. While another live Foundry server still opens the stored secrets key, it stays restore-only and adds (approved 2026-11-11): `Another Foundry server still opens the secrets key, so Start over is not offered.` |
 | I-27 | no instance key, and Foundry cannot make one (also when the filesystem cannot hold a new key, e.g. no hard links) | `Foundry has no instance key and cannot make one ({path} cannot be written). An instance operator sets the instance key, or gives Foundry a writable data directory, and restarts Foundry.` |
 | I-31 | the key file exists but cannot be read or parsed, and no operator key is set; replaces the instance key line | `This Foundry cannot read its instance key file ({path}). Slack and Matrix are paused until it can. An instance operator restores the file from backup, or sets FOUNDRY_INSTANCE_KEY, and restarts Foundry.` Restore-only in both deliverables. Generate and every credential form are withheld. |
@@ -1121,10 +1121,10 @@ until the operator learns about the key.
 ### UAT Scenarios (BDD)
 
 ```gherkin
-Scenario: A standalone Foundry makes its own instance key and says what to back up
+Scenario: A standalone Foundry makes its own instance key and Priya turns on Matrix in one click
   Given Foundry starts for the first time with data directory /var/lib/foundry and no instance key set
   When Priya opens the instance integrations page
-  Then Priya reads "Instance key: made by Foundry in /var/lib/foundry/instance.key. Back up this file apart from the database. Every Foundry server must use the same file. Without it, saved connections must be reconnected."
+  Then the instance integrations page does not name the instance key file
   And Priya is offered "Generate secrets key"
 
 Scenario: Replicas starting together on a shared volume make one key file

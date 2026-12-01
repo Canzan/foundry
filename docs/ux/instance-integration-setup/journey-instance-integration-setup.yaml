@@ -163,10 +163,10 @@ journey:
         - An operator key replaces the file and the stored secrets key stops opening.
         - A malformed operator key starts Foundry silently degraded instead of refusing.
       gherkin: |
-        Scenario: A standalone Foundry makes its own instance key and says what to back up
+        Scenario: A standalone Foundry makes its own instance key and Priya turns on Matrix in one click
           Given Foundry starts for the first time with data directory /var/lib/foundry and no instance key set
           When Priya opens the instance integrations page
-          Then Priya reads "Instance key: made by Foundry in /var/lib/foundry/instance.key. Back up this file apart from the database. Every Foundry server must use the same file. Without it, saved connections must be reconnected."
+          Then the instance integrations page does not name the instance key file
 
   shared_artifacts:
     viewer_is_instance_admin:

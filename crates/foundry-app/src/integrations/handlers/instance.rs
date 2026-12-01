@@ -112,8 +112,6 @@ pub const SLACK_REMOVE_PATH: &str = "/admin/instance/integrations/slack/remove";
 const KEY_BY_OPERATOR: &str = "Instance key: set by the operator.";
 /// I-30: the operator's key took over Foundry's file.
 const KEY_REPLACED_FILE: &str = "Instance key: set by the operator. The secrets key, first sealed with {path}, is now sealed with the operator's key. Keep a backup of {path} until you are sure, then remove it.";
-/// I-25, made by Foundry.
-const KEY_IN_FILE: &str = "Instance key: made by Foundry in {path}. Back up this file apart from the database. Every Foundry server must use the same file. Without it, saved connections must be reconnected.";
 /// I-27.
 const KEY_UNWRITABLE: &str = "Foundry has no instance key, and it cannot make one because {path} cannot be written. To fix this, do one of these, then restart Foundry: set FOUNDRY_INSTANCE_KEY to a generated key, or set FOUNDRY_DATA_DIR to a folder Foundry can write to. To generate a key, run: openssl rand -base64 32 | tr '+/' '-_' | tr -d '='";
 /// I-31.
@@ -750,8 +748,9 @@ fn instance_key_line(facts: &PageFacts) -> Option<String> {
         _ => match (facts.operator_key, &facts.rewrapped_from) {
             (true, Some(path)) => return Some(KEY_REPLACED_FILE.replace("{path}", path)),
             (true, None) => KEY_BY_OPERATOR,
-            (false, _) if facts.key_file_read == KeyFile::Withheld => return None,
-            (false, _) => KEY_IN_FILE,
+            // The key file made by Foundry gets no line: the page does not
+            // name the file (the backup guidance lives in RELEASING.md).
+            (false, _) => return None,
         },
     };
     Some(words.replace("{path}", &facts.key_file))
@@ -1465,10 +1464,6 @@ mod tests {
         KeyMode::Unopenable,
     ];
 
-    fn file_line() -> String {
-        KEY_IN_FILE.replace("{path}", FILE)
-    }
-
     /// Facts in (mode, operator key, key file, direct seals), then the page
     /// expected.
     type Row = (
@@ -1483,9 +1478,8 @@ mod tests {
     );
 
     /// Every mode, with the key from the operator and from the file, and with
-    /// or without direct seals: the page's lines and its one offer. With no
-    /// key file made (Withheld, ADR-IIS-002 r3) there is no key-file line:
-    /// I-25 would claim a file that does not exist (item 39).
+    /// or without direct seals: the page's lines and its one offer. A key
+    /// file made by Foundry has no line (I-25 removed): the page names no file.
     #[test]
     fn the_page_follows_the_mode() {
         use KeyFile::{Held, Unreadable, Unwritable, Withheld};
@@ -1493,7 +1487,7 @@ mod tests {
         let unwritable = Some(KEY_UNWRITABLE.replace("{path}", FILE));
         let unreadable = Some(KEY_UNREADABLE.replace("{path}", FILE));
         let op = Some(KEY_BY_OPERATOR.to_string());
-        let file = Some(file_line());
+        let file: Option<String> = None;
         #[rustfmt::skip]
         let table: Vec<Row> = vec![
             (NoInstanceKey(NoKeyReason::Unwritable), false, Unwritable, false, unwritable, None, None, MATRIX_NEEDS_KEY),

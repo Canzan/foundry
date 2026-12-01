@@ -329,6 +329,11 @@ async fn page_reads(world: &mut FoundryWorld, words: String) {
     iis::then_page_reads(world, &words).await;
 }
 
+#[then(regex = r"^the instance integrations page does not name the instance key file$")]
+async fn page_does_not_name_key_file(world: &mut FoundryWorld) {
+    iis::then_page_does_not_name_key_file(world).await;
+}
+
 #[then(regex = r"^this Foundry still has no secrets key$")]
 async fn still_no_key(world: &mut FoundryWorld) {
     iis::then_still_no_secrets_key(world).await;

@@ -1596,6 +1596,19 @@ pub async fn then_page_reads(world: &mut FoundryWorld, words: &str) {
     );
 }
 
+/// "the instance integrations page does not name the instance key file": no
+/// words of the key file reach Priya's page (I-25 is removed).
+pub async fn then_page_does_not_name_key_file(world: &mut FoundryWorld) {
+    let page = instance_page(world, "Priya").await;
+    answered(&page, "Priya's instance integrations page");
+    let text = seen(world, &page);
+    assert!(
+        !text.contains("instance.key") && !text.contains("Back up this file"),
+        "the instance integrations page names the key file; {}",
+        tm::describe(&page)
+    );
+}
+
 /// "this Foundry still has no secrets key": Priya's page states no stored key
 /// and the activity records no generation.
 pub async fn then_still_no_secrets_key(world: &mut FoundryWorld) {
