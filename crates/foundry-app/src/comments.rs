@@ -71,11 +71,23 @@ pub async fn show_issue(
     // and a missing-id reach are byte-identical — no enumeration oracle that
     // could confirm the foreign issue exists (NFR-MWT-SEC-02). A member off
     // their OWN workspace's team gets the same uniform page.
-    let issue =
-        match resolve_member_issue(&state, &user, &team_slug, &project_slug, issue_number).await {
-            Ok(issue) => issue,
-            Err(refusal) => return refusal,
-        };
+    let issue = match resolve_member_issue_or_pointer(
+        &state,
+        &user,
+        &team_slug,
+        &project_slug,
+        issue_number,
+    )
+    .await
+    {
+        Ok(AddressedIssue::Here(issue)) => issue,
+        // The address this issue USED to live at: it moved to another board and
+        // was re-keyed there (bulk-move-issues K16). A reader following an old
+        // link, bookmark or mention is sent to the issue's own new address
+        // rather than dead-ending on a number this board no longer has.
+        Ok(AddressedIssue::MovedTo(address)) => return redirect_to(&address),
+        Err(refusal) => return refusal,
+    };
     // ui-bare-pages P3 — the page reads as the ISSUE, not as a key and a Delete
     // link. The title, the description and the state come from the SHIPPED
     // projection the edit dialog already uses, over the project and number this
@@ -609,6 +621,77 @@ async fn require_team_member(
         Ok(true) => Ok(()),
         Ok(false) => Err(resource_not_found_page()),
         Err(err) => Err(internal_error("is_team_member", err)),
+    }
+}
+
+/// What an issue address names: the issue itself, or the address the issue
+/// answers to now after a cross-board move (bulk-move-issues K16).
+///
+/// There is no third case: a number this board never had, a number whose issue
+/// the reader may not open, and a number whose issue was deleted are all the
+/// uniform not-found page, which is the `Err` of the resolution below.
+enum AddressedIssue {
+    Here(IssueLookupRow),
+    MovedTo(String),
+}
+
+/// The issue the address names, or where it went.
+///
+/// The board is resolved FIRST, exactly as before: an unknown team, a team the
+/// reader is on no team of, and an unknown board are the uniform not-found page
+/// and never reach the former-key read. Only when the board admits the reader
+/// and holds no issue at that number is the key it would have read
+/// (`{this board's prefix}-{number}`) looked up among the keys issues have left
+/// behind.
+///
+/// Both misses answer the ONE uniform page: a key nobody ever used, and a key
+/// whose issue now sits on a board the reader is on no team of (the read is
+/// member-scoped on that board). So the pointer is a convenience for people who
+/// can open the issue and never a way of asking which boards hold which issues
+/// (ADR-003).
+async fn resolve_member_issue_or_pointer(
+    state: &AppState,
+    user: &SessionUser,
+    team_slug: &str,
+    project_slug: &str,
+    issue_number: i32,
+) -> Result<AddressedIssue, Response> {
+    let team = resolve_team(state, user, team_slug).await?;
+    require_team_member(state, user, &team).await?;
+    match state
+        .store
+        .find_issue_by_team_project_number(team.id, project_slug, issue_number)
+        .await
+    {
+        Ok(Some(issue)) => return Ok(AddressedIssue::Here(issue)),
+        Ok(None) => {}
+        Err(err) => return Err(internal_error("find_issue_by_team_project_number", err)),
+    }
+    // The board's own prefix: the key the reader followed is the key THIS board
+    // would have given that number, which is the key the issue left behind when
+    // it moved off.
+    let project = match state
+        .store
+        .find_project_by_slug(team.id, project_slug)
+        .await
+    {
+        Ok(Some(project)) => project,
+        Ok(None) => return Err(resource_not_found_page()),
+        Err(err) => return Err(internal_error("find_project_by_slug", err)),
+    };
+    match state
+        .store
+        .find_issue_by_former_key(
+            user.acting_workspace().workspace_id(),
+            user.user_id,
+            &project.key_prefix,
+            issue_number,
+        )
+        .await
+    {
+        Ok(Some(home)) => Ok(AddressedIssue::MovedTo(home.address())),
+        Ok(None) => Err(resource_not_found_page()),
+        Err(err) => Err(internal_error("find_issue_by_former_key", err)),
     }
 }
 

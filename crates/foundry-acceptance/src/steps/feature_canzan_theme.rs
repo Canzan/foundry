@@ -2921,13 +2921,17 @@ const PRE_PAINT_SCRIPT_PATHS: [&str; 2] = ["/static/js/theme.js", "/static/js/na
 /// identically is not caught. The two inputs differ by construction (template
 /// source on one side, served markup on the other), which is what makes the
 /// pairing worth having rather than a tautology.
-const SHIPPED_HEAD_SCRIPTS: [(&str, &[&str]); 9] = [
+const SHIPPED_HEAD_SCRIPTS: [(&str, &[&str]); 10] = [
     ("/static/js/theme.js", &[]),
     ("/static/js/nav-collapse.js", &[]),
     ("/static/vendor/htmx.min.js", &["defer"]),
     ("/static/js/board-dnd.js", &["defer"]),
     ("/static/js/board-lane-dnd.js", &["defer"]),
     ("/static/js/board-live.js", &["defer"]),
+    // board-select.js defers: the server already renders the move form, its
+    // hidden tick boxes and the "0 selected" counter, so this script only
+    // reacts to clicks after paint.
+    ("/static/js/board-select.js", &["defer"]),
     ("/static/js/csrf-upload.js", &["defer"]),
     ("/static/js/keyboard.js", &["defer"]),
     ("/static/js/form-errors.js", &["defer"]),

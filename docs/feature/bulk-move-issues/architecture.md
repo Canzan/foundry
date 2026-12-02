@@ -1804,7 +1804,7 @@ Extend
 the document shell loads board-select.js with defer, so it stays off the render-blocking path
 ```
 
-crates\/foundry\-store\/migrations\/0038\_issue\_former\_keys\.sql
+crates\/foundry\-store\/migrations\/0039\_issue\_former\_keys\.sql
 
 Create
 
@@ -1820,12 +1820,28 @@ Extend
 board search resolves a key no issue on this board holds through the former-key read
 ```
 
-crates\/foundry\-app\/src\/issues\.rs
+crates\/foundry\-app\/src\/comments\.rs
 
 Extend
 
 ```text
-the old issue address answers a pointer to the new home, or the uniform not-found page
+The old issue address is registered to comments::show_issue, so the pointer to the new home lives there
+```
+
+crates\/foundry\-app\/templates\/partials\/search\_results\.html
+
+Extend
+
+```text
+The search result fragment renders the former-key pointer row
+```
+
+crates\/foundry\-store\/tests\/issue\_former\_keys\.rs
+
+Create
+
+```text
+Store-level tests of the former-key read and the history carrier
 ```
 
 crates\/foundry\-acceptance\/tests\/features\/bulk\-move\-issues\-01\-move\.feature
@@ -1838,8 +1854,9 @@ scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-core --lib 
 scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-store --test issue_move
 scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo xtask check-arch
 scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=blm CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance
-scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-app --lib keyboard
+scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-store --release --test issue_former_keys
 scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=issue-change-history CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance
+scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-app --lib
 ```
 
 #### Supports
@@ -2090,7 +2107,7 @@ The one document shell that loads every page script; board-select.js joins the d
 
 issue\_former\_keys
 
-crates\/foundry\-store\/migrations\/0038\_issue\_former\_keys\.sql\:1
+crates\/foundry\-store\/migrations\/0039\_issue\_former\_keys\.sql\:1
 
 CreateNew
 
@@ -2108,14 +2125,34 @@ Extend
 The one board search handler and its pure filter_matches; the former-key branch joins it rather than adding a second search surface.
 ```
 
-issues
+show\_issue
 
-crates\/foundry\-app\/src\/issues\.rs\:1
+crates\/foundry\-app\/src\/comments\.rs\:58
 
 Extend
 
 ```text
-The owner of the issue address routes; the pointer belongs in the handler that already answers that address.
+The one handler the old issue address resolves to; its member-issue resolve becomes resolve_member_issue_or_pointer rather than a second route answering the same address.
+```
+
+search
+
+crates\/foundry\-app\/templates\/partials\/search\_results\.html\:1
+
+Extend
+
+```text
+The one search result fragment; the pointer row joins it instead of a second result surface.
+```
+
+find\_issue\_by\_former\_key
+
+crates\/foundry\-store\/tests\/issue\_former\_keys\.rs\:1
+
+CreateNew
+
+```text
+No shipped store test covers a former key or the history carrier; the two new laws need their own store-level test file.
 ```
 
 ##### Impact
@@ -2282,7 +2319,7 @@ Loads board-select.js with defer.
 
 migration
 
-crates\/foundry\-store\/migrations\/0038\_issue\_former\_keys\.sql\:1
+crates\/foundry\-store\/migrations\/0039\_issue\_former\_keys\.sql\:1
 
 Changed
 
@@ -2302,7 +2339,7 @@ Former-key branch and the pointer row.
 
 issue address handler
 
-crates\/foundry\-app\/src\/issues\.rs\:1
+crates\/foundry\-app\/src\/comments\.rs\:58
 
 Changed
 
@@ -2318,6 +2355,26 @@ Migrated
 
 ```text
 Reads e.issue_key instead of composing the key from the issue current project.
+```
+
+search result fragment
+
+crates\/foundry\-app\/templates\/partials\/search\_results\.html\:1
+
+Migrated
+
+```text
+Renders the former-key pointer row beside ordinary matches.
+```
+
+store test
+
+crates\/foundry\-store\/tests\/issue\_former\_keys\.rs\:1
+
+Changed
+
+```text
+New store-level tests for the former-key read and the history carrier.
 ```
 
 ##### Agreement

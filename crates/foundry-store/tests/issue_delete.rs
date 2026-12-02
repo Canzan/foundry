@@ -205,10 +205,18 @@ async fn seed_children(store: &Store, seed: &Seed, issue_id: uuid::Uuid) {
     .execute(store.pool())
     .await
     .expect("insert attachment");
-    sqlx::query(
+    // `issue_key` is NOT NULL since migration 0039 (bulk-move-issues L9), and
+    // it is taken the way the production writer `record_issue_change` takes it:
+    // from the issue's own live board, in the same statement, so this fixture
+    // cannot drift from a key the application would never write.
+    let change_rows = sqlx::query(
         "INSERT INTO issue_change_events (id, workspace_id, project_id, issue_id, actor_id,
-                                          field, old_value, new_value)
-              VALUES ($1, $2, $3, $4, $5, 'status', 'backlog', 'todo')",
+                                          field, old_value, new_value, issue_key)
+              SELECT $1, $2, $3, $4, $5, 'status', 'backlog', 'todo',
+                     p.key_prefix || '-' || i.number
+                FROM issues i
+                JOIN live_projects p ON p.id = i.project_id
+               WHERE i.id = $4 AND i.workspace_id = $2",
     )
     .bind(uuid::Uuid::now_v7())
     .bind(seed.workspace_id)
@@ -218,6 +226,13 @@ async fn seed_children(store: &Store, seed: &Seed, issue_id: uuid::Uuid) {
     .execute(store.pool())
     .await
     .expect("insert change event");
+    assert_eq!(
+        change_rows.rows_affected(),
+        1,
+        "the change-event fixture must write exactly one row; it writes none when \
+         the seeded issue has no live board under its workspace, and a cascade \
+         test that seeded no row proves nothing about what a delete removes"
+    );
 }
 
 async fn count(store: &Store, sql: &str, issue_id: uuid::Uuid) -> i64 {

@@ -189,6 +189,25 @@ pub struct NewIssueModalPage {
 pub struct SearchResultRow {
     pub key: String,
     pub title: String,
+    /// `Some` ONLY on a pointer row: the issue is not on the board being
+    /// searched any more, and `key` is the key it answers to now
+    /// (bulk-move-issues K16). `None` is a row of this board's own issues,
+    /// which renders byte-identically to what it always did.
+    pub formerly: Option<FormerKeyPointer>,
+}
+
+/// What a pointer row adds to a search result: the key the searcher typed,
+/// which the issue has LEFT, and the address it answers to now.
+///
+/// ONE optional field carries both, because neither is meaningful without the
+/// other: a former key with no address reaches nothing, and an address with no
+/// former key never tells the searcher this is the issue she was looking for.
+#[derive(Debug, Clone)]
+pub struct FormerKeyPointer {
+    /// The key she searched for, e.g. `WEB-1`.
+    pub former_key: String,
+    /// The issue's address today, e.g. `/team/general/project/platform/issues/5`.
+    pub address: String,
 }
 
 /// The keyboard `/`-search results FRAGMENT (US-K01 / US-12). A BARE fragment —

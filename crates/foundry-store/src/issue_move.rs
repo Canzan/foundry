@@ -281,6 +281,42 @@ impl Store {
             .execute(&mut *tx)
             .await?;
 
+            // The key the issue LEAVES BEHIND (K15). Written here, inside the
+            // move's own transaction and after its guards, so a rolled-back
+            // move leaves no pointer and a committed one always leaves exactly
+            // one: a member holding `WEB-3` reaches the issue through this row
+            // alone, in search and at the old address.
+            //
+            // The DELETE first: `UNIQUE (workspace_id, key_prefix, number)`
+            // says one old key names one issue, and the key this issue is
+            // taking now must name the LIVE issue, not a pointer. A board's
+            // counter only ever grows, so the only way a number it is handing
+            // out was ever left behind is a database whose counter moved
+            // backwards behind the application (a restore, a hand repair). In
+            // that database the stale pointer goes and the move still commits,
+            // rather than the whole batch aborting on a unique violation.
+            sqlx::query(
+                "DELETE FROM issue_former_keys
+                  WHERE workspace_id = $1 AND key_prefix = $2 AND number = $3",
+            )
+            .bind(ctx.workspace_id)
+            .bind(ctx.target_key_prefix.as_str())
+            .bind(row.new_number)
+            .execute(&mut *tx)
+            .await?;
+            sqlx::query(
+                "INSERT INTO issue_former_keys
+                      (id, workspace_id, issue_id, key_prefix, number)
+                  VALUES ($1, $2, $3, $4, $5)",
+            )
+            .bind(uuid::Uuid::now_v7())
+            .bind(ctx.workspace_id)
+            .bind(row.issue_id)
+            .bind(&ctx.source_key_prefix)
+            .bind(row.old_number)
+            .execute(&mut *tx)
+            .await?;
+
             // The origin row, written under the TARGET project so the board it
             // arrived on shows it (D14). `report.html` renders any field value
             // as text, so no template change is needed.
@@ -406,6 +442,96 @@ impl Store {
                 target_board: ctx.target_project_name.clone(),
             },
         })
+    }
+}
+
+/// Where an issue that LEFT a key lives now (K16): the board it is on today and
+/// the number it carries there, with the title a search row renders.
+///
+/// Answered only to a member of that board's team, so the pointer can never
+/// tell a reader that an issue exists somewhere she cannot open it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FormerKeyHome {
+    pub team_slug: String,
+    pub project_slug: String,
+    /// The key prefix of the board the issue is on NOW — with `number`, the key
+    /// it answers to today.
+    pub key_prefix: String,
+    pub number: i32,
+    pub title: String,
+}
+
+impl FormerKeyHome {
+    /// The key the issue carries today, e.g. `PLAT-5`.
+    pub fn key(&self) -> String {
+        format!("{}-{}", self.key_prefix, self.number)
+    }
+
+    /// The address the issue answers to today — the one the old address points
+    /// at and the one a pointer search row carries.
+    pub fn address(&self) -> String {
+        format!(
+            "/team/{team}/project/{project}/issues/{number}",
+            team = self.team_slug,
+            project = self.project_slug,
+            number = self.number
+        )
+    }
+}
+
+impl Store {
+    /// The issue that left `{key_prefix}-{number}` behind, as the acting member
+    /// can see it (K16, law L8).
+    ///
+    /// `None` in every case that is not "exactly one issue left this key behind
+    /// and the asking member is on the team of the board it is on now":
+    ///
+    /// - a key no issue ever left (F442) — nothing is recorded for it;
+    /// - a key whose issue sits on a board the asker is on no team of (F441) —
+    ///   the membership join drops the row, so a refused reader is answered
+    ///   exactly as a never-used key is, and the pointer is no way of asking
+    ///   which boards hold which issues;
+    /// - a key whose issue has been deleted — the pointer row cascaded with it;
+    /// - a key whose board is no longer live — `live_projects` drops it.
+    ///
+    /// An issue that has moved twice has left TWO keys behind, and each one
+    /// resolves to that one issue at its present home (F443): the read keys on
+    /// the key that was left, never on the issue's current one.
+    ///
+    /// `workspace_id` comes from the caller's RESOLVED acting workspace, never
+    /// from the path: `{key_prefix}-{number}` is unique only inside a workspace
+    /// (store-natural-key-scoped).
+    pub async fn find_issue_by_former_key(
+        &self,
+        workspace_id: uuid::Uuid,
+        user_id: uuid::Uuid,
+        key_prefix: &str,
+        number: i32,
+    ) -> Result<Option<FormerKeyHome>, StoreError> {
+        let row: Option<(String, String, String, i32, String)> = sqlx::query_as(
+            "SELECT t.slug, p.slug, p.key_prefix, i.number, i.title
+               FROM issue_former_keys f
+               JOIN issues i ON i.id = f.issue_id
+               JOIN live_projects p ON p.id = i.project_id
+               JOIN teams t ON t.id = p.team_id
+               JOIN team_memberships tm ON tm.team_id = t.id AND tm.user_id = $2
+              WHERE f.workspace_id = $1 AND f.key_prefix = $3 AND f.number = $4",
+        )
+        .bind(workspace_id)
+        .bind(user_id)
+        .bind(key_prefix)
+        .bind(number)
+        .fetch_optional(self.pool())
+        .await?;
+        Ok(row.map(
+            |(team_slug, project_slug, key_prefix, number, title)| FormerKeyHome {
+                team_slug,
+                project_slug,
+                key_prefix,
+                number,
+                title,
+            },
+        ))
     }
 }
 

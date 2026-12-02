@@ -179,6 +179,185 @@ The ticked state appears only after a real click, and no declared surface states
 
 design owner
 
+##### Covers
+
+P1
+
+```text
+After the move she searches the board the issues arrived on for the key one of them used to carry, and then for a key no issue ever carried
+```
+
+```text
+The first search answers exactly one row, under the key that issue carries now, naming the key she searched for and carrying the issue's current address; the second answers the same empty result any unmatched search gets
+```
+
+```text
+Holding only the old key she finds the issue under its new key and can open it, while a key that never existed still finds nothing
+```
+
+##### Disposition
+
+Tested
+
+crates\/foundry\-acceptance\/tests\/features\/bulk\-move\-issues\-01\-move\.feature \:\: Searching the board they moved to by an old key finds the issue
+
+```text
+A search that also answers the pointer row on the board the issue left, or for a viewer who is on no team of the board it arrived on, would still pass here; only the arrival board and its own member are searched
+```
+
+###### Obligations
+
+None.
+
+##### Covers
+
+P1
+
+```text
+A ticked issue is renamed through the shipped issue form before the move; afterwards she opens the change report of the board it left
+```
+
+```text
+The renaming recorded before the move still reads under the key the issue carried on that board when it happened, and not under the key it carries on the board it moved to
+```
+
+```text
+The history of the board she cleared still reads as what happened there, under the names those issues had at the time
+```
+
+##### Disposition
+
+Tested
+
+crates\/foundry\-acceptance\/tests\/features\/bulk\-move\-issues\-01\-move\.feature \:\: The board they moved off keeps its earlier history under the key it recorded
+
+```text
+A report that keeps the old key on earlier rows while the move's own row stopped naming the source board and the old key would still pass here; that row is read by the arrival board's report observation
+```
+
+###### Obligations
+
+
+##### Covers
+
+P1
+
+```text
+After the move she asks for the address the issue used to live at, and a reader who is on no team of the board it moved to asks for that same address and for a number nobody ever used
+```
+
+```text
+She is sent on to the issue's new address; the other reader gets the uniform not-found answer, byte for byte what the never-used number answers him
+```
+
+```text
+An old link still takes the people who can open the issue to it, and tells everybody else nothing at all
+```
+
+##### Disposition
+
+Tested
+
+crates\/foundry\-acceptance\/tests\/features\/bulk\-move\-issues\-01\-move\.feature \:\: The old address points a reader at the new home\, and tells everybody else nothing
+
+```text
+A pointer that also fires for a key the issue has since taken back, sending an address to itself, would still pass here; this follows one move in one direction
+```
+
+###### Obligations
+
+None.
+
+##### Covers
+
+P1
+
+```text
+An issue she does not tick is renamed through the shipped issue form before the move; afterwards she opens the change report of the board nothing moved off that issue
+```
+
+```text
+The renaming of the issue that stayed still reads under the key it has always carried, exactly as it did before the move
+```
+
+```text
+A move she made to other issues never renames the history of the ones she left alone
+```
+
+##### Disposition
+
+Tested
+
+crates\/foundry\-acceptance\/tests\/features\/bulk\-move\-issues\-01\-move\.feature \:\: The board they moved off keeps its earlier history under the key it recorded
+
+```text
+A report that reads every row under the key its issue holds today would still pass for this issue, because it never left; the moved issue's row in the same scenario is what separates the two readings
+```
+
+###### Obligations
+
+
+##### Covers
+
+P1
+
+```text
+Generated sets of former keys over two boards and two viewers, with each viewer's membership of each board present or absent, are asked for by current keys, by former keys and by keys no issue ever left, including a key one issue left twice
+```
+
+```text
+A former key answers exactly the issue that left it when the viewer asking can open that issue's current board, and answers nothing for every other viewer and for every key no issue ever left, with the expected answer built by the test's own lookup
+```
+
+```text
+An old key leads the people who can open the issue to it and leads everybody else nowhere, so following one never says which boards hold what
+```
+
+##### Disposition
+
+Tested
+
+crates\/foundry\-store\/tests\/issue\_former\_keys\.rs\:\:a\_former\_key\_resolves\_to\_exactly\_the\_issue\_that\_left\_it
+
+```text
+A read that answers correctly while neither the search page nor the old address ever calls it would still satisfy this property; the served pointer row and the old-address answer are observed publicly in the move oracle
+```
+
+###### Obligations
+
+
+
+
+
+##### Covers
+
+P1
+
+```text
+History rows written before this feature existed, carrying no key of their own, are given one by the upgrade and then read in the report
+```
+
+```text
+Each such row reads under the key its issue holds today, which for an issue that never moved is the key it had when the row was written
+```
+
+```text
+The history that was already there keeps reading the way it always did after the upgrade
+```
+
+##### Disposition
+
+Tested
+
+crates\/foundry\-store\/tests\/issue\_former\_keys\.rs\:\:a\_row\_backfilled\_by\_the\_migration\_reads\_under\_the\_key\_its\_issue\_holds\_today
+
+```text
+An upgrade that fills the keys in correctly and then lets the report compose the key from the issue's current board again would still pass here; the moved-issue rows of the public report observations are what catch that
+```
+
+###### Obligations
+
+
 ### S2
 
 ##### Covers
@@ -659,6 +838,36 @@ An announcement that decodes cleanly but is never written at all for a committed
 
 ###### Obligations
 
+
+##### Covers
+
+P2
+
+```text
+She submits the move form at her own board with an issue ticked and that same board named as the target
+```
+
+```text
+The refusal says the issues are already on this board, and says nothing about picking a board from the Move to list
+```
+
+```text
+She reads what she actually did instead of being sent back to a list that may hold nothing she can use
+```
+
+##### Disposition
+
+Tested
+
+crates\/foundry\-acceptance\/tests\/features\/bulk\-move\-issues\-02\-rights\.feature \:\: Being refused for the board she is already on says exactly that
+
+```text
+Copy that uses the word already in a sentence about something else, or that is clumsy to read, would still pass: this reads the cause word and the absence of the list advice, not the whole sentence
+```
+
+###### Obligations
+
+None.
 
 ## Expectations
 

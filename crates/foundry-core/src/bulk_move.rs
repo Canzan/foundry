@@ -77,9 +77,13 @@ impl std::fmt::Display for MoveRefusal {
                 "Nothing was moved: no issue was ticked. Turn on select mode, tick the \
                  issues to move, then press Move.",
             ),
+            // The HOW names a different board, never the picker: a member whose
+            // only board is the one she is on reads "No other boards" where the
+            // list would be, so advice to pick from it cannot be followed
+            // (EXAMINE E6, F426).
             MoveRefusal::SameBoard => f.write_str(
-                "Nothing was moved: those issues are already on this board. Choose a \
-                 different board in the Move to list.",
+                "Nothing was moved: those issues are already on this board. Pick a \
+                 different board as their destination, or leave them where they are.",
             ),
             MoveRefusal::TooMany => write!(
                 f,
@@ -205,6 +209,12 @@ pub struct PlannedMove {
     pub issue_id: uuid::Uuid,
     /// The key it carried on the board it left.
     pub old_key: String,
+    /// Its number on the board it left — the number half of the key it leaves
+    /// behind (K15). Carried on the row rather than re-derived by the writer:
+    /// taking it back out of `old_key` would parse a key the planner has
+    /// already minted, and pairing the plan with the source rows by position
+    /// would align two lists that nothing forces to stay aligned.
+    pub old_number: i32,
     /// The lane it left — the `from_state` of the announcement, and the old
     /// side of the status row when the lane changes.
     pub old_lane_slug: String,
@@ -312,6 +322,7 @@ pub fn plan_bulk_move(
         rows.push(PlannedMove {
             issue_id: source.issue_id,
             old_key: source.key.clone(),
+            old_number: source.number,
             old_lane_slug: source.lane_slug.clone(),
             new_number,
             new_key: new_key.to_string(),

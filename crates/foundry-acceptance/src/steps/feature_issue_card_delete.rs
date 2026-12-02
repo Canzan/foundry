@@ -391,16 +391,23 @@ async fn seed_attachment(world: &FoundryWorld, issue_id: uuid::Uuid, name: &str,
 
 async fn seed_change_event(world: &FoundryWorld, issue_id: uuid::Uuid, field: &str, new: &str) {
     let ws = world.icd_workspace_id.expect("workspace seeded");
-    let project = sqlx::query_as::<_, (uuid::Uuid,)>("SELECT project_id FROM issues WHERE id = $1")
-        .bind(issue_id)
-        .fetch_one(&pool(world))
-        .await
-        .expect("issue project")
-        .0;
+    // `issue_key` is written at record time by the production change writer and
+    // is NOT NULL, so this fixture composes it the same way production does —
+    // from the issue's own project prefix and number — instead of leaving the
+    // column out and failing the insert.
+    let (project, issue_key) = sqlx::query_as::<_, (uuid::Uuid, String)>(
+        "SELECT i.project_id, p.key_prefix || '-' || i.number::text
+           FROM issues i JOIN projects p ON p.id = i.project_id
+          WHERE i.id = $1",
+    )
+    .bind(issue_id)
+    .fetch_one(&pool(world))
+    .await
+    .expect("issue project and its key");
     sqlx::query(
         "INSERT INTO issue_change_events
-              (id, workspace_id, project_id, issue_id, actor_id, field, old_value, new_value)
-              VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+              (id, workspace_id, project_id, issue_id, actor_id, field, old_value, new_value, issue_key)
+              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
     )
     .bind(uuid::Uuid::now_v7())
     .bind(ws)
@@ -410,6 +417,7 @@ async fn seed_change_event(world: &FoundryWorld, issue_id: uuid::Uuid, field: &s
     .bind(field)
     .bind(Option::<String>::None)
     .bind(new)
+    .bind(issue_key)
     .execute(&pool(world))
     .await
     .unwrap_or_else(|err| panic!("seed change event: {err}"));

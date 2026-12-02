@@ -2337,6 +2337,14 @@ impl Store {
     /// `pub(crate)`: the lane-delete move fate (`lanes.rs`, board-lane-
     /// management 04-01) writes its per-card 0013 status rows through this
     /// SAME helper — one event shape, one writer (data-models.md §4).
+    ///
+    /// The row also carries `issue_key`: the key the issue reads under AT WRITE
+    /// TIME, taken in the same statement from its current board (0039,
+    /// bulk-move-issues L9). It is written here, in the one writer, rather than
+    /// passed by each caller — a caller that happened to hold the wrong prefix
+    /// would silently relabel history — and it is never recomposed at read
+    /// time, because an issue that later moves to another board would then drag
+    /// the new board's prefix back over the rows this board recorded.
     #[allow(clippy::too_many_arguments)]
     pub(crate) async fn record_issue_change(
         &self,
@@ -2349,10 +2357,14 @@ impl Store {
         old: Option<&str>,
         new: &str,
     ) -> Result<(), IssueInsertError> {
-        sqlx::query(
+        let written = sqlx::query(
             "INSERT INTO issue_change_events
-                  (id, workspace_id, project_id, issue_id, actor_id, field, old_value, new_value)
-              VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+                  (id, workspace_id, project_id, issue_id, actor_id, field, old_value, new_value,
+                   issue_key)
+              SELECT $1, $2, $3, $4, $5, $6, $7, $8, p.key_prefix || '-' || i.number
+                FROM issues i
+                JOIN live_projects p ON p.id = i.project_id
+               WHERE i.id = $4 AND i.workspace_id = $2",
         )
         .bind(uuid::Uuid::now_v7())
         .bind(workspace_id)
@@ -2364,6 +2376,23 @@ impl Store {
         .bind(new)
         .execute(&mut **tx)
         .await?;
+        if written.rows_affected() != 1 {
+            // The SELECT found no issue under this workspace on a live board,
+            // so there is no key to write the row under. Every caller holds the
+            // live-project guard and has just read or written the issue itself,
+            // so this is a defect rather than a race the caller can retry: it
+            // is reported with both ids and refused, never written with a
+            // guessed key (a change row under the wrong key is the exact defect
+            // 0039 exists to end).
+            tracing::error!(
+                %issue_id,
+                %workspace_id,
+                %project_id,
+                field,
+                "record_issue_change: the issue has no live board under this workspace, so no issue_key could be taken for the change row; nothing was recorded"
+            );
+            return Err(IssueInsertError::Store(sqlx::Error::RowNotFound));
+        }
         Ok(())
     }
 
@@ -2411,19 +2440,35 @@ impl Store {
 
     /// The change events across a project, ordered NEWEST-first (issue-change-
     /// history ADR-002 §3 — the project report, US-04). Reads the
-    /// `(project_id, created_at)` index, joining `issues` + `projects` for each
-    /// event's `{key_prefix}-{number}` issue key (the report spans issues, so —
-    /// unlike the per-issue timeline — each row must name its issue). Workspace
+    /// `(project_id, created_at)` index. Each row names its issue by the
+    /// `issue_key` the row itself carries (the report spans issues, so — unlike
+    /// the per-issue timeline — each row must name its issue). Workspace
     /// isolation rides on `project_id`: a foreign project's events never appear.
+    ///
+    /// The key is READ from the row, never recomposed from the issue's current
+    /// board (0039, bulk-move-issues L9). Composing it joined `issues` +
+    /// `live_projects` ON the ISSUE's project, which relabelled this board's own
+    /// earlier history with the prefix of whatever board the issue moved to
+    /// afterwards — so a rename recorded here under `WEB-1` read as `PLAT-5` and
+    /// the key the member knew appeared nowhere. Keeping the key on the row also
+    /// keeps a row whose issue has since moved onto a DELETED board, which
+    /// belongs to this board's history as much as any other.
+    ///
+    /// The surviving `live_projects` join is on `e.project_id` — THIS report's
+    /// own board, not the issue's current one. It is the project-lifecycle
+    /// reader guard (DDD-7): a deleted board answers like a board that never
+    /// existed, for every reader, so its report is empty rather than a history
+    /// its project no longer has. Joining the ISSUE's project instead conflates
+    /// the two questions and was the hole `project_lifecycle.rs`'s
+    /// every-reader law caught.
     pub async fn list_project_changes(
         &self,
         project_id: uuid::Uuid,
     ) -> Result<Vec<ProjectChangeRow>, StoreError> {
-        // (key_prefix, number, actor_name, actor_email, field, old, new, at) —
-        // aliased to keep the `query_as` binding under clippy::type_complexity.
+        // (issue_key, actor_name, actor_email, field, old, new, at) — aliased to
+        // keep the `query_as` binding under clippy::type_complexity.
         type ProjectChangeReadRow = (
             String,
-            i32,
             String,
             String,
             String,
@@ -2432,10 +2477,9 @@ impl Store {
             time::OffsetDateTime,
         );
         let rows: Vec<ProjectChangeReadRow> = sqlx::query_as(
-            "SELECT p.key_prefix, i.number, COALESCE(u.display_name, '<deleted>'), COALESCE(u.email_display, '<deleted>'), e.field, e.old_value, e.new_value, e.created_at
+            "SELECT e.issue_key, COALESCE(u.display_name, '<deleted>'), COALESCE(u.email_display, '<deleted>'), e.field, e.old_value, e.new_value, e.created_at
                    FROM issue_change_events e
-                   JOIN issues   i ON i.id = e.issue_id
-                   JOIN live_projects p ON p.id = i.project_id
+                   JOIN live_projects p ON p.id = e.project_id
                    LEFT JOIN users u ON u.id = e.actor_id
                   WHERE e.project_id = $1
                   ORDER BY e.created_at DESC, e.id DESC",
@@ -2446,18 +2490,9 @@ impl Store {
         Ok(rows
             .into_iter()
             .map(
-                |(
-                    key_prefix,
-                    number,
-                    actor_name,
-                    actor_email,
-                    field,
-                    old_value,
-                    new_value,
-                    created_at,
-                )| {
+                |(issue_key, actor_name, actor_email, field, old_value, new_value, created_at)| {
                     ProjectChangeRow {
-                        issue_key: format!("{key_prefix}-{number}"),
+                        issue_key,
                         actor_name,
                         actor_email,
                         field,

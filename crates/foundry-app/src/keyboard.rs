@@ -256,7 +256,65 @@ pub async fn search_issues(
         Err(err) => return internal_error("list_issues_by_project", err),
     };
     let matches = filter_matches(&issues, &query.q, key_prefix.as_str());
-    Html(render_search_fragment(&matches, key_prefix.as_str())).into_response()
+    if !matches.is_empty() {
+        return Html(render_search_fragment(&matches, key_prefix.as_str())).into_response();
+    }
+    // Own-board behaviour is above and unchanged. Here the board answered
+    // nothing — so if the query READS AS A KEY, it may be a key an issue left
+    // behind when it moved to another board (bulk-move-issues K16): a member who
+    // still has `WEB-1` in hand gets one pointer row telling her the key it
+    // answers to now, instead of a dead end.
+    //
+    // The prefix comes from the QUERY, not from this board: she is looking for
+    // the key she knows, and the board she searches is rarely the board the key
+    // came from. The read itself is member-scoped on the board the issue is on
+    // NOW, so a key whose issue she could not open answers exactly as a key
+    // nobody ever used does.
+    let Some((former_prefix, former_number)) = parse_key_query(&query.q) else {
+        return Html(render_search_fragment(&[], key_prefix.as_str())).into_response();
+    };
+    let moved = match state
+        .store
+        .find_issue_by_former_key(
+            user.workspace_id,
+            user.user_id,
+            &former_prefix,
+            former_number,
+        )
+        .await
+    {
+        Ok(home) => home,
+        Err(err) => return internal_error("find_issue_by_former_key", err),
+    };
+    let Some(home) = moved else {
+        return Html(render_search_fragment(&[], key_prefix.as_str())).into_response();
+    };
+    Html(render_pointer_fragment(
+        &home,
+        &former_prefix,
+        former_number,
+    ))
+    .into_response()
+}
+
+/// The query read as an issue key: `(PREFIX, N)` for a trimmed `PREFIX-N`, and
+/// `None` for anything else — a title substring, a bare number, a negative or
+/// unparsable number, or an empty query.
+///
+/// The prefix is upper-cased because that is the one form a key is ever stored
+/// and shown in (`ProjectKey`), so `web-1` typed in a hurry finds what `WEB-1`
+/// finds. The exact-key path of [`filter_matches`] compares case-insensitively
+/// for the same reason.
+fn parse_key_query(query: &str) -> Option<(String, i32)> {
+    let (prefix, number) = query.trim().rsplit_once('-')?;
+    if prefix.is_empty() || !prefix.chars().all(|c| c.is_ascii_alphabetic()) {
+        return None;
+    }
+    let number: i32 = number.parse().ok()?;
+    if number <= 0 {
+        return None;
+    }
+    Some((prefix.to_ascii_uppercase(), number))
 }
 
 /// Filter `issues` by either an exact-key match (`PREFIX-N`) or a
@@ -303,8 +361,37 @@ fn render_search_fragment(matches: &[&foundry_store::IssueRow], key_prefix: &str
             .map(|i| crate::views::SearchResultRow {
                 key: format!("{key_prefix}-{n}", n = i.number),
                 title: i.title.clone(),
+                // A row of this board's own issues; it renders exactly as it
+                // always has.
+                formerly: None,
             })
             .collect(),
+    }
+    .render()
+    .expect("search_results partial renders from a fully-resolved, infallible view-model")
+}
+
+/// The ONE pointer row a key an issue left behind answers with
+/// (bulk-move-issues K16): the key the issue carries today, its title, the
+/// address it answers to, and the key she searched for, so she can tell this is
+/// her issue.
+///
+/// It renders through the SAME `search_results.html` partial as every other
+/// result, so a client that can read one row can read this one.
+fn render_pointer_fragment(
+    home: &foundry_store::issue_move::FormerKeyHome,
+    former_prefix: &str,
+    former_number: i32,
+) -> String {
+    crate::views::SearchResults {
+        items: vec![crate::views::SearchResultRow {
+            key: home.key(),
+            title: home.title.clone(),
+            formerly: Some(crate::views::FormerKeyPointer {
+                former_key: format!("{former_prefix}-{former_number}"),
+                address: home.address(),
+            }),
+        }],
     }
     .render()
     .expect("search_results partial renders from a fully-resolved, infallible view-model")

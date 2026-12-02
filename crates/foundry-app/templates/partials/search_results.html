@@ -1,5 +1,5 @@
 {%- if items.is_empty() -%}
 <ul class="search-results" data-empty="true"></ul>
 {%- else -%}
-<ul class="search-results">{% for item in items %}<li class="search-result" data-issue-key="{{ item.key }}"><span class="key">{{ item.key }}</span> <span class="title">{{ item.title }}</span></li>{% endfor %}</ul>
+<ul class="search-results">{% for item in items %}{% match item.formerly %}{% when Some with (pointer) %}<li class="search-result search-result--moved" data-issue-key="{{ item.key }}" data-former-key="{{ pointer.former_key }}"><a class="search-result__link" href="{{ pointer.address }}"><span class="key">{{ item.key }}</span> <span class="title">{{ item.title }}</span></a> <span class="formerly">formerly {{ pointer.former_key }}</span></li>{% when None %}<li class="search-result" data-issue-key="{{ item.key }}"><span class="key">{{ item.key }}</span> <span class="title">{{ item.title }}</span></li>{% endmatch %}{% endfor %}</ul>
 {%- endif -%}
