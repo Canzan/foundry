@@ -82,6 +82,263 @@
 "stimulus": "F334",
 "user_result": "F336"
 }
+],
+"S2": [
+{
+"covers": [
+"P2"
+],
+"disposition": {
+"kind": "Tested",
+"still_passes_if": "F352",
+"test": "crates/foundry-acceptance/tests/features/bulk-move-issues-02-rights.feature :: The picker offers only the boards she can open"
+},
+"expected": "F350",
+"stimulus": "F349",
+"user_result": "F351"
+},
+{
+"covers": [
+"P2"
+],
+"disposition": {
+"kind": "Tested",
+"still_passes_if": "F356",
+"test": "crates/foundry-acceptance/tests/features/bulk-move-issues-02-rights.feature :: A move aimed at a board she cannot open is answered like a board that never existed"
+},
+"expected": "F354",
+"stimulus": "F353",
+"user_result": "F355"
+},
+{
+"covers": [
+"P2"
+],
+"disposition": {
+"kind": "Tested",
+"still_passes_if": "F360",
+"test": "crates/foundry-acceptance/tests/features/bulk-move-issues-02-rights.feature :: A refused move says so and moves nothing"
+},
+"expected": "F358",
+"stimulus": "F357",
+"user_result": "F359"
+},
+{
+"covers": [
+"P2"
+],
+"disposition": {
+"kind": "Tested",
+"still_passes_if": "F364",
+"test": "crates/foundry-acceptance/tests/features/bulk-move-issues-02-rights.feature :: A member whose only board is the one he is on is offered nothing"
+},
+"expected": "F362",
+"stimulus": "F361",
+"user_result": "F363"
+},
+{
+"covers": [
+"P2"
+],
+"disposition": {
+"kind": "NotTested",
+"owner": "design owner",
+"reason": "F368"
+},
+"expected": "F366",
+"stimulus": "F365",
+"user_result": "F367"
+},
+{
+"covers": [
+"P2"
+],
+"disposition": {
+"kind": "NotTested",
+"owner": "declared contract test for the announcement payload",
+"reason": "F372"
+},
+"expected": "F370",
+"stimulus": "F369",
+"user_result": "F371"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L1",
+"L1/F78",
+"L1/F79",
+"L1/F80"
+],
+"still_passes_if": "F376",
+"test": "crates/foundry-core/src/bulk_move.rs::every_planned_number_comes_from_the_allocated_block"
+},
+"expected": "F374",
+"stimulus": "F373",
+"user_result": "F375"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L2",
+"L2/F304",
+"L2/F305",
+"L2/F306",
+"L2/F88"
+],
+"still_passes_if": "F380",
+"test": "crates/foundry-core/src/bulk_move.rs::the_placement_is_the_byte_equal_label_else_the_first_lane"
+},
+"expected": "F378",
+"stimulus": "F377",
+"user_result": "F379"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L3",
+"L3/F94",
+"L3/F95"
+],
+"still_passes_if": "F384",
+"test": "crates/foundry-core/src/bulk_move.rs::a_lower_source_number_keeps_a_lower_target_number"
+},
+"expected": "F382",
+"stimulus": "F381",
+"user_result": "F383"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L4/F100",
+"L4/F101",
+"L4/F102",
+"L4/F103",
+"L4/F104"
+],
+"still_passes_if": "F388",
+"test": "crates/foundry-core/src/bulk_move.rs :: the finite selection cases, one per closed case of the constructor (cargo test -p foundry-core --lib bulk_move)"
+},
+"expected": "F386",
+"stimulus": "F385",
+"user_result": "F387"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L5",
+"L5/F108",
+"L5/F109"
+],
+"still_passes_if": "F392",
+"test": "crates/foundry-core/src/bulk_move.rs::a_selection_naming_an_absent_number_refuses_the_whole_batch"
+},
+"expected": "F390",
+"stimulus": "F389",
+"user_result": "F391"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L6/F114"
+],
+"still_passes_if": "F396",
+"test": "crates/foundry-store/tests/issue_move.rs :: the empty landing list takes the batch from the first position upward (cargo test -p foundry-store --test issue_move)"
+},
+"expected": "F394",
+"stimulus": "F393",
+"user_result": "F395"
+},
+{
+"covers": [
+"P2"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L7",
+"L7/F119",
+"L7/F120"
+],
+"still_passes_if": "F400",
+"test": "crates/foundry-app/src/projects.rs::the_offer_is_every_other_member_board_at_its_own_address"
+},
+"expected": "F398",
+"stimulus": "F397",
+"user_result": "F399"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"T1"
+],
+"still_passes_if": "F404",
+"test": "cargo xtask check-arch :: the issue-writer lock rule and the scoped natural-key rule"
+},
+"expected": "F402",
+"stimulus": "F401",
+"user_result": "F403"
+},
+{
+"covers": [
+"P2"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"T2"
+],
+"still_passes_if": "F408",
+"test": "cargo xtask check-arch :: the member-scoped read rule, the no static lane list rule and the click-only board script rule"
+},
+"expected": "F406",
+"stimulus": "F405",
+"user_result": "F407"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"T3"
+],
+"still_passes_if": "F412",
+"test": "crates/foundry-store/tests/issue_move_outbox.rs :: the announcement a move writes decodes in the live consumer (cargo test -p foundry-store --test issue_move_outbox)"
+},
+"expected": "F410",
+"stimulus": "F409",
+"user_result": "F411"
+}
 ]
 },
 "counters": {
@@ -89,7 +346,7 @@
 "C": 2,
 "D": 16,
 "E": 6,
-"F": 348,
+"F": 412,
 "K": 14,
 "L": 7,
 "N": 5,
@@ -1735,13 +1992,77 @@
 "F346": "The one document shell that loads every page script; board-select.js joins the deferred list beside the shipped board scripts.",
 "F347": "The pre-paint gold table pins the shipped head on both sides and names board-select.js as deferred.",
 "F348": "Loads board-select.js with defer.",
+"F349": "A member opens the board she works on, in a workspace that also holds a board owned by a team she is on no team of",
 "F35": "Realtime: per moved issue one IssueUpdated outbox row mirroring the move_cards_to_destination payload with the new key, the mapped lane, from_state, and the added from_project_id and from_key. The target board updates live; the source board receives no removal event and shows the cards until a reload, an allowed degradation.",
+"F350": "The Move to picker offers the other board of her own team, by that board's own stored address; it offers neither the board she is looking at nor the board she is on no team of, and the page does not name that board by name, address or card key anywhere",
+"F351": "She is only ever offered boards she can actually open, and learns nothing about the board that is not hers",
+"F352": "A picker built from a workspace-wide read that happens to hold only her boards in this fixture still passes; the offering law over arbitrary member lists is the page builder's own property test",
+"F353": "She hand-crafts the move form at her own board, naming the board she was never offered",
+"F354": "The answer is the uniform not-found answer, byte for byte what the same form gets when it names a board that never existed; her board still holds both its cards in their list, the other board still holds its one card, and neither board has gained a line in its change report",
+"F355": "A board that is not hers answers exactly like a board that does not exist, and nothing anywhere has moved",
+"F356": "A refusal decided after the transaction had already opened and then rolled back still looks identical here; this reads the two boards and their reports, not whether a number was consumed on the way",
+"F357": "She submits the move form the three ways her board must refuse: with nothing ticked, naming the board she is already on, and ticking more issues than one move takes",
+"F358": "Each answer keeps her on her own board and carries a message instead of forwarding her on as though it had worked; her board still holds both its cards in their list, the board she aimed at still holds no card, and nothing is written in its change report",
+"F359": "A move her board will not make tells her so, and leaves both boards exactly as they were",
 "F36": "Carriers and owners: BulkMoveSelection (non-empty, de-duplicated, ascending numbers), LanePlacement (SameNamed or FirstLane, carrying which rule applied), BulkMovePlan (one row per issue: issue id, old key, new number, placement) and MoveRefusal (NotOffered, EmptySelection, SameBoard, TooMany, IssueGone, NumbersExhausted) live in crates/foundry-core/src/bulk_move.rs. BulkMoveContext (workspace, source project, target project, key prefixes, actor) lives in crates/foundry-store/src/issue_move.rs. Per-request state lives only in the handler; no shared mutable state.",
+"F360": "A message that does not say what went wrong, or that names the wrong cause, still passes: this reads that a message is there and that she is still on her board, not the wording of the sentence",
+"F361": "The member whose only board is the one he is looking at opens it",
+"F362": "No Move to picker is offered at all, and the page names neither of the other boards of the workspace by name, address or card key",
+"F363": "He is offered no board he could not move onto, and learns nothing about the boards that are not his",
+"F364": "A page that drops the picker and leaves a blank space where it was still passes here, because the words that should replace it have no element to read them at",
+"F365": "A member whose only board is the one he is on looks at the place the Move to picker would be",
+"F366": "The page says in words that there is no other board to move to",
+"F367": "He reads why there is nothing to choose, instead of finding a blank space and guessing",
+"F368": "The design declares the empty-offer state but no element, marker or machine contract that carries it, and page wording is not pinned by an oracle. The absence of the picker is observed; the words that take its place have no locator to read them at. Covering it needs a declared marker on the empty-offer region, or a browser-driven reading.",
+"F369": "Somebody is watching one of the two boards live while a refused move is submitted",
+"F370": "Nothing at all is announced to the watcher, because a refused move leaves no announcement behind",
+"F371": "A watcher's board never flickers a card that did not move",
+"F372": "The feature's declared equality places announcement rows outside its four public observations, and the announcement payload has its own declared contract-test command. This oracle reads both boards and both change reports on a fresh look, which catches any move that actually committed, but it opens no live stream.",
+"F373": "Generated selections of one to eight ticked issues are planned onto a target board whose counter stands anywhere, including one that has already run past the source numbers, and down to a single ticked issue",
+"F374": "Every number the plan hands out lies inside the block the target board has just reserved, and no two issues of one batch get the same number, with the expected range worked out by the test rather than by the planner",
+"F375": "No moved issue ever takes a number its new board already gave away, so two issues can never answer to one key",
+"F376": "A planner that reserves the right block and then writes a different number onto the stored row would still satisfy this property; the keys the target board really shows are read publicly in the move oracle",
+"F377": "Generated source list names are mapped against one to five target lists whose names are drawn from a small pool, so exact matches at any position, names differing only in case or spacing, two target lists sharing the matching name, and a target with exactly one list all occur",
+"F378": "The chosen list is the target list whose name matches byte for byte, the earliest of them when two share that name, and otherwise the target's first list; the chosen list is always one the target really owns, and the test picks the expected row itself",
+"F379": "Where a moved issue lands is the same rule every time, and never a list its new board does not have",
 "F38": "Layer algebra. Domain: states are a selection, the target lane rows and an allocated base; operations are BulkMoveSelection::try_new and plan_bulk_move; the observation is the plan rows. Application: outcomes are Moved with a count, Refused with a reason, or Internal; the observation is the answer the handler renders. Adapter: states are the board page with select mode and picker options; operations are the board GET and the move POST; observations are the rendered HTML and the 303 to the target board. Infrastructure: states are issue rows, next_issue_number, change events and outbox rows; the operation is the one transaction; the observation is all rows committed or none.",
+"F380": "A mapping that picks the right target list and then stores another list's slug on the issue would still satisfy this property; the list each card renders in is read publicly in the move oracle",
+"F381": "Generated selections of up to eight issues are submitted in arbitrary order, including descending order and with a number repeated",
+"F382": "Whenever one ticked issue had the lower number on the board it left, it has the lower number on the board it lands on, with the old and new pairs sorted independently by the test",
+"F383": "The order she had her issues in is the order they arrive in, whatever order she ticked them",
+"F384": "A plan that orders the numbers correctly while the writer commits them in another order would still satisfy this property; the rendered top-to-bottom order of the landing list is read publicly in the move oracle",
+"F385": "A selection is built from an empty list, from a list of 101 numbers, from a single number, from a number repeated twice, and from two numbers given highest first",
+"F386": "The empty list is refused as empty, the over-long list is refused as too many, a single number gives that one issue, a repeat folds to one issue, and the pair comes back lowest first",
+"F387": "A move with nothing ticked, or with more issues than one move takes, cannot even be asked for, and ticking the same card twice moves it once",
+"F388": "A handler that never builds the selection carrier at all, and so never reaches these refusals, would still leave these cases green; the refusal a member actually gets is observed on her own board in the rights oracle",
+"F389": "Generated selections are planned against generated source rows, some runs fully contained in them and some naming one number that is not on the source board, including runs where only the last number is absent",
 "F39": "Refusals are decided on a pure description before any write: an unoffered or absent target, a same-board target, an empty or over-cap selection and an issue no longer on the source board all answer before the transaction opens or inside it before the first UPDATE, so a refused move leaves every row untouched. An addressing refusal renders the one uniform resource_not_found_page, so an unwritable board and a never-existed board read the same.",
+"F390": "A selection naming any number that is not on the source board yields a refusal and no plan at all, exactly when the test's own set difference is non-empty, so nothing is numbered, recorded or announced",
+"F391": "A batch either moves whole or does not move: a card that has gone missing from under her never leaves the rest half-moved",
+"F392": "A pure plan that refuses correctly while the transaction still commits part of a batch would satisfy this property; the whole-or-nothing outcome is read on both boards in the move and rights oracles",
+"F393": "A batch is committed into a landing list that holds no cards at all",
+"F394": "The batch takes the positions from the very first one upward, in batch order, while a batch landing in a list that already holds cards starts after them and leaves their order alone",
+"F395": "Moved cards queue at the bottom of the list they land in, whether that list was empty or already busy",
+"F396": "Positions that are right in the stored row while the board read renders them in another order would still pass here; the rendered top-to-bottom order is read publicly in the move oracle",
+"F397": "The offering is built from member-scoped rows that always include the board being looked at, from rows holding that board alone, and from rows where two boards of different teams share a name",
+"F398": "The offer is exactly the member's boards of the acting workspace other than the one being looked at, each named by its stored team and board address, with the expected set built by the test from the same rows",
+"F399": "She is offered every other board she can open and no board she cannot, even where two boards share a name",
 "F4": "A board the mover cannot write to is never offered as a move target, and a move that would exceed the mover's rights changes nothing",
 "F40": "The mover must be a team member of both projects teams inside the resolved acting workspace. Membership is the write right in this repository (issue-card-delete D2); foundry_services resolve_member_project is the one gate and it runs for the source and for the target.",
+"F400": "An offering computed correctly and then rendered into markup her browser could not submit would still pass here; the served picker and its option values are read publicly in the rights oracle",
+"F401": "The whole store layer is read, including the new cross-board mover, for writers that touch issues and for queries that filter on a board address, a key prefix or an issue number",
+"F402": "Every such writer holds its board lock before its first write, the new mover holds the lock of both boards, and every such query also compares the workspace, team or board it belongs to",
+"F403": "Two people moving between the same pair of boards at once cannot deadlock or wander into another workspace's issues",
+"F404": "A mover that holds both locks and scopes every query while still numbering or placing the issues wrongly would pass this rule; what it actually writes is read publicly in the move oracle",
+"F405": "Every source of the web and api layers is read for a workspace-wide board read outside the instance-admin surface, for a hard-coded list of board lists, and for a board script that listens for key presses",
+"F406": "No such read, no such hard-coded list and no such listener exists, so the offer can only come from the member-scoped list, the landing rule can only come from the target's own list rows, and the select-mode script stays click-only",
+"F407": "The boards she is offered can only be boards she belongs to, and no part of the move depends on a list of lists somebody typed in once",
+"F408": "A page that reads only the member-scoped list and still renders an option for a board she is on no team of would pass this rule; the served picker is read publicly in the rights oracle",
+"F409": "The announcement row a committed move really wrote is read back and handed to the live consumer that reads announcements",
 "F41": "Batch bound: the Request states no bound on the number of ticked issues. Deviation, narrower by design: one POST accepts 1 to 100 issue numbers, so one transaction holds a bounded set of row locks; 0 or more than 100 is a refusal that writes nothing.",
+"F410": "It decodes with no error, the two fields the move added are ignored rather than breaking it, its version is unchanged, and the card it carries names the new key and the landing list",
+"F411": "Somebody watching the target board sees the moved card arrive with the key and list it really has, and nothing watching the stream breaks because a move happened",
+"F412": "An announcement that decodes cleanly but is never written at all for a committed move would pass here; what a watcher receives is not observed by this oracle, which reads the boards on a fresh look",
 "F42": "issues.number is INTEGER with UNIQUE (project_id, number); projects.next_issue_number is INTEGER. The block allocation uses a checked add, so a target whose counter plus the batch size would leave the i32 range refuses with NumbersExhausted instead of wrapping.",
 "F43": "Lane facts: lanes.slug matches ^[a-z][a-z0-9_]*, UNIQUE (project_id, slug); label is 1 to 64 characters with no unique constraint; a live project always has at least one lane, so the first-lane fallback is total.",
 "F44": "Target addresses come only from Store::list_projects_for_workspace, the one member-scoped project list; check-arch member-scoped-read-owner forbids a workspace-wide project read under crates/foundry-app/src outside instance_admin.rs. The picker therefore cannot offer a board the mover is not a member of.",
