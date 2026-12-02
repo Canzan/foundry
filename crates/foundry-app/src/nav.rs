@@ -339,16 +339,43 @@ impl NavContext {
     }
 }
 
+/// THE board address: `/team/{team_slug}/project/{project_slug}`, built from a
+/// project's two STORED slugs.
+///
+/// ONE OWNER OF THE SHAPE. The address is the shipped board-address agreement,
+/// and before this it was formatted inline by every surface that needed it —
+/// the rail's ADR-003 deep-link, the project switcher's destinations
+/// (ADR-004 accepted that copy only while the rail was under another session's
+/// uncommitted work), the board a filed/edited issue returns to, the change
+/// report's "back to the board" link, the board of a just-created project and
+/// the board a bulk move lands on. Six formatters of one shape is six places a
+/// change of the route has to be found; this is the one. Every caller below
+/// produces the SAME bytes it produced inline, so no rendered href, redirect
+/// `Location` or report link changes.
+///
+/// Pure, total and infallible: the slugs are already-stored values (minted once
+/// by `foundry_core::slugify`, never re-derived from a display name — a
+/// name-derived address 404s every board renamed after creation), so there is
+/// nothing here to refuse. Descendant addresses (`…/issues/{n}`, `…/report`,
+/// `…/lanes/{slug}/…`) keep their own builders beside the handlers that own
+/// them; what they share is this prefix.
+pub(crate) fn board_href(team_slug: &str, project_slug: &str) -> String {
+    format!("/team/{team_slug}/project/{project_slug}")
+}
+
 /// Pure ADR-003 rule: the Board primary-nav deep-link is the workspace's FIRST
-/// project board `/team/{team_slug}/project/{project_slug}`; when the workspace has
+/// project board [`board_href`]; when the workspace has
 /// ZERO projects it degrades to the dashboard `/`, whose empty-state hosts the
 /// "create your first project" affordance (no dead link, no 404). Kept pure (no
 /// store) so the href formatting + the zero-project fallback are unit-pinned without
 /// a live DB — both [`resolve_board_href`] and the dashboard feed it their
 /// already-loaded first-project `(team_slug, project_slug)` pair.
+///
+/// The ADDRESS is not this rule's to spell: the zero-project fallback is, and
+/// the address comes from [`board_href`].
 pub(crate) fn board_href_for_first_project(first: Option<(&str, &str)>) -> String {
     match first {
-        Some((team_slug, project_slug)) => format!("/team/{team_slug}/project/{project_slug}"),
+        Some((team_slug, project_slug)) => board_href(team_slug, project_slug),
         None => "/".to_string(),
     }
 }
@@ -482,6 +509,39 @@ mod tests {
                 super::board_href_for_first_project(first),
                 expected,
                 "board href for first project {first:?} must be {expected:?}"
+            );
+        }
+    }
+
+    /// Behaviour 3b (the one board-address owner) — [`super::board_href`] is the
+    /// single formatter of the board address, so this pins the BYTES every
+    /// surface that offers a board now serves: the rail, the project switcher's
+    /// destinations, the board an issue returns to, the report's back-link, a
+    /// new project's board and the board a bulk move lands on. A renamed
+    /// project's pair ("general", "alpha-site") is included because the address
+    /// is built from stored slugs, never from a display name.
+    ///
+    /// The ADR-003 rule above is asserted to agree with it character for
+    /// character for the same pair: the rule owns the zero-project fallback, not
+    /// the address, so a divergence between the two would mean the shape was
+    /// spelt twice again.
+    #[test]
+    fn the_board_address_has_one_formatter_and_these_bytes() {
+        let cases = [
+            ("general", "sandbox", "/team/general/project/sandbox"),
+            ("core", "atlas", "/team/core/project/atlas"),
+            ("general", "alpha-site", "/team/general/project/alpha-site"),
+        ];
+        for (team_slug, project_slug, expected) in cases {
+            assert_eq!(
+                super::board_href(team_slug, project_slug),
+                expected,
+                "the board address of ({team_slug}, {project_slug}) must be {expected:?}"
+            );
+            assert_eq!(
+                super::board_href_for_first_project(Some((team_slug, project_slug))),
+                super::board_href(team_slug, project_slug),
+                "the ADR-003 rail rule must serve the one board address unchanged"
             );
         }
     }

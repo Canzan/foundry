@@ -943,6 +943,14 @@ pub struct TeamProjectLine {
     pub error: Option<String>,
 }
 
+impl TeamProjectLine {
+    /// This project's board address on `team_slug`, from the one
+    /// board-address owner.
+    pub fn board_href(&self, team_slug: &str) -> String {
+        crate::nav::board_href(team_slug, &self.slug)
+    }
+}
+
 /// team-lifecycle `GET /team/{slug}/delete` (DDD-10, D12): the question, what
 /// goes with the team, the Delete team form and Cancel back to the members page.
 #[derive(Debug, Clone, Template)]
@@ -1330,6 +1338,13 @@ pub struct ProjectLink {
     pub project_slug: String,
     pub name: String,
     pub key_prefix: String,
+}
+
+impl ProjectLink {
+    /// This project's board address, from the one board-address owner.
+    pub fn board_href(&self) -> String {
+        crate::nav::board_href(&self.team_slug, &self.project_slug)
+    }
 }
 
 /// The events sign-in-required page served when an unauthenticated request hits

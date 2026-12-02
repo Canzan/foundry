@@ -188,7 +188,8 @@ pub async fn submit_create(
         .await;
     match outcome {
         Ok(created) => {
-            let location = format!("/team/{team_slug}/project/{}", created.slug.as_str());
+            // The new project's board, from the one board-address owner.
+            let location = crate::nav::board_href(&team_slug, created.slug.as_str());
             redirect_to(&location)
         }
         Err(CreateProjectError::InvalidName(err)) => name_error_response(
@@ -654,7 +655,7 @@ fn build_report_page(
         team_name: team_name.to_string(),
         project_name: project.name.clone(),
         key_prefix: project.key_prefix.clone(),
-        board_url: format!("/team/{team_slug}/project/{project_slug}"),
+        board_url: crate::nav::board_href(team_slug, project_slug),
         csv_url: format!("/team/{team_slug}/project/{project_slug}/report?format=csv"),
         events,
         transitions,

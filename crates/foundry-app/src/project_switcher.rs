@@ -49,8 +49,8 @@
 pub struct ProjectSwitcherOption {
     /// The board's own display name, as the viewer reads it elsewhere.
     pub name: String,
-    /// `/team/{team_slug}/project/{project_slug}` — built from the row's two
-    /// STORED slugs (L4).
+    /// `/team/{team_slug}/project/{project_slug}` — the one board address
+    /// ([`crate::nav::board_href`]) of the row's two STORED slugs (L4).
     pub href: String,
 }
 
@@ -64,11 +64,14 @@ pub struct ProjectSwitcherOption {
 /// key prefix is read by nothing here.
 ///
 /// The address shape `/team/{team_slug}/project/{project_slug}` is the shipped
-/// one, and this is a new PRODUCER of it beside the rail
-/// (`nav::board_href_for_first_project`) and the dashboard cards — the design's
-/// board-address agreement names all three, unchanged. It is NOT built through
-/// the rail's rule, whose no-project arm degrades to the dashboard `/`: a
-/// destination with no board is not a thing this page can offer.
+/// one and is NOT spelt here: every destination is built by its ONE owner,
+/// [`crate::nav::board_href`], which the rail's ADR-003 rule
+/// (`nav::board_href_for_first_project`) and every other board-offering surface
+/// now call as well. ADR-004 accepted a second inline formatter here only while
+/// the rail sat in another session's uncommitted work; that is resolved, and the
+/// bytes are unchanged. What is still NOT reused is the rail's RULE, whose
+/// no-project arm degrades to the dashboard `/`: a destination with no board is
+/// not a thing this page can offer.
 ///
 /// Total and infallible: no row shape refuses, so this layer has no error
 /// outcome and an empty answer is an answer (no destination), never a failure.
@@ -85,7 +88,7 @@ pub(crate) fn project_switcher_options(
         .map(
             |(team_slug, project_slug, name, _key_prefix)| ProjectSwitcherOption {
                 name: name.clone(),
-                href: format!("/team/{team_slug}/project/{project_slug}"),
+                href: crate::nav::board_href(team_slug, project_slug),
             },
         )
         .collect()

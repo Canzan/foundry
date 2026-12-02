@@ -118,9 +118,11 @@ pub async fn move_issues(
     )
     .await
     {
-        Ok(moved) => redirect_to(&format!(
-            "/team/{}/project/{}",
-            moved.target_team_slug, moved.target_project_slug
+        // The TARGET board, where the issues now are — addressed through the
+        // one board-address owner, `nav::board_href`.
+        Ok(moved) => redirect_to(&crate::nav::board_href(
+            &moved.target_team_slug,
+            &moved.target_project_slug,
         )),
         // The ONE uniform page: an unwritable target, an absent target and a
         // ticked issue that has already left all read the same (D12, B1, B2).

@@ -19,7 +19,7 @@
     <ul class="card-grid">
       {% for p in projects %}
       <li class="card">
-        <a href="/team/{{ p.team_slug }}/project/{{ p.project_slug }}">
+        <a href="{{ p.board_href() }}">
           <span class="card__key">{{ p.key_prefix }}</span>
           <span class="card__title">{{ p.name }}</span>
         </a>

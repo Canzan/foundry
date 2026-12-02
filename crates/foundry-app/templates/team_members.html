@@ -21,7 +21,7 @@
   <ul class="team-members__projects">
     {% for p in projects %}
     <li>
-      {% if on_team %}<a href="/team/{{ team_slug }}/project/{{ p.slug }}">{{ p.name }} · {{ p.key }}</a>{% else %}<span>{{ p.name }} · {{ p.key }}</span>{% endif %}
+      {% if on_team %}<a href="{{ p.board_href(team_slug) }}">{{ p.name }} · {{ p.key }}</a>{% else %}<span>{{ p.name }} · {{ p.key }}</span>{% endif %}
       {% if can_manage %}
       <form method="post" action="/team/{{ team_slug }}/project/{{ p.slug }}/rename">
         <input type="hidden" name="_csrf" value="{{ csrf }}">

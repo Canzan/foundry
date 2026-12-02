@@ -42,8 +42,11 @@ use tower_sessions::Session;
 /// of a page for a resource that no longer exists"). Named here rather than
 /// spelt inline three times so the four `…/issues/{n}/…` builders below and the
 /// redirect target are demonstrably the same board.
+///
+/// The ADDRESS itself is not spelt here: it comes from its one owner,
+/// [`crate::nav::board_href`], which every board-offering surface calls.
 fn board_url(team_slug: &str, project_slug: &str) -> String {
-    format!("/team/{team_slug}/project/{project_slug}")
+    crate::nav::board_href(team_slug, project_slug)
 }
 
 /// Build the canonical edit-dialog URL for an issue (issue-edit-dialog). The
