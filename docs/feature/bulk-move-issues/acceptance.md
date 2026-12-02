@@ -1006,7 +1006,7 @@ met
 #### Observations
 
 ```text
-E1 select mode, browser probe on the Sandbox board (examine-foundry browser Priya): before select mode the board exposes no tick controls; a visible labelled button "Select issues" (pressed=false) sits in the landmark "Move issues to another board". Clicking it sets pressed=true and reveals checkboxes named "Select GEN-2/GEN-1/GEN-3/GEN-5" (Backlog) and "Select GEN-4" (In-Progress). The counter span.board-move__count reads "0 selected" (x=399 y=250, 15px, ink rgb(18,22,20) on rgb(251,251,249)) and after ticking GEN-3 and GEN-4, two cards in different lanes, it reads "2 selected". The board step then reports "dialog: none open", so a tick does not open the card edit dialog; clicking the same tick again is accepted, so the member can correct the selection.
+E1 select mode, Chrome 1280x800, Priya on board /team/backend/project/identity-platform (prefix AUTH, lanes Backlog, In-Progress, Done; AUTH-1 Backlog, AUTH-2 In-Progress, AUTH-3 Done). The board shows a labelled button 'Select issues' (pressed=false) in the default viewport inside a landmark named 'Move issues to another board', beside a counter reading '0 selected' and a 'Move' button. Clicking it sets pressed=true and reveals one checkbox per card, accessible name 'Select AUTH-1' / 'Select AUTH-2' / 'Select AUTH-3', one in each of the three lanes (x=302, x=633, x=963). Ticking all three cards across the three lanes makes the counter read '3 selected' and the selector input.issue-tick:checked matches exactly those 3 boxes. Ticking AUTH-1 and AUTH-2 then clicking AUTH-2 again gives '1 selected', so the member can correct the selection. Pressing 'Select issues' again hides the boxes and leaves 0 checked.
 ```
 
 ### E2
@@ -1016,30 +1016,28 @@ unmet
 #### Observations
 
 ```text
-E2 completeness, HTTP probe. Before the move AUTH-1 carried title "Rotate the signing key", description "Rotate RSA key before 2027-01." and one comment "Ops asked for a window on Friday."; AUTH-2 carried title, description "Sessions older than 30 days must end.", one comment and its own earlier history. POST .../identity-platform/issues/move target=general/sandbox issue=1 issue=2 issue=3 answered 200 at final-url the Sandbox board. After it the Identity Platform board shows all three lanes empty (none of the three left behind) and Sandbox shows exactly three new cards GEN-3, GEN-4, GEN-5, distinct keys, no duplicate. GEN-3 page shows the same title, the same description and the same comment; GEN-4 shows title, description, comment and its pre-move history rows (rank, status, description). GEN-5, which had no description or comment, shows "Nothing written down yet." and "No comments yet." as before.
+E2 content survival across a real move. Before: AUTH-1 'Rotate the signing keys' with description 'Rotate RS256 keys and keep the old one for a day.' and comment 'Please rotate on Friday' (priya.raman@example.org); AUTH-2 'Expire the old sessions' with description 'Expire sessions older than 30 days.' and comment 'Blocked on the key rotation.'; AUTH-3 'Audit the login trail' with description 'Check every login for a year.'. After POST issues/move with issue=1 issue=2 issue=3 target=general/sandbox: the Sandbox board shows exactly three cards GEN-1, GEN-2, GEN-3 and no fourth or repeated card; the Identity Platform board shows no cards in any of its three lanes. Each moved issue page carries its original title, its original description and its original comment with the same author (GEN-1 keeps 'Please rotate on Friday', GEN-2 keeps 'Blocked on the key rotation.', GEN-3 still has none), and the pre-move history rows are still listed. Nothing was missing, duplicated or left behind.
 ```
 
 ```text
-E2 attachment survival not observable. The issue page offers only a multipart form (POST .../issues/4/attachments, field file [file]). The probe surface has no upload: examine-foundry post is urlencoded and answered 400 Bad Request for both file=<path> and file=@<path>, and the browser steps have no file chooser. So no moved issue ever carried an attachment and the survival of attachment bytes, names or counts across a move is unobserved. Prerequisite: a public upload path in the probe surface; owner: the evidence-capture owner.
+E2 attachment survival could not be observed at all. Every issue page offers an upload form POST .../issues/N/attachments with a single 'file [file]' field and a button 'Attach a file' plus 'Upload', and all three moved issues read 'No attachments yet.' both before and after the move, so no attachment ever existed to carry. The public probe surface cannot create one: 'examine-foundry post Priya .../attachments file=notes.txt' is answered 400 'Invalid boundary for multipart/form-data request' (post sends urlencoded only); the browser step list (go, reload, look, key Tab/Shift+Tab/Enter/Space/Escape, tab-order, click, hover, sign-in, width, click-card, choose, board, shot, scroll, style) has no typing, file-chooser or upload step, and clicking 'Attach a file' only focuses the button with no scriptable chooser; an invented 'upload' step is refused by the probe filter ('Only declared console scripts with workspace-relative arguments are admitted'). The public static script csrf-upload.js states uploads need the foundry_csrf cookie mirrored into an x-csrf-token header on a multipart fetch, which no admitted probe command can send.
 ```
 
 observation_gap
 
 ### E3
 
-unmet
+met
 
 #### Observations
 
 ```text
-E3 re-key and origin on the new side. Sandbox carries key prefix GEN; the three moved issues read GEN-3, GEN-4, GEN-5 (the next three free numbers, in source number order AUTH-1, AUTH-2, AUTH-3). Each issue page opens its history with one plain-language row, for example "Priya Raman changed project AUTH-1 on Identity Platform -> GEN-3", and the Sandbox change report lists the same three rows (field project, old "AUTH-3 on Identity Platform", new "GEN-5"). A reader on the target side is told the source board and the old key.
+E3 re-key and traceability after the move of AUTH-1..3 to Sandbox (prefix GEN). Target board cards read GEN-1, GEN-2, GEN-3 and the issue pages are titled 'GEN-1 - sandbox' etc. Each moved issue page shows a history row naming the source board and the old key: 'Priya Raman changed project AUTH-1 on Identity Platform -> GEN-1' (likewise AUTH-2 -> GEN-2, AUTH-3 -> GEN-3). A search for the old key on the target board, GET /team/general/project/sandbox/search?q=AUTH-2, answers 'GEN-2 Expire the old sessions formerly AUTH-2' linking to /team/general/project/sandbox/issues/2; the same search on the source board, GET /team/backend/project/identity-platform/search?q=AUTH-2, returns the same pointer to the new home. The source board change report still lists its pre-move rows under the old keys AUTH-1, AUTH-2, AUTH-3 (no relabelling to GEN), and the target report lists the project rows with old value 'AUTH-2 on Identity Platform' and new value 'GEN-2'.
 ```
 
 ```text
-E3 the old key reaches nothing. Search is a real surface: GET team/general/project/sandbox/search?q=Rotate returns "GEN-3 Rotate the signing key" and ?q=GEN-3 returns the same card. Searching the old key returns an empty result list on both boards: ?q=AUTH-1 on the target board and ?q=AUTH-1 on the source board both list no issue. A bookmark of the old issue URL, GET team/backend/project/identity-platform/issues/1, answers the uniform 404 "Not found - The requested resource does not exist or is not available." with no pointer to GEN-3. The source board change report relabels the pre-move rows with the new keys (GEN-3, GEN-4), so the string AUTH-1 appears nowhere on the source side. Somebody holding only AUTH-1 cannot reach the issue.
+E3 the old address still reaches the issue. GET /team/backend/project/identity-platform/issues/2 as Priya, a member who can open the target board, ends at final-url /team/general/project/sandbox/issues/2 showing GEN-2 'Expire the old sessions' (status 200 after the redirect). The same old address as Lena, a member of the source board who cannot open Sandbox, answers the uniform page: 404 'Not found - The requested resource does not exist or is not available.', byte-identical to the answer for a board that never existed. Signed out, the same address leads to the sign-in page.
 ```
-
-oracle_gap
 
 ### E4
 
@@ -1048,11 +1046,7 @@ met
 #### Observations
 
 ```text
-E4 same-named lane landing, proven outside the first lane. AUTH-2 sat in Identity Platform "In-Progress" and landed in Sandbox "In-Progress", the second lane, not the first; AUTH-4 sat in "Done" and landed in Sandbox "Done", the third lane. AUTH-1 and AUTH-3 sat in Backlog and landed in Sandbox Backlog appended at the bottom: the lane read GEN-2, GEN-1 before the move and GEN-2, GEN-1, GEN-3, GEN-5 after, so the cards already there kept their order and the arrivals follow source number order. A same-named landing writes no status row (GEN-3 and GEN-5 history show only the project row).
-```
-
-```text
-E4 first-lane fallback. The Sandbox "Done" lane was emptied and then deleted through the public lane menu (browser: Lane actions for Done -> Delete list -> Delete lane), after which the board step reports only "column Backlog" and "column In-Progress". AUTH-5 "Fallback check" sat in Identity Platform "Done", a name Sandbox no longer carries. After POST issues/move target=general/sandbox issue=5 the card reads GEN-7 and sits in Backlog, the first lane of Sandbox, appended at the bottom (GEN-6, GEN-2, GEN-1, GEN-3, GEN-5, GEN-7). Its page shows "Priya Raman moved status Done -> Backlog" above the project row, and the Sandbox change report lists that status row, so the member sees where it landed and can tell this fallback from a same-named landing, which writes no such row.
+E4 landing lanes. Target board Sandbox was prepared with lanes Backlog and Done only (its In-Progress lane was deleted through the lane menu, confirmed in the 'Delete lane In-Progress' dialog), so one source lane name had no counterpart. Source: AUTH-1 in Backlog, AUTH-2 in In-Progress, AUTH-3 in Done. After the move the Sandbox board shows Backlog: GEN-1, GEN-2 and Done: GEN-3. So AUTH-1 (Backlog) and AUTH-3 (Done) landed in the same-named target lanes, including the non-first lane Done, and AUTH-2, whose lane In-Progress does not exist on Sandbox, landed in Backlog, the first lane of the target. The two Backlog cards are in source number order, GEN-1 then GEN-2. The member can see the fallback: GEN-2's page and the target change report both show 'Priya Raman moved status In Progress -> Backlog', and the other two moved issues have no such status row.
 ```
 
 ### E5
@@ -1062,21 +1056,19 @@ met
 #### Observations
 
 ```text
-E5 picker contents follow write rights, and a picked target is accepted. In one state, two viewers: Priya (member of both teams) opens the Identity Platform board and the move form offers exactly one target, "target one of: general/sandbox", labelled Sandbox. Lena (team Backend only) opens the same URL: the page reads "No other boards", the move form carries no target field at all, and the string Sandbox appears nowhere on her page, not as an option, a link or a name. The only variable between the two captures is team membership. Priya then posted the picker value general/sandbox and the move was accepted (200, final-url the Sandbox board, three cards moved).
+E5 the target picker. Priya, who leads both teams, sees on the Identity Platform board a 'Move to' control offering exactly one option, Sandbox, and the posted form declares 'target one of: general/sandbox'; the board she is on is never offered back. On the Sandbox board the same control offers exactly Identity Platform. Lena, a member of the source board only, sees on the same Identity Platform board 'No other boards' in place of the picker, and her copy of the move form carries no target field and no Move button; the page names Sandbox nowhere. Lena is not merely read-only on the source: as Lena a new issue was created on Identity Platform (200), so her empty picker reflects the target she cannot open, not missing write rights of her own. GET /team/general/project/sandbox as Lena answers the uniform 404 'Not found' page, byte-identical to a board that never existed, so Sandbox is absent from her picker rather than offered and then refused. The target Priya picked from her own picker accepted the move: POST issues/move with target=general/sandbox landed on the Sandbox board with the three issues moved. Only two boards exist in this fixture, so no writable board could be wrongly hidden, and the probe's fixed viewers gave no board a member can open but not write.
 ```
 
 ### E6
 
-unmet
+met
 
 #### Observations
 
 ```text
-E6 a refused move changes nothing. Lena POSTed .../identity-platform/issues/move with target=general/sandbox (a board she cannot write) and with target=no-team/no-project; both answered 404 and both captures are byte-identical (cmp) to the POST against a never-existed board path, so a refusal reveals nothing. Her same-board POST target=backend/identity-platform answered 422 and re-rendered her board with "Nothing was moved: those issues are already on this board." After the three refusals the Identity Platform board still showed AUTH-3, AUTH-1 in Backlog and AUTH-2 in In-Progress, Sandbox still showed only GEN-2, GEN-1, both change reports read "No changes yet." and "No status changes yet.", and the mail double held the same 2 messages (two old workspace invitations) as before, so no issue, no re-key, no history row and no outbox row was written.
+E6 refusal of an over-reach move. As Lena, POST /team/backend/project/identity-platform/issues/move with issue=1 issue=2 target=general/sandbox (the board she cannot open or write) answers 404 'Not found - The requested resource does not exist or is not available.' That response is byte-identical to the same POST aimed at a board that never existed (team/nope-team/project/nope/issues/move) and byte-identical to a plain GET of a never-existed board; it names no target. Afterwards the source board still shows AUTH-1 in Backlog, AUTH-2 in In-Progress and AUTH-3 in Done, none re-keyed and none partly moved; the Sandbox board still has no cards; AUTH-1's page still carries its description and its comment 'Please rotate on Friday' and its history shows only the earlier description change, with no project or status row from the refusal; the source change report lists no move row for either attempt. The refusal page itself only says the resource does not exist, which is what the public contract demands to hide the board; that wording is the member's sole message, and a board she cannot write is never offered to her in the first place. No attachment existed on these issues, so 'no attachment lost' rests on the issues being otherwise unchanged. Outbox or notification rows are not visible on any public page.
 ```
 
 ```text
-E6 the refused member is not told the move did not happen. The only answer a member gets when the move exceeds her rights is the uniform page "Not found - The requested resource does not exist or is not available.": it names no move, no selection and no next step, does not re-render her board, and is byte-identical to a never-existed address, so it does not say that her move was refused. The one refusal that does speak, the same-board 422, tells her to "Choose a different board in the Move to list" while the same page reads "No other boards" and renders no list, so its advice cannot be followed.
+E6 refusal of a same-board move. As Priya, POST /team/backend/project/identity-platform/issues/move with issue=1 target=backend/identity-platform answers 422 and re-renders the board with the message 'Nothing was moved: those issues are already on this board. Pick a different board as their destination, or leave them where they are.' The message states plainly that nothing happened and what to do next. The re-rendered board and a fresh GET afterwards both still show AUTH-1 in Backlog, AUTH-2 in In-Progress, AUTH-3 in Done with their original keys; the Sandbox board stayed empty; AUTH-1 kept its description and comment; no history row was written for the attempt on the issue page or in either board's change report.
 ```
-
-oracle_gap
