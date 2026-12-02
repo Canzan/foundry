@@ -7,7 +7,29 @@ minor-version breaking changes, flagged with a `BREAKING` heading.
 
 ## [Unreleased]
 
-## [v0.25.0] - 2026-12-02
+## [v0.25.1] - 2026-12-02
+
+### Fixed
+
+- **Bulk move survives a restored database.** Moving issues no longer
+  fails when a board's issue counter was rolled back (for example after a
+  restore): the moved issue's former key is repointed instead of
+  colliding.
+- **`stop.sh` tells the truth.** It reads `.env` the same way `run.sh`
+  does, watches both the app and metrics ports, and exits with an error
+  naming the process or port it could not free, instead of warning and
+  reporting success. `restart.sh` stops with that reason instead of
+  rebuilding for a launch that would be refused.
+- **`run.sh` validates its settings.** A `FOUNDRY_PORT` outside 1-65535
+  falls back to 3000, and a stop allowance outside 0-3600 seconds falls
+  back to 10, each with a visible note, matching what the server does.
+
+### Changed
+
+- Every board link is now built in one place; the links themselves are
+  unchanged.
+- Developer tooling: `scripts/test-in-lima.sh` works from git worktrees,
+  and `scripts/examine-foundry` can upload files (`post-file`). - 2026-12-02
 
 ### Added
 
