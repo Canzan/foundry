@@ -192,6 +192,7 @@ fn context(
         source_project_name: source.name.clone(),
         source_key_prefix: source.key_prefix.clone(),
         target_project_id: target.project_id,
+        target_project_name: target.name.clone(),
         target_key_prefix: ProjectKey::try_new(&target.key_prefix).expect("a valid key prefix"),
         actor_id,
     }

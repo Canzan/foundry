@@ -579,6 +579,7 @@ pub async fn move_issues_to_project(
         source_project_name: source_project.name.clone(),
         source_key_prefix: source_key.as_str().to_string(),
         target_project_id: target_project.id,
+        target_project_name: target_project.name.clone(),
         target_key_prefix: target_key,
         actor_id: principal.user_id(),
     };
@@ -602,16 +603,18 @@ pub async fn move_issues_to_project(
 /// re-renders in words, carrying the refusal's own sentence.
 fn refusal_error(refusal: foundry_core::bulk_move::MoveRefusal) -> ServiceError {
     use foundry_core::bulk_move::MoveRefusal;
-    match refusal {
+    match &refusal {
         MoveRefusal::NotOffered | MoveRefusal::IssueGone => ServiceError::NotFound,
-        MoveRefusal::EmptySelection => validation("empty_selection", refusal),
-        MoveRefusal::TooMany => validation("too_many_issues", refusal),
-        MoveRefusal::SameBoard => validation("same_board", refusal),
-        MoveRefusal::NumbersExhausted => validation("numbers_exhausted", refusal),
+        MoveRefusal::EmptySelection => validation("empty_selection", &refusal),
+        MoveRefusal::TooMany => validation("too_many_issues", &refusal),
+        MoveRefusal::SameBoard => validation("same_board", &refusal),
+        // The sentence names the exhausted board; the refusal carries it, so
+        // this layer never composes a second copy of the wording (B5).
+        MoveRefusal::NumbersExhausted { .. } => validation("numbers_exhausted", &refusal),
     }
 }
 
-fn validation(code: &str, refusal: foundry_core::bulk_move::MoveRefusal) -> ServiceError {
+fn validation(code: &str, refusal: &foundry_core::bulk_move::MoveRefusal) -> ServiceError {
     ServiceError::Validation {
         code: code.to_string(),
         message: refusal.to_string(),

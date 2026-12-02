@@ -41,7 +41,7 @@ pub const BULK_MOVE_MAX_ISSUES: usize = 100;
 /// `NotOffered` is an ADDRESSING refusal and renders the one uniform
 /// not-found page, naming nothing (D15); the others are validation refusals
 /// the board re-renders in words.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MoveRefusal {
     /// The target is not a board this mover can move issues to: absent, not
     /// one of her boards, not live, or holding no lane to land in.
@@ -54,8 +54,12 @@ pub enum MoveRefusal {
     TooMany,
     /// A ticked issue is no longer on the source board.
     IssueGone,
-    /// The target's number counter cannot hand out a block this size.
-    NumbersExhausted,
+    /// The target's number counter cannot hand out a block this size. It
+    /// carries the board it refused (B5), by the DISPLAY NAME the Move to
+    /// picker offered, because that is the word the mover chose it by; a
+    /// refusal that only said "the board you chose" leaves her guessing which
+    /// of her boards is full.
+    NumbersExhausted { target_board: String },
 }
 
 impl std::fmt::Display for MoveRefusal {
@@ -86,9 +90,10 @@ impl std::fmt::Display for MoveRefusal {
                 "Nothing was moved: one of the ticked issues is no longer on this board. \
                  Reload the board and tick again.",
             ),
-            MoveRefusal::NumbersExhausted => f.write_str(
-                "Nothing was moved: the board you chose has no issue numbers left for a \
-                 batch this size. Move fewer issues, or choose another board.",
+            MoveRefusal::NumbersExhausted { target_board } => write!(
+                f,
+                "Nothing was moved: the board {target_board} has no issue numbers left \
+                 for a batch this size. Move fewer issues, or choose another board."
             ),
         }
     }
@@ -268,13 +273,20 @@ pub fn map_lane(source_label: &str, target_lanes: &[LaneRow]) -> Option<LanePlac
 /// issue keeps the number it had (ADR-005). A ticked number that is not among
 /// `source_rows` refuses the batch — no plan, so nothing partial can be
 /// written (L5).
+///
+/// `target_board` is the target's display name, carried only so an exhausted
+/// block can NAME the board it refused (B5); the plan itself never reads it.
 pub fn plan_bulk_move(
     selection: &BulkMoveSelection,
     source_rows: &[SourceIssue],
     target_lanes: &[LaneRow],
     base: i32,
     target_prefix: &ProjectKey,
+    target_board: &str,
 ) -> Result<BulkMovePlan, MoveRefusal> {
+    let exhausted = || MoveRefusal::NumbersExhausted {
+        target_board: target_board.to_string(),
+    };
     let mut rows = Vec::with_capacity(selection.len());
     for (index, number) in selection.numbers().iter().enumerate() {
         // L5: every ticked issue must still be on the source board.
@@ -289,11 +301,11 @@ pub fn plan_bulk_move(
         let new_number = i32::try_from(index)
             .ok()
             .and_then(|offset| base.checked_add(offset))
-            .ok_or(MoveRefusal::NumbersExhausted)?;
+            .ok_or_else(exhausted)?;
         let new_key = u32::try_from(new_number)
             .ok()
             .and_then(|number| IssueKey::try_new(target_prefix, number).ok())
-            .ok_or(MoveRefusal::NumbersExhausted)?;
+            .ok_or_else(exhausted)?;
         // C2: the placement can only name a lane the target owns.
         let placement =
             map_lane(&source.lane_label, target_lanes).ok_or(MoveRefusal::NotOffered)?;
@@ -488,7 +500,8 @@ mod bulk_move_tests {
                 &[source(1, "todo", "Todo")],
                 &[],
                 5,
-                &target_prefix()
+                &target_prefix(),
+                "Platform"
             ),
             Err(MoveRefusal::NotOffered)
         );
@@ -568,7 +581,7 @@ mod bulk_move_tests {
         base: i32,
     ) -> Result<BulkMovePlan, MoveRefusal> {
         let selection = BulkMoveSelection::try_new(numbers)?;
-        plan_bulk_move(&selection, rows, lanes, base, &target_prefix())
+        plan_bulk_move(&selection, rows, lanes, base, &target_prefix(), "Platform")
     }
 
     proptest! {

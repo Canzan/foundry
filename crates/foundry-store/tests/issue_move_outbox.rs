@@ -209,6 +209,7 @@ async fn the_move_announcement_decodes_in_the_realtime_consumer() {
                 source_project_name: web.name.clone(),
                 source_key_prefix: web.key_prefix.clone(),
                 target_project_id: platform.project_id,
+                target_project_name: platform.name.clone(),
                 target_key_prefix: ProjectKey::try_new(&platform.key_prefix).expect("PLAT"),
                 actor_id: actor,
             },

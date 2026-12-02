@@ -68,6 +68,9 @@ pub struct BulkMoveContext {
     /// The source board's key prefix, which composes the old key.
     pub source_key_prefix: String,
     pub target_project_id: uuid::Uuid,
+    /// What the target board is CALLED — the word the Move to picker offered,
+    /// so an exhausted-numbers refusal can name the board it refused (B5).
+    pub target_project_name: String,
     /// The target board's key prefix: the new key's one minting input.
     pub target_key_prefix: ProjectKey,
     /// Who moves — the actor of both change rows and of the announcement.
@@ -185,7 +188,9 @@ impl Store {
                 .fetch_one(&mut *tx)
                 .await?;
         let Some(after) = batch.and_then(|batch| allocated.checked_add(batch)) else {
-            return Ok(MoveOutcome::Refused(MoveRefusal::NumbersExhausted));
+            return Ok(MoveOutcome::Refused(MoveRefusal::NumbersExhausted {
+                target_board: ctx.target_project_name.clone(),
+            }));
         };
         sqlx::query("UPDATE live_projects SET next_issue_number = $2 WHERE id = $1")
             .bind(ctx.target_project_id)
@@ -202,6 +207,7 @@ impl Store {
             &target_lanes,
             allocated,
             &ctx.target_key_prefix,
+            &ctx.target_project_name,
         ) {
             Ok(plan) => plan,
             Err(refusal) => return Ok(MoveOutcome::Refused(refusal)),
