@@ -65,6 +65,10 @@ const RAVI_PASSWORD: &str = "ravi-correct-horse-battery-staple";
 const WORKSPACE_NAME: &str = "Acme";
 /// Title every seeded card carries unless a scenario names its own.
 const SEED_TITLE: &str = "Seeded issue";
+/// The board of the same-board refusal scenario — a FIXTURE value: the Gherkin
+/// names this board twice in that scenario's When (the board she posts from and
+/// the board she picks as the destination), so the refusal has to be about it.
+const SAME_BOARD: &str = "Web";
 
 fn now_anchor() -> time::OffsetDateTime {
     time::OffsetDateTime::parse(TEST_NOW, &time::format_description::well_known::Rfc3339)
@@ -1126,11 +1130,128 @@ async fn board_identity(world: &FoundryWorld, board_name: &str) -> BoardIdentity
 /// The first non-empty message the page carries in the house error element —
 /// the shape every form refusal in this app renders.
 fn error_text(body: &str) -> Option<String> {
+    rendered_refusal(body).map(|refusal| refusal.message)
+}
+
+/// The refusal as a reader meets it: the sentence, and whether that element
+/// POINTS anywhere instead of telling her what happened.
+///
+/// A refusal is prose. The moment it carries a link, a label, a control or an
+/// attribute that targets one (`href`, `for`, `aria-controls`), it has stopped
+/// naming the cause and started sending her somewhere — which for this refusal
+/// is the failure K16 exists to end, because the place it would send her is a
+/// list that may hold nothing she can use.
+struct RenderedRefusal {
+    message: String,
+    /// The POINTING elements the refusal element contains (self excluded):
+    /// links, labels and form controls. Prose markup (`strong`, `em`, `br`,
+    /// `span`, …) is not collected — emphasis does not send her anywhere.
+    inner_elements: Vec<String>,
+    /// Every attribute by which the refusal, or anything inside it, targets a
+    /// control: `(attribute, value)`.
+    pointers: Vec<(String, String)>,
+}
+
+fn rendered_refusal(body: &str) -> Option<RenderedRefusal> {
     let doc = Html::parse_document(body);
     let error = Selector::parse(".error").expect("valid selector");
-    doc.select(&error)
-        .map(|e| e.text().collect::<String>().trim().to_string())
-        .find(|text| !text.is_empty())
+    doc.select(&error).find_map(|element| {
+        let message = element.text().collect::<String>().trim().to_string();
+        if message.is_empty() {
+            return None;
+        }
+        let mut inner_elements = Vec::new();
+        let mut pointers = Vec::new();
+        for (index, node) in element.descendants().enumerate() {
+            let Some(inner) = node.value().as_element() else {
+                continue;
+            };
+            // index 0 is the refusal element itself: it is not something the
+            // refusal contains, but its own attributes can still point.
+            if index > 0
+                && matches!(
+                    inner.name(),
+                    "a" | "label" | "button" | "select" | "input" | "textarea" | "form"
+                )
+            {
+                inner_elements.push(inner.name().to_string());
+            }
+            for (name, value) in inner.attrs() {
+                if matches!(name, "href" | "for" | "aria-controls") {
+                    pointers.push((name.to_string(), value.to_string()));
+                }
+            }
+        }
+        Some(RenderedRefusal {
+            message,
+            inner_elements,
+            pointers,
+        })
+    })
+}
+
+/// The label the picker CONTROL carries on this very page, in its own words and
+/// its own capitalisation ("Move to") — its label element's own text, without
+/// the board names inside the select.
+///
+/// Read from the served document rather than spelt here, so the check follows
+/// the control the product ships: a refusal that quotes this label verbatim is
+/// referring the reader to that control, whatever the rest of the sentence says.
+fn picker_control_label(body: &str) -> Option<String> {
+    let doc = Html::parse_document(body);
+    let label = Selector::parse("label.board-move__target").expect("valid selector");
+    doc.select(&label)
+        .next()
+        .map(|element| {
+            element
+                .children()
+                .filter_map(|node| node.value().as_text().map(|text| text.text.to_string()))
+                .collect::<String>()
+                .split_whitespace()
+                .collect::<Vec<&str>>()
+                .join(" ")
+        })
+        .filter(|label| !label.is_empty())
+}
+
+/// The board this page is a page OF, by the name it prints for itself — which is
+/// what grounds a refusal that says "this board" in a board a reader can name.
+fn board_heading(body: &str) -> Option<String> {
+    let doc = Html::parse_document(body);
+    let heading = Selector::parse("header.project-header h1").expect("valid selector");
+    doc.select(&heading)
+        .next()
+        .map(|element| element.text().collect::<String>().trim().to_string())
+        .filter(|heading| !heading.is_empty())
+}
+
+/// Does the refusal IDENTIFY the board the move was aimed at?
+///
+/// On this page a reader can resolve exactly two kinds of reference to it: the
+/// board's OWN name as the page prints it elsewhere, or a demonstrative
+/// reference to the board this very document is a page of. Either names it;
+/// anything that names no board at all — the reported defect "Choose a
+/// different board in the Move to list" names only a control — identifies
+/// nothing, and leaves her to work the cause out from a board that looks
+/// unchanged.
+///
+/// The wording is NOT pinned: no particular verb, adverb or sentence is
+/// required, only that some reference resolves to the board.
+fn names_the_board(message: &str, board_name: &str) -> bool {
+    if message.contains(board_name) {
+        return true;
+    }
+    let plain = message.to_ascii_lowercase();
+    [
+        "this board",
+        "that board",
+        "the same board",
+        "this very board",
+        "the board you are on",
+        "the board she is on",
+    ]
+    .iter()
+    .any(|reference| plain.contains(reference))
 }
 
 /// The issue numbers a spoken selection submits: none at all, the numbers of
@@ -1812,28 +1933,220 @@ async fn old_address_tells_others_nothing(world: &mut FoundryWorld, key: String,
 )]
 async fn refusal_names_the_same_board(world: &mut FoundryWorld) {
     let body = served_body(world);
-    let message = error_text(&body).unwrap_or_else(|| {
+    let refusal = rendered_refusal(&body).unwrap_or_else(|| {
         panic!(
             "WHAT: the answer carries no message at all. \
              WHY: she needs to read why nothing moved. \
              HOW: render the house error element with the reason. Body was: {body}"
         )
     });
-    let plain = message.to_ascii_lowercase();
-    assert!(
-        plain.contains("already"),
-        "WHAT: the refusal reads {message:?}, which never says the issues are \
-         already on the board she picked. \
-         WHY: that is the whole of what went wrong, and it is the one thing she \
-         cannot work out from an empty board page. \
-         HOW: say that the issues are already on this board."
+    let message = &refusal.message;
+
+    // The board she picked is the board she is already on (the When step named
+    // the same board twice), so this page IS that board's page. Grounding it
+    // first is what lets a demonstrative reference below count as naming it:
+    // "this board" on a page headed Web names the Web board.
+    let board = board_identity(world, SAME_BOARD).await;
+    let heading = board_heading(&body).unwrap_or_else(|| {
+        panic!(
+            "WHAT: the refusal was answered on a page that names no board at all. \
+             WHY: the destination she picked is the board she is reading; a page \
+             that does not name itself cannot carry a refusal about it. \
+             HOW: re-render her board, headed by its name, with the reason on it. \
+             Body was: {body}"
+        )
+    });
+    assert_eq!(
+        heading,
+        board.name,
+        "WHAT: the refusal came back on the {heading:?} board, not the \
+         {expected:?} board she posted from and named as the destination. \
+         WHY: every assertion below reads the refusal as being about THAT board; \
+         on another board's page they would be about nothing. \
+         HOW: re-render the board the move was submitted from.",
+        expected = board.name
     );
+
+    // THE CAUSE. The refusal has to identify the board the issues are already
+    // on — by its own word, or by a reference to the board this page is of. No
+    // verb, adverb or sentence is required of it.
     assert!(
-        !plain.contains("move to"),
-        "WHAT: the refusal reads {message:?}, sending her back to the Move to \
-         list. \
-         WHY: the list may hold nothing she can use, and the list is not the \
-         problem — picking the board the issues are already on is. \
-         HOW: name the real cause and leave the list out of it."
+        names_the_board(message, &board.name),
+        "WHAT: the refusal reads {message:?}, which identifies no board at all — \
+         neither the {board_name:?} board by name nor the board this page is of. \
+         WHY: that board IS what went wrong: she aimed the move at the one place \
+         the issues already are, and a board that looks unchanged tells her \
+         nothing. \
+         HOW: name the destination she picked in the refusal.",
+        board_name = board.name
     );
+
+    // NEVER THE LIST. Two ways a refusal can send her to the picker instead of
+    // telling her the cause, and both are refused: pointing AT the control, and
+    // quoting the control's own label.
+    assert!(
+        refusal.inner_elements.is_empty() && refusal.pointers.is_empty(),
+        "WHAT: the refusal {message:?} points somewhere — it holds the pointing \
+         elements {inner:?} and targets {pointers:?}. \
+         WHY: a refusal that carries a link, a label or a control points her at \
+         something; here the only thing to point at is the Move to picker, and \
+         that list may hold nothing she can use. \
+         HOW: render the cause as text in the house error element and point \
+         nowhere.",
+        inner = refusal.inner_elements,
+        pointers = refusal.pointers
+    );
+    // The control's label is read from THIS page, so the check follows the
+    // product's own wording. It is required, not optional: Mei can move onto the
+    // Ops board, so her refused re-render carries the picker — and without it
+    // this half would pass by reading nothing at all.
+    let label = picker_control_label(&body).unwrap_or_else(|| {
+        panic!(
+            "WHAT: the refused re-render carries no Move to picker, so the label \
+             this check compares against could not be read from the page. \
+             WHY: a half that reads nothing passes everything — the refusal could \
+             point straight at the control with the gate still green. \
+             HOW: render the picker on the refusal as the board renders it \
+             otherwise (she is a member of a second board), or move this \
+             assertion to a scenario whose member has one. Body was: {body}"
+        )
+    });
+    assert!(
+        !message.contains(&label),
+        "WHAT: the refusal reads {message:?}, quoting {label:?} — the label the \
+         picker control carries on this very page — so it refers her to that \
+         control. \
+         WHY: the list is not the problem and may hold nothing she can use; \
+         picking the board the issues are already on is the problem. \
+         HOW: name the real cause and leave the control out of it. Prose about \
+         moving issues to another board is fine; the control's own label is not."
+    );
+}
+
+#[cfg(test)]
+mod refusal_reading_tests {
+    //! The same-board refusal's two readings, over the two sentences that
+    //! settled them. Both are LITERALS here, never read from the product: the
+    //! defect copy a reader of the product reported, and the copy that replaced
+    //! it. The scenario itself reads the served page; these cases pin that the
+    //! step's reading discriminates the two at all, which no served page can
+    //! show once the defect is gone.
+
+    use super::{board_heading, names_the_board, picker_control_label, rendered_refusal};
+
+    /// What the refusal said when the failure was reported: advice pointing at
+    /// the picker control, naming no board.
+    const DEFECT_COPY: &str = "Choose a different board in the Move to list";
+    /// What it says now: the cause, and a destination instead of a control.
+    /// A literal, deliberately NOT read from the product: these unit tests
+    /// check the READING, so a future copy change leaves them green — the
+    /// `@bulk-move-02` scenario, which reads the served page, is the binding
+    /// observation of the shipped words.
+    const SHIPPED_COPY: &str = "Nothing was moved: those issues are already on this board. \
+                                Pick a different board as their destination, or leave them \
+                                where they are.";
+
+    /// A board page carrying one refusal, with the picker control the board
+    /// renders for a member who has another board to move to.
+    fn board_page(refusal: &str) -> String {
+        format!(
+            r#"<html><body>
+<header class="project-header"><h1>Web</h1></header>
+<form class="board-move"><p class="error" data-move-error>{refusal}</p>
+<label class="board-move__target">Move to <select name="target"><option value="backend/ops">Ops</option></select></label>
+</form></body></html>"#
+        )
+    }
+
+    /// The page facts the step reads: the board names itself, the picker
+    /// control carries its own label, and the refusal is the sentence in the
+    /// house error element.
+    #[test]
+    fn the_page_yields_the_board_the_label_and_the_refusal() {
+        let page = board_page(SHIPPED_COPY);
+        assert_eq!(board_heading(&page).as_deref(), Some("Web"));
+        assert_eq!(picker_control_label(&page).as_deref(), Some("Move to"));
+        let refusal = rendered_refusal(&page).expect("the page carries a refusal");
+        assert_eq!(refusal.message, SHIPPED_COPY);
+        assert!(refusal.inner_elements.is_empty());
+        assert!(refusal.pointers.is_empty());
+    }
+
+    /// The shipped copy passes BOTH halves: it identifies the destination board
+    /// ("this board", on a page headed Web) and it quotes the picker control's
+    /// label nowhere.
+    #[test]
+    fn the_shipped_copy_names_the_board_and_quotes_no_control() {
+        let page = board_page(SHIPPED_COPY);
+        let label = picker_control_label(&page).expect("the picker label");
+        assert!(
+            names_the_board(SHIPPED_COPY, "Web"),
+            "the shipped copy must identify the board the issues are already on"
+        );
+        assert!(
+            !SHIPPED_COPY.contains(&label),
+            "the shipped copy must quote the picker control nowhere"
+        );
+    }
+
+    /// The reported defect fails both halves, so the step is a falsifier for the
+    /// failure it exists for: the copy names no board, and it quotes the
+    /// picker control's own label.
+    #[test]
+    fn the_reported_defect_copy_fails_both_halves() {
+        let page = board_page(DEFECT_COPY);
+        let label = picker_control_label(&page).expect("the picker label");
+        assert!(
+            !names_the_board(DEFECT_COPY, "Web"),
+            "the defect copy names no board, so the cause half must refuse it"
+        );
+        assert!(
+            DEFECT_COPY.contains(&label),
+            "the defect copy quotes {label:?}, so the control half must refuse it"
+        );
+    }
+
+    /// A refusal that POINTS is refused whatever it says: a link or a label
+    /// inside the error element is the other way back to the list, and it
+    /// survives any rewording of the sentence.
+    #[test]
+    fn a_refusal_that_points_at_the_control_is_read_as_pointing() {
+        let page = board_page(
+            r##"Those issues are already on this board. <a href="#target">Pick another</a>"##,
+        );
+        let refusal = rendered_refusal(&page).expect("the page carries a refusal");
+        assert_eq!(refusal.inner_elements, vec!["a".to_string()]);
+        assert_eq!(
+            refusal.pointers,
+            vec![("href".to_string(), "#target".to_string())]
+        );
+    }
+
+    /// Emphasis is prose: a `<strong>` or a line break inside the refusal
+    /// points nowhere, so it is not read as pointing.
+    #[test]
+    fn emphasis_inside_the_refusal_is_still_prose() {
+        let page = board_page(
+            "Nothing was moved: those issues are <strong>already</strong> on this board.<br>",
+        );
+        let refusal = rendered_refusal(&page).expect("the page carries a refusal");
+        assert!(refusal.inner_elements.is_empty());
+        assert!(refusal.pointers.is_empty());
+    }
+
+    /// Prose about moving issues is NOT a reference to the control: the check is
+    /// the control's own label as the page capitalises it, not the words "move
+    /// to" wherever they fall.
+    #[test]
+    fn lowercase_prose_about_moving_is_not_a_reference_to_the_control() {
+        let copy = "Nothing was moved: those issues are already on this board. To move to \
+                    another board, choose one as their destination.";
+        let page = board_page(copy);
+        let label = picker_control_label(&page).expect("the picker label");
+        assert!(names_the_board(copy, "Web"));
+        assert!(
+            !copy.contains(&label),
+            "{copy:?} refers to no control; only {label:?} does"
+        );
+    }
 }
