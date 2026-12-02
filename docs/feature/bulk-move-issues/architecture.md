@@ -92,6 +92,42 @@ Every refusal answers in words, never with silence: a validation refusal (empty 
 The whole issue travels because the row itself moves: one UPDATE changes project_id, number, state and position on the existing issues row, so title, description, author and timestamps are untouched. Comments (0004) and attachments (0005) key on issue_id and workspace_id with no project_id, so they follow with no write; issue_change_events keeps its rows and gains only the move rows. Nothing is copied and nothing is deleted, so no duplicate and no dropped child can exist.
 ```
 
+#### D17
+
+```text
+Former keys get their own carrier: migration 0038 adds issue_former_keys (id, workspace_id, issue_id, key_prefix, number, created_at) with UNIQUE (workspace_id, key_prefix, number) and ON DELETE CASCADE on issue_id. The move transaction writes one row per moved issue, holding the key the issue is leaving behind, so a key is never silently reused and the row disappears with the issue. This one carrier serves both old-key search and the old-address pointer; no text parsing of change-event values is used for either.
+```
+
+#### D18
+
+```text
+One member-scoped read answers every former-key question: Store::find_issue_by_former_key(workspace_id, user_id, key_prefix, number) joins issue_former_keys to the issue, its CURRENT live project, that project team and team_memberships for the viewer, returning the current team slug, project slug, key prefix and number, or None. A viewer who is not a member of the issue current board gets None, exactly as a never-existed key does, so the pointer cannot enumerate boards. It is the one lookup both the board search and the old issue address call.
+```
+
+#### D19
+
+```text
+Board search finds a moved issue: crates/foundry-app/src/keyboard.rs search_issues keeps its current behaviour for this board own issues, and when the query parses as a key whose prefix is not this board prefix, or as a key of this board that no issue holds, it calls find_issue_by_former_key. A hit renders one pointer row carrying the issue CURRENT key and address with the words formerly plus the old key; a miss renders the same empty result as any other unmatched query.
+```
+
+#### D20
+
+```text
+The old issue address answers a pointer, not a 404: GET /team/{team_slug}/project/{project_slug}/issues/{issue_number} first resolves on that board as today; when no issue holds that number there, it calls find_issue_by_former_key with that board key prefix and answers a 303 to the issue address on its new board. A viewer the read refuses, and a number that was never used, both get the one uniform not-found page.
+```
+
+#### D21
+
+```text
+History is never relabeled: the source change report relabeled pre-move rows because it composes the key from p.key_prefix of the issue CURRENT project (crates/foundry-store/src/lib.rs:2434). Migration 0038 adds issue_change_events.issue_key, written by record_issue_change at write time and backfilled for existing rows from the key their issue holds today, and the report reads e.issue_key instead of composing it. A pre-move row therefore keeps the key the issue had when the row was written, and the move own row keeps naming the source board and the old key in its old value.
+```
+
+#### D22
+
+```text
+The same-board refusal names its own cause: MoveRefusal::SameBoard renders as the issues being already on this board, with no sentence about choosing another board and no reference to the picker list, which may be empty. The other validation refusals keep naming their own cause, and the unoffered-target answer stays the uniform not-found page.
+```
+
 ### Constraints
 
 #### K1
@@ -176,6 +212,18 @@ A refused move tells the member plainly that nothing was moved; silence is not a
 
 ```text
 A move carries the whole issue: title, description, comments and attachments travel with it; nothing is dropped or duplicated.
+```
+
+#### K15
+
+```text
+Old-key reachability, refined after EXAMINE: searching for a moved issue's former key finds the issue under its new key; the source board's change report keeps its pre-move rows under the key the issue had then (history is never relabeled); and the old issue address answers a pointer to the new home for a viewer who can open the issue's current board, while any other viewer keeps the uniform not-found.
+```
+
+#### K16
+
+```text
+Refusal copy names the real cause: moving issues to the board they are already on is refused as exactly that, never as advice to pick a different board from a list that may be empty. The uniform not-found for unoffered targets stays: through the real pages an unwritable board is never offered, so the clear-refusal promise binds the reachable refusals.
 ```
 
 ### Reuse
@@ -294,6 +342,18 @@ Indeterminate
 
 ```text
 Postgres rolls the transaction back; the request fails and both boards, the counter, the history and the outbox are unchanged
+```
+
+##### B7
+
+```text
+A former key is queried by a viewer who cannot open the board the issue now lives on, or a key that no issue ever left
+```
+
+Refusal
+
+```text
+The same empty search result and the same uniform not-found page in both cases, so neither answer tells the viewer that a board exists
 ```
 
 ### Observations
@@ -738,6 +798,102 @@ an option for the current board, an option for a row the read did not return, or
 
 None.
 
+#### L8
+
+```text
+A former key resolves to exactly the issue that left it, for a viewer who can open its current board, and to nothing for every other viewer and every key no issue ever left.
+```
+
+Invariant
+
+Application
+
+crates\/foundry\-store\/src\/lib\.rs find\_issue\_by\_former\_key
+
+##### Treatment
+
+Broad
+
+###### Generator
+
+```text
+0 to 6 former-key rows over 2 boards and 2 viewers, with membership of each board present or absent, plus queried keys that are current keys, former keys and never-used keys
+```
+
+6 rows\, 256 cases
+
+proptest deterministic default seed\; a failure replays from the printed seed and its shrunk case is pinned as a regression example
+
+###### Must include
+
+```text
+a former key of an issue whose current board the viewer cannot open
+```
+
+```text
+a key no issue ever held
+```
+
+```text
+a key moved twice, so two former-key rows point at one issue
+```
+
+flat rows\, no nesting
+
+```text
+proptest shrinks the row list and the queried key; the shrunk case is kept as an example test
+```
+
+```text
+the test builds the expected answer from the generated rows and memberships by its own lookup and compares it with the read result, including the None cases
+```
+
+```text
+a hit for a viewer who is not a member of the issue current board, a hit for a never-used key, or the oldest instead of the actual issue when a key was left twice
+```
+
+##### Evidence
+
+None.
+
+#### L9
+
+```text
+A change row renders under the key its issue held when the row was written, so a move never relabels earlier history: the key comes from issue_change_events.issue_key, never from the issue current project.
+```
+
+Invariant
+
+Infrastructure
+
+crates\/foundry\-store\/src\/lib\.rs project\_change\_report
+
+##### Treatment
+
+Finite
+
+###### Cases
+
+```text
+an issue that never moved renders every row under its only key
+```
+
+```text
+a moved issue renders its pre-move rows under the old key in the source board report and its post-move rows under the new key in the target board report
+```
+
+```text
+a row backfilled by migration 0038 renders under the key its issue holds today, which is the key it had then for an issue that never moved
+```
+
+```text
+the carrier has three closed cases, never moved, moved, and backfilled, and the public observation is the rendered report
+```
+
+##### Evidence
+
+None.
+
 ### Refuted
 
 ```text
@@ -915,6 +1071,22 @@ Whether 100 issues is the right batch bound, and whether a move should be undoab
 ```
 
 product owner
+
+Unknown
+
+```text
+Whether a former key should stay reachable forever or expire, and whether an issue moved repeatedly should list every former key in its history header.
+```
+
+product owner
+
+Unknown
+
+```text
+E2 attachment observation: no design surface renders an attachment list on the board or in the report, so that an attachment travelled with its issue is observable only through the issue page download; declared for the capture owner, with no design change proposed.
+```
+
+acceptance designer
 
 ### Models
 
@@ -1422,6 +1594,32 @@ The checked add plus ActingWorkspace scoping.
 
 crates\/foundry\-app\/src\/issue\_move\.rs
 
+#### Y9
+
+Stressor
+
+```text
+Negates the one-move assumption: an issue is moved A to B to A, so two former-key rows exist and one of them names the board the issue is on again.
+```
+
+```text
+The read answers the issue current home, whichever row matched.
+```
+
+```text
+The old address of a key the issue holds again resolves on the board itself, before the former-key branch runs.
+```
+
+```text
+A pointer that redirects an address to itself, or a former-key row kept for a key the issue holds again.
+```
+
+```text
+The board resolve runs first and the move deletes the former-key row whose key the issue takes back.
+```
+
+crates\/foundry\-store\/src\/issue\_move\.rs
+
 ### Architectural tests
 
 #### T1
@@ -1606,6 +1804,30 @@ Extend
 the document shell loads board-select.js with defer, so it stays off the render-blocking path
 ```
 
+crates\/foundry\-store\/migrations\/0038\_issue\_former\_keys\.sql
+
+Create
+
+```text
+issue_former_keys table plus issue_change_events.issue_key with its backfill
+```
+
+crates\/foundry\-app\/src\/keyboard\.rs
+
+Extend
+
+```text
+board search resolves a key no issue on this board holds through the former-key read
+```
+
+crates\/foundry\-app\/src\/issues\.rs
+
+Extend
+
+```text
+the old issue address answers a pointer to the new home, or the uniform not-found page
+```
+
 crates\/foundry\-acceptance\/tests\/features\/bulk\-move\-issues\-01\-move\.feature
 
 #### Verification
@@ -1616,6 +1838,8 @@ scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-core --lib 
 scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-store --test issue_move
 scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo xtask check-arch
 scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=blm CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance
+scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-app --lib keyboard
+scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=issue-change-history CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance
 ```
 
 #### Supports
@@ -1864,6 +2088,36 @@ Extend
 The one document shell that loads every page script; board-select.js joins the deferred list beside the shipped board scripts.
 ```
 
+issue\_former\_keys
+
+crates\/foundry\-store\/migrations\/0038\_issue\_former\_keys\.sql\:1
+
+CreateNew
+
+```text
+No shipped table or column holds a key an issue left; change-event text is prose, not a key index, and parsing it would make search depend on copy.
+```
+
+search\_issues
+
+crates\/foundry\-app\/src\/keyboard\.rs\:218
+
+Extend
+
+```text
+The one board search handler and its pure filter_matches; the former-key branch joins it rather than adding a second search surface.
+```
+
+issues
+
+crates\/foundry\-app\/src\/issues\.rs\:1
+
+Extend
+
+```text
+The owner of the issue address routes; the pointer belongs in the handler that already answers that address.
+```
+
 ##### Impact
 
 store module
@@ -2026,6 +2280,46 @@ Changed
 Loads board-select.js with defer.
 ```
 
+migration
+
+crates\/foundry\-store\/migrations\/0038\_issue\_former\_keys\.sql\:1
+
+Changed
+
+```text
+Adds the former-key table and the change-row key column with its backfill.
+```
+
+search handler
+
+crates\/foundry\-app\/src\/keyboard\.rs\:218
+
+Changed
+
+```text
+Former-key branch and the pointer row.
+```
+
+issue address handler
+
+crates\/foundry\-app\/src\/issues\.rs\:1
+
+Changed
+
+```text
+Answers a 303 pointer where it answered a bare not-found.
+```
+
+change report query
+
+crates\/foundry\-store\/src\/lib\.rs\:2434
+
+Migrated
+
+```text
+Reads e.issue_key instead of composing the key from the issue current project.
+```
+
 ##### Agreement
 
 the IssueUpdated outbox payload \(issue\_id\, project\_id\, workspace\_id\, number\, key\, state\, from\_state\, author\_id\)
@@ -2110,6 +2404,18 @@ Migrated
 
 ```text
 Reads the new fields; the out-of-band columns refresh renders the same partial.
+```
+
+the issue\_change\_events row shape \(field\, old\_value\, new\_value\)
+
+crates\/foundry\-store\/src\/lib\.rs\:2434
+
+Consumer
+
+Migrated
+
+```text
+The project change report reads the new issue_key column instead of composing the key from the issue current project.
 ```
 
 ##### Not applicable

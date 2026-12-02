@@ -78,6 +78,16 @@ Feature: Only the boards a member can open are hers to move onto
       | WEB-1      | Web    |
       | 101 issues | Ops    |
 
+  # The one place this feature pins words rather than shape: a refusal she can
+  # actually reach has to name what went wrong. The outline above holds the
+  # shape (a message, not silence, and nothing moved); this holds the cause,
+  # because a refusal that sends her back to a list she may have no entry in is
+  # the failure a reader of the product reported.
+  @error
+  Scenario: Being refused for the board she is already on says exactly that
+    When Mei submits the "Web" board's move form with WEB-1 ticked, naming the "Web" board
+    Then the refusal names the board she is already on and never points her at the list
+
   @security
   Scenario: A member whose only board is the one he is on is offered nothing
     When Ravi opens the "Platform" board

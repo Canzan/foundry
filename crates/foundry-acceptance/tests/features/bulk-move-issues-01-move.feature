@@ -81,3 +81,33 @@ Feature: Moving a handful of issues onto the board they belong on
       | PLAT-6 | WEB-2 | Web   |
       | PLAT-7 | WEB-3 | Web   |
     And PLAT-7 is the only moved issue the report shows in a new list
+
+  # ---- A holder of the old key can still find the issue ---------------------
+  # Three ways somebody comes back to an issue with the key it used to carry:
+  # she searches for it, she reads the history of the board it left, or she
+  # follows an old address. The first and the third are checked against a
+  # control in the same scenario — a key no issue ever carried, and a number no
+  # issue ever had — so "found the moved issue" can never be confused with
+  # "answers anything to anything".
+
+  Scenario: Searching the board they moved to by an old key finds the issue
+    Given Mei ticks WEB-1, WEB-2 and WEB-3 and moves them to the "Platform" board
+    When Mei searches the "Platform" board for "WEB-1"
+    Then the search shows one pointer row at PLAT-5 naming WEB-1
+    And searching the "Platform" board for "WEB-9" shows nothing instead
+
+  Scenario: The board they moved off keeps its earlier history under the key it recorded
+    Given Mei has renamed WEB-1 to "Sign-in times out on submit" before the move
+    And Mei has renamed WEB-4 to "Tidy the staging banner" before the move
+    And Mei ticks WEB-1, WEB-2 and WEB-3 and moves them to the "Platform" board
+    When Mei opens the "Web" board change report
+    Then the renaming to "Sign-in times out on submit" still reads under WEB-1
+    And the renaming to "Tidy the staging banner" still reads under WEB-4
+
+  @security
+  Scenario: The old address points a reader at the new home, and tells everybody else nothing
+    Given "Ravi" is a member of team "Backend" only
+    And Mei ticks WEB-1, WEB-2 and WEB-3 and moves them to the "Platform" board
+    When Mei opens the old address of WEB-1 on the "Web" board
+    Then she is pointed at PLAT-5 on the "Platform" board
+    And Ravi asking for the old address of WEB-1 on the "Web" board gets what a never-used number gets

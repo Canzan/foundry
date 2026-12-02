@@ -1463,3 +1463,377 @@ async fn no_change_written_down(world: &mut FoundryWorld, board: String) {
          HOW: write nothing at all unless the move commits."
     );
 }
+
+// ===========================================================================
+// Coming back to an issue with the key it used to carry — search, the history
+// of the board it left, and the old address
+// ===========================================================================
+
+/// A number no issue on the fixture's boards ever held, and no issue ever left
+/// behind: the control every "found it" observation is weighed against.
+const NEVER_USED_NUMBER: i32 = 99;
+
+/// The rows a served search answers with, as `(key, row markup)` in rendered
+/// order. An answer that renders no result list at all is not an empty result:
+/// it is a page that does not answer searches, and says so here.
+fn search_rows(body: &str) -> Vec<(String, String)> {
+    let doc = Html::parse_document(body);
+    let list = Selector::parse("ul.search-results").expect("valid selector");
+    assert!(
+        doc.select(&list).next().is_some(),
+        "WHAT: the answer carries no search result list. \
+         WHY: every search observation reads the rows a search answers with, so \
+         a page with no result list proves nothing either way. \
+         HOW: answer the board's search with its result list. Body was: {body}"
+    );
+    let row = Selector::parse("ul.search-results li.search-result").expect("valid selector");
+    doc.select(&row)
+        .map(|r| {
+            (
+                r.value()
+                    .attr("data-issue-key")
+                    .unwrap_or_default()
+                    .to_string(),
+                r.html(),
+            )
+        })
+        .collect()
+}
+
+/// GET the named board's search for `query`, as the member who may read that
+/// board, and keep the answer.
+async fn search_board_as_reader(world: &mut FoundryWorld, board: &str, query: &str) {
+    ensure_harness(world).await;
+    let path = format!(
+        "{board_path}/search?q={query}",
+        board_path = board_path_by_name(world, board).await
+    );
+    open_board_page(world, board, &path).await;
+}
+
+#[given(regex = r#"^"([^"]+)" is a member of team "([^"]+)" only$"#)]
+async fn member_of_one_team_only(world: &mut FoundryWorld, person: String, team: String) {
+    ensure_harness(world).await;
+    let pool = pool(world);
+    let email = format!("{}@acme.com", person.to_ascii_lowercase());
+    assert_eq!(
+        email, RAVI_EMAIL,
+        "this feature knows one member besides Mei; name him in the scenario as \
+         the module names him"
+    );
+    let (workspace,): (uuid::Uuid,) = sqlx::query_as("SELECT id FROM workspaces WHERE name = $1")
+        .bind(WORKSPACE_NAME)
+        .fetch_one(&pool)
+        .await
+        .expect("the workspace Given must run first");
+    let (team_id,): (uuid::Uuid,) =
+        sqlx::query_as("SELECT id FROM teams WHERE workspace_id = $1 AND name = $2")
+            .bind(workspace)
+            .bind(&team)
+            .fetch_one(&pool)
+            .await
+            .unwrap_or_else(|e| panic!("team {team:?} must already exist: {e}"));
+    let hash = foundry_auth::hash_password(&SecretString::new(RAVI_PASSWORD.to_string().into()))
+        .await
+        .expect("hash the other member's password");
+    let user_id = uuid::Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO users (id, email_lower, email_display, display_name, password_hash)
+              VALUES ($1, $2, $3, $4, $5)",
+    )
+    .bind(user_id)
+    .bind(&email)
+    .bind(&email)
+    .bind(&person)
+    .bind(&hash)
+    .execute(&pool)
+    .await
+    .expect("insert the other member");
+    sqlx::query(
+        "INSERT INTO workspace_memberships (workspace_id, user_id, role) VALUES ($1, $2, 'member')",
+    )
+    .bind(workspace)
+    .bind(user_id)
+    .execute(&pool)
+    .await
+    .expect("insert the other member's workspace membership");
+    sqlx::query("INSERT INTO team_memberships (team_id, user_id, role) VALUES ($1, $2, 'member')")
+        .bind(team_id)
+        .bind(user_id)
+        .execute(&pool)
+        .await
+        .expect("insert the other member's team membership");
+    let (teams,): (i64,) =
+        sqlx::query_as("SELECT count(*) FROM team_memberships WHERE user_id = $1")
+            .bind(user_id)
+            .fetch_one(&pool)
+            .await
+            .expect("count the other member's teams");
+    assert_eq!(
+        teams, 1,
+        "the fixture must leave {person} on team {team} alone, or nothing it \
+         observes about a reader who cannot open the other board means anything"
+    );
+}
+
+#[given(regex = r#"^Mei has renamed ([A-Z]+-\d+) to "([^"]+)" before the move$"#)]
+async fn renamed_before_the_move(world: &mut FoundryWorld, key: String, title: String) {
+    ensure_harness(world).await;
+    let board_path = board_path_by_prefix(world, &prefix_of(&key)).await;
+    let (cookie, csrf) = mei_cookies(world).await;
+    let base = harness(world).base_url();
+    let url = format!(
+        "{base}{board_path}/issues/{number}/edit",
+        number = number_of(&key)
+    );
+    let form: Vec<(&str, String)> = vec![
+        ("title", title),
+        ("description", String::new()),
+        ("_csrf", csrf),
+    ];
+    let response = http(world)
+        .post(url)
+        .header(reqwest::header::COOKIE, cookie)
+        .header("HX-Request", "true")
+        .form(&form)
+        .send()
+        .await
+        .expect("post the issue edit form");
+    let status = response.status();
+    assert!(
+        status.is_success() || status.is_redirection(),
+        "renaming {key} through the shipped edit form must succeed before the \
+         move; it answered {status}"
+    );
+}
+
+#[when(regex = r#"^Mei searches the "([^"]+)" board for "([^"]+)"$"#)]
+async fn mei_searches_board(world: &mut FoundryWorld, board: String, query: String) {
+    search_board_as_reader(world, &board, &query).await;
+}
+
+#[when(regex = r#"^Mei opens the old address of ([A-Z]+-\d+) on the "([^"]+)" board$"#)]
+async fn mei_opens_old_address(world: &mut FoundryWorld, key: String, board: String) {
+    ensure_harness(world).await;
+    let path = format!(
+        "{board_path}/issues/{number}",
+        board_path = board_path_by_name(world, &board).await,
+        number = number_of(&key)
+    );
+    open_as(world, MEI_EMAIL, MEMBER_PASSWORD, &path).await;
+}
+
+#[then(regex = r#"^the search shows one pointer row at ([A-Z]+-\d+) naming ([A-Z]+-\d+)$"#)]
+async fn search_shows_pointer_row(world: &mut FoundryWorld, current: String, former: String) {
+    let home = format!(
+        "{board_path}/issues/{number}",
+        board_path = board_path_by_prefix(world, &prefix_of(&current)).await,
+        number = number_of(&current)
+    );
+    let body = served_body(world);
+    let rows = search_rows(&body);
+    assert_eq!(
+        rows.len(),
+        1,
+        "WHAT: searching for the key the issue used to carry answered {count} \
+         rows, not one: {keys:?}. \
+         WHY: somebody holding the old key is looking for the one issue that \
+         left it behind; nothing found means the key is a dead end, and several \
+         rows mean she cannot tell which issue it became. \
+         HOW: answer one pointer row for a key exactly one issue left behind.",
+        count = rows.len(),
+        keys = rows.iter().map(|(key, _)| key).collect::<Vec<_>>()
+    );
+    let (key, markup) = &rows[0];
+    assert_eq!(
+        key, &current,
+        "WHAT: the row answers under {key} instead of {current}, the key the \
+         issue carries now. \
+         WHY: she searched for a key that no longer names anything; the row is \
+         only useful if it tells her the key the issue answers to today. \
+         HOW: render the pointer row under the issue's current key."
+    );
+    assert!(
+        markup.contains(&former),
+        "WHAT: the row never mentions {former}, the key she searched for. \
+         WHY: a row that does not say which old key it answers leaves her \
+         guessing whether this is her issue at all; the product says it reads as \
+         formerly plus that old key. \
+         HOW: name the former key in the row. Row was: {markup}"
+    );
+    assert!(
+        markup.contains(&home),
+        "WHAT: the row carries no way to reach the issue at {home}. \
+         WHY: the whole point of finding it is getting to it. \
+         HOW: carry the issue's current address in the pointer row. Row was: \
+         {markup}"
+    );
+}
+
+#[then(regex = r#"^searching the "([^"]+)" board for "([^"]+)" shows nothing instead$"#)]
+async fn search_shows_nothing(world: &mut FoundryWorld, board: String, query: String) {
+    search_board_as_reader(world, &board, &query).await;
+    let body = served_body(world);
+    let rows = search_rows(&body);
+    assert!(
+        rows.is_empty(),
+        "WHAT: searching for {query:?}, a key no issue ever carried, answered \
+         {rows:?}. \
+         WHY: a search that answers something for every key tells her nothing \
+         when it answers something for a real old key — the two answers have to \
+         differ. \
+         HOW: answer the same empty result any unmatched query gets."
+    );
+}
+
+/// Each renaming is found by the title she typed, never by the key under which
+/// it renders, so the step can say which key that row OUGHT to read under
+/// without asking the report to tell it.
+#[then(regex = r#"^the renaming to "([^"]+)" still reads under ([A-Z]+-\d+)$"#)]
+async fn earlier_history_keeps_its_key(world: &mut FoundryWorld, title: String, key: String) {
+    let body = served_body(world);
+    let rows = report_rows(&body);
+    let renames: Vec<&ReportRow> = rows
+        .iter()
+        .filter(|row| row.field == "title" && row.new.contains(&title))
+        .collect();
+    assert_eq!(
+        renames.len(),
+        1,
+        "WHAT: the report of the board holds {count} rows about the renaming to \
+         {title:?}, not the one it recorded. \
+         WHY: this board's history is the record of what happened here, and a \
+         move neither adds to it nor takes from it. \
+         HOW: leave the rows written before the move exactly as they were. Rows \
+         were: {all:?}",
+        count = renames.len(),
+        all = rows
+            .iter()
+            .map(|row| (row.key.clone(), row.field.clone(), row.new.clone()))
+            .collect::<Vec<_>>()
+    );
+    assert_eq!(
+        renames[0].key,
+        key,
+        "WHAT: the renaming to {title:?} now reads under {shown} instead of \
+         {key}, the key its issue carried on this board when it happened. \
+         WHY: a reader of this board's history is reading what was done here, to \
+         an issue that was called {key} at the time; renaming that row to a key \
+         of another board rewrites the past and loses the only name she knew, \
+         and an issue that never left this board must never be renamed at all. \
+         HOW: record and render each history row under the key its issue held \
+         when the row was written.",
+        shown = renames[0].key
+    );
+}
+
+#[then(regex = r#"^she is pointed at ([A-Z]+-\d+) on the "([^"]+)" board$"#)]
+async fn pointed_at_new_home(world: &mut FoundryWorld, key: String, board: String) {
+    let expected = format!(
+        "{board_path}/issues/{number}",
+        board_path = board_path_by_name(world, &board).await,
+        number = number_of(&key)
+    );
+    let status = world
+        .last_status
+        .expect("the old address must have answered");
+    assert_eq!(
+        status,
+        reqwest::StatusCode::SEE_OTHER,
+        "WHAT: the address the issue used to live at answered {status}. \
+         WHY: a reader following an old link, bookmark or mention can open the \
+         board the issue is on now, so the old address can take her there \
+         instead of dead-ending. \
+         HOW: answer the old address with a pointer to the issue's new address. \
+         Body was: {body:?}",
+        body = world.last_body
+    );
+    let location = world
+        .last_headers
+        .as_ref()
+        .and_then(|headers| headers.get(reqwest::header::LOCATION))
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or_default()
+        .to_string();
+    assert!(
+        location.ends_with(&expected),
+        "WHAT: the old address sent her to {location:?} instead of {expected:?}. \
+         WHY: she is looking for this issue, not for a board page she has to \
+         search again. \
+         HOW: point the old address at the issue's own new address."
+    );
+}
+
+#[then(
+    regex = r#"^Ravi asking for the old address of ([A-Z]+-\d+) on the "([^"]+)" board gets what a never-used number gets$"#
+)]
+async fn old_address_tells_others_nothing(world: &mut FoundryWorld, key: String, board: String) {
+    let board_path = board_path_by_name(world, &board).await;
+    let old_address = format!("{board_path}/issues/{number}", number = number_of(&key));
+    let never_used = format!("{board_path}/issues/{NEVER_USED_NUMBER}");
+
+    let pointed = open_as(world, RAVI_EMAIL, RAVI_PASSWORD, &old_address).await;
+    let control = open_as(world, RAVI_EMAIL, RAVI_PASSWORD, &never_used).await;
+    assert_eq!(
+        pointed.status,
+        reqwest::StatusCode::NOT_FOUND,
+        "WHAT: the old address answered {status} to a reader who is on no team \
+         of the board the issue moved to. \
+         WHY: the pointer is a convenience for people who can open the issue; to \
+         everybody else it must stay the one uniform not-found, or it becomes a \
+         way of asking which boards hold which issues. \
+         HOW: answer that reader exactly as a number nobody ever used is \
+         answered. Body was: {body}",
+        status = pointed.status,
+        body = pointed.body
+    );
+    assert_eq!(
+        pointed.status,
+        control.status,
+        "WHAT: the old address answered {status} where a never-used number \
+         answers {control_status}. \
+         WHY: two different answers sort the keys that once existed from the \
+         keys that never did. \
+         HOW: answer both the same way.",
+        status = pointed.status,
+        control_status = control.status
+    );
+    assert_eq!(
+        pointed.body, control.body,
+        "WHAT: the two answers differ byte for byte. \
+         WHY: any difference between an old key and a key nobody ever used is an \
+         answer to a question this reader may not ask. \
+         HOW: answer both with the one uniform page."
+    );
+}
+
+#[then(
+    regex = r#"^the refusal names the board she is already on and never points her at the list$"#
+)]
+async fn refusal_names_the_same_board(world: &mut FoundryWorld) {
+    let body = served_body(world);
+    let message = error_text(&body).unwrap_or_else(|| {
+        panic!(
+            "WHAT: the answer carries no message at all. \
+             WHY: she needs to read why nothing moved. \
+             HOW: render the house error element with the reason. Body was: {body}"
+        )
+    });
+    let plain = message.to_ascii_lowercase();
+    assert!(
+        plain.contains("already"),
+        "WHAT: the refusal reads {message:?}, which never says the issues are \
+         already on the board she picked. \
+         WHY: that is the whole of what went wrong, and it is the one thing she \
+         cannot work out from an empty board page. \
+         HOW: say that the issues are already on this board."
+    );
+    assert!(
+        !plain.contains("move to"),
+        "WHAT: the refusal reads {message:?}, sending her back to the Move to \
+         list. \
+         WHY: the list may hold nothing she can use, and the list is not the \
+         problem — picking the board the issues are already on is. \
+         HOW: name the real cause and leave the list out of it."
+    );
+}

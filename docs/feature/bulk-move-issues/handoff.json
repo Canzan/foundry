@@ -342,18 +342,18 @@
 ]
 },
 "counters": {
-"B": 6,
+"B": 7,
 "C": 2,
-"D": 16,
+"D": 22,
 "E": 6,
-"F": 428,
-"K": 14,
-"L": 7,
+"F": 469,
+"K": 16,
+"L": 9,
 "N": 10,
 "P": 2,
 "S": 2,
 "T": 3,
-"Y": 8
+"Y": 9
 },
 "design": {
 "adrs": [
@@ -424,6 +424,12 @@
 "id": "B6",
 "observation": "F66",
 "outcome": "Indeterminate"
+},
+{
+"condition": "F437",
+"id": "B7",
+"observation": "F438",
+"outcome": "Refusal"
 }
 ]
 },
@@ -550,6 +556,14 @@
 {
 "id": "K14",
 "text": "F23"
+},
+{
+"id": "K15",
+"text": "F427"
+},
+{
+"id": "K16",
+"text": "F428"
 }
 ],
 "constructors": [
@@ -642,6 +656,30 @@
 {
 "id": "D16",
 "text": "F313"
+},
+{
+"id": "D17",
+"text": "F429"
+},
+{
+"id": "D18",
+"text": "F430"
+},
+{
+"id": "D19",
+"text": "F431"
+},
+{
+"id": "D20",
+"text": "F432"
+},
+{
+"id": "D21",
+"text": "F433"
+},
+{
+"id": "D22",
+"text": "F434"
 }
 ],
 "equality": [
@@ -815,6 +853,46 @@
 },
 "independent_observation": "F122",
 "kind": "Broad"
+}
+},
+{
+"id": "L8",
+"kind": "Invariant",
+"layer": "Application",
+"owner": "crates/foundry-store/src/lib.rs find_issue_by_former_key",
+"statement": "F439",
+"treatment": {
+"falsifier": "F446",
+"generator": {
+"depth_bound": "flat rows, no nesting",
+"domain": "F440",
+"must_include": [
+"F441",
+"F442",
+"F443"
+],
+"seed_policy": "proptest deterministic default seed; a failure replays from the printed seed and its shrunk case is pinned as a regression example",
+"shrinking": "F444",
+"size_bound": "6 rows, 256 cases"
+},
+"independent_observation": "F445",
+"kind": "Broad"
+}
+},
+{
+"id": "L9",
+"kind": "Invariant",
+"layer": "Infrastructure",
+"owner": "crates/foundry-store/src/lib.rs project_change_report",
+"statement": "F447",
+"treatment": {
+"cases": [
+"F448",
+"F449",
+"F450"
+],
+"kind": "Finite",
+"reason": "F451"
 }
 }
 ],
@@ -1071,6 +1149,16 @@
 "preserved": "F212",
 "residue": "F215",
 "source": "F211"
+},
+{
+"allowed": "F456",
+"forbidden": "F457",
+"id": "Y9",
+"kind": "Stressor",
+"owner": "crates/foundry-store/src/issue_move.rs",
+"preserved": "F455",
+"residue": "F458",
+"source": "F454"
 }
 ],
 "states": [
@@ -1123,6 +1211,16 @@
 "kind": "Unknown",
 "owner": "product owner",
 "state": "F152"
+},
+{
+"kind": "Unknown",
+"owner": "product owner",
+"state": "F452"
+},
+{
+"kind": "Unknown",
+"owner": "acceptance designer",
+"state": "F453"
 }
 ]
 },
@@ -1195,6 +1293,13 @@
 "locator": "crates/foundry-app/templates/board.html:4",
 "party": "Consumer",
 "reason": "F274"
+},
+{
+"contract": "the issue_change_events row shape (field, old_value, new_value)",
+"decision": "Migrated",
+"locator": "crates/foundry-store/src/lib.rs:2434",
+"party": "Consumer",
+"reason": "F469"
 }
 ],
 "impact": [
@@ -1293,6 +1398,30 @@
 "kind": "document shell template",
 "locator": "crates/foundry-app/templates/base.html:73",
 "reason": "F348"
+},
+{
+"decision": "Changed",
+"kind": "migration",
+"locator": "crates/foundry-store/migrations/0038_issue_former_keys.sql:1",
+"reason": "F465"
+},
+{
+"decision": "Changed",
+"kind": "search handler",
+"locator": "crates/foundry-app/src/keyboard.rs:218",
+"reason": "F466"
+},
+{
+"decision": "Changed",
+"kind": "issue address handler",
+"locator": "crates/foundry-app/src/issues.rs:1",
+"reason": "F467"
+},
+{
+"decision": "Migrated",
+"kind": "change report query",
+"locator": "crates/foundry-store/src/lib.rs:2434",
+"reason": "F468"
 }
 ],
 "reuse": [
@@ -1409,6 +1538,24 @@
 "locator": "crates/foundry-app/templates/base.html:73",
 "reason": "F346",
 "symbol": "stylesheet"
+},
+{
+"decision": "CreateNew",
+"locator": "crates/foundry-store/migrations/0038_issue_former_keys.sql:1",
+"reason": "F462",
+"symbol": "issue_former_keys"
+},
+{
+"decision": "Extend",
+"locator": "crates/foundry-app/src/keyboard.rs:218",
+"reason": "F463",
+"symbol": "search_issues"
+},
+{
+"decision": "Extend",
+"locator": "crates/foundry-app/src/issues.rs:1",
+"reason": "F464",
+"symbol": "issues"
 }
 ]
 },
@@ -1497,6 +1644,21 @@
 "change": "Extend",
 "path": "crates/foundry-app/templates/base.html",
 "reason": "F344"
+},
+{
+"change": "Create",
+"path": "crates/foundry-store/migrations/0038_issue_former_keys.sql",
+"reason": "F459"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/src/keyboard.rs",
+"reason": "F460"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/src/issues.rs",
+"reason": "F461"
 }
 ],
 "verification": [
@@ -1504,7 +1666,9 @@
 "scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-core --lib bulk_move",
 "scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-store --test issue_move",
 "scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo xtask check-arch",
-"scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=blm CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance"
+"scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=blm CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance",
+"scripts/test-in-lima.sh env CARGO_BUILD_JOBS=4 cargo test -p foundry-app --lib keyboard",
+"scripts/test-in-lima.sh env FOUNDRY_ACCEPTANCE_TAGS=issue-change-history CARGO_BUILD_JOBS=4 cargo test -p foundry-acceptance --release --test acceptance"
 ]
 },
 "S2": {
@@ -2121,10 +2285,49 @@
 "F426": "E6 the refused member is not told the move did not happen. The only answer a member gets when the move exceeds her rights is the uniform page \"Not found - The requested resource does not exist or is not available.\": it names no move, no selection and no next step, does not re-render her board, and is byte-identical to a never-existed address, so it does not say that her move was refused. The one refusal that does speak, the same-board 422, tells her to \"Choose a different board in the Move to list\" while the same page reads \"No other boards\" and renders no list, so its advice cannot be followed.",
 "F427": "Old-key reachability, refined after EXAMINE: searching for a moved issue's former key finds the issue under its new key; the source board's change report keeps its pre-move rows under the key the issue had then (history is never relabeled); and the old issue address answers a pointer to the new home for a viewer who can open the issue's current board, while any other viewer keeps the uniform not-found.",
 "F428": "Refusal copy names the real cause: moving issues to the board they are already on is refused as exactly that, never as advice to pick a different board from a list that may be empty. The uniform not-found for unoffered targets stays: through the real pages an unwritable board is never offered, so the clear-refusal promise binds the reachable refusals.",
+"F429": "Former keys get their own carrier: migration 0038 adds issue_former_keys (id, workspace_id, issue_id, key_prefix, number, created_at) with UNIQUE (workspace_id, key_prefix, number) and ON DELETE CASCADE on issue_id. The move transaction writes one row per moved issue, holding the key the issue is leaving behind, so a key is never silently reused and the row disappears with the issue. This one carrier serves both old-key search and the old-address pointer; no text parsing of change-event values is used for either.",
 "F43": "Lane facts: lanes.slug matches ^[a-z][a-z0-9_]*, UNIQUE (project_id, slug); label is 1 to 64 characters with no unique constraint; a live project always has at least one lane, so the first-lane fallback is total.",
+"F430": "One member-scoped read answers every former-key question: Store::find_issue_by_former_key(workspace_id, user_id, key_prefix, number) joins issue_former_keys to the issue, its CURRENT live project, that project team and team_memberships for the viewer, returning the current team slug, project slug, key prefix and number, or None. A viewer who is not a member of the issue current board gets None, exactly as a never-existed key does, so the pointer cannot enumerate boards. It is the one lookup both the board search and the old issue address call.",
+"F431": "Board search finds a moved issue: crates/foundry-app/src/keyboard.rs search_issues keeps its current behaviour for this board own issues, and when the query parses as a key whose prefix is not this board prefix, or as a key of this board that no issue holds, it calls find_issue_by_former_key. A hit renders one pointer row carrying the issue CURRENT key and address with the words formerly plus the old key; a miss renders the same empty result as any other unmatched query.",
+"F432": "The old issue address answers a pointer, not a 404: GET /team/{team_slug}/project/{project_slug}/issues/{issue_number} first resolves on that board as today; when no issue holds that number there, it calls find_issue_by_former_key with that board key prefix and answers a 303 to the issue address on its new board. A viewer the read refuses, and a number that was never used, both get the one uniform not-found page.",
+"F433": "History is never relabeled: the source change report relabeled pre-move rows because it composes the key from p.key_prefix of the issue CURRENT project (crates/foundry-store/src/lib.rs:2434). Migration 0038 adds issue_change_events.issue_key, written by record_issue_change at write time and backfilled for existing rows from the key their issue holds today, and the report reads e.issue_key instead of composing it. A pre-move row therefore keeps the key the issue had when the row was written, and the move own row keeps naming the source board and the old key in its old value.",
+"F434": "The same-board refusal names its own cause: MoveRefusal::SameBoard renders as the issues being already on this board, with no sentence about choosing another board and no reference to the picker list, which may be empty. The other validation refusals keep naming their own cause, and the unoffered-target answer stays the uniform not-found page.",
+"F437": "A former key is queried by a viewer who cannot open the board the issue now lives on, or a key that no issue ever left",
+"F438": "The same empty search result and the same uniform not-found page in both cases, so neither answer tells the viewer that a board exists",
+"F439": "A former key resolves to exactly the issue that left it, for a viewer who can open its current board, and to nothing for every other viewer and every key no issue ever left.",
 "F44": "Target addresses come only from Store::list_projects_for_workspace, the one member-scoped project list; check-arch member-scoped-read-owner forbids a workspace-wide project read under crates/foundry-app/src outside instance_admin.rs. The picker therefore cannot offer a board the mover is not a member of.",
+"F440": "0 to 6 former-key rows over 2 boards and 2 viewers, with membership of each board present or absent, plus queried keys that are current keys, former keys and never-used keys",
+"F441": "a former key of an issue whose current board the viewer cannot open",
+"F442": "a key no issue ever held",
+"F443": "a key moved twice, so two former-key rows point at one issue",
+"F444": "proptest shrinks the row list and the queried key; the shrunk case is kept as an example test",
+"F445": "the test builds the expected answer from the generated rows and memberships by its own lookup and compares it with the read result, including the None cases",
+"F446": "a hit for a viewer who is not a member of the issue current board, a hit for a never-used key, or the oldest instead of the actual issue when a key was left twice",
+"F447": "A change row renders under the key its issue held when the row was written, so a move never relabels earlier history: the key comes from issue_change_events.issue_key, never from the issue current project.",
+"F448": "an issue that never moved renders every row under its only key",
+"F449": "a moved issue renders its pre-move rows under the old key in the source board report and its post-move rows under the new key in the target board report",
 "F45": "Every new store query that filters on a slug, a key prefix or an issue number also compares workspace_id, team_id or project_id to a bound parameter in the same disjunct (check-arch store-natural-key-scoped).",
+"F450": "a row backfilled by migration 0038 renders under the key its issue holds today, which is the key it had then for an issue that never moved",
+"F451": "the carrier has three closed cases, never moved, moved, and backfilled, and the public observation is the rendered report",
+"F452": "Whether a former key should stay reachable forever or expire, and whether an issue moved repeatedly should list every former key in its history header.",
+"F453": "E2 attachment observation: no design surface renders an attachment list on the board or in the report, so that an attachment travelled with its issue is observable only through the issue page download; declared for the capture owner, with no design change proposed.",
+"F454": "Negates the one-move assumption: an issue is moved A to B to A, so two former-key rows exist and one of them names the board the issue is on again.",
+"F455": "The read answers the issue current home, whichever row matched.",
+"F456": "The old address of a key the issue holds again resolves on the board itself, before the former-key branch runs.",
+"F457": "A pointer that redirects an address to itself, or a former-key row kept for a key the issue holds again.",
+"F458": "The board resolve runs first and the move deletes the former-key row whose key the issue takes back.",
+"F459": "issue_former_keys table plus issue_change_events.issue_key with its backfill",
 "F46": "The picker is workspace-scoped: both boards sit in the resolved acting workspace, so no move crosses a workspace. A hand-crafted POST naming a foreign board answers the uniform not-found page.",
+"F460": "board search resolves a key no issue on this board holds through the former-key read",
+"F461": "the old issue address answers a pointer to the new home, or the uniform not-found page",
+"F462": "No shipped table or column holds a key an issue left; change-event text is prose, not a key index, and parsing it would make search depend on copy.",
+"F463": "The one board search handler and its pure filter_matches; the former-key branch joins it rather than adding a second search surface.",
+"F464": "The owner of the issue address routes; the pointer belongs in the handler that already answers that address.",
+"F465": "Adds the former-key table and the change-row key column with its backfill.",
+"F466": "Former-key branch and the pointer row.",
+"F467": "Answers a 303 pointer where it answered a bare not-found.",
+"F468": "Reads e.issue_key instead of composing the key from the issue current project.",
+"F469": "The project change report reads the new issue_key column instead of composing the key from the issue current project.",
 "F47": "Out of scope by authority: moving inside one board, merging or splitting projects, bulk edits other than move, and undo. A moved issue returns only by a second move.",
 "F48": "Comments and attachments carry issue_id and workspace_id but no project_id, so they follow the issue with no write. issue_change_events carries project_id, so only the rows this move writes name the target project.",
 "F49": "HTTP: GET /team/{team_slug}/project/{project_slug} renders select mode, the tick boxes and the Move to picker; POST /team/{team_slug}/project/{project_slug}/issues/move with _csrf, repeated issue numbers and one target board address performs the move",
