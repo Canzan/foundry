@@ -281,20 +281,19 @@ impl Store {
             .execute(&mut *tx)
             .await?;
 
-            // The key the issue LEAVES BEHIND (K15). Written here, inside the
-            // move's own transaction and after its guards, so a rolled-back
-            // move leaves no pointer and a committed one always leaves exactly
-            // one: a member holding `WEB-3` reaches the issue through this row
-            // alone, in search and at the old address.
+            // Two statements about the pointer table, and both are about the
+            // SAME constraint: `UNIQUE (workspace_id, key_prefix, number)`,
+            // one old key names at most one issue.
             //
-            // The DELETE first: `UNIQUE (workspace_id, key_prefix, number)`
-            // says one old key names one issue, and the key this issue is
-            // taking now must name the LIVE issue, not a pointer. A board's
-            // counter only ever grows, so the only way a number it is handing
-            // out was ever left behind is a database whose counter moved
-            // backwards behind the application (a restore, a hand repair). In
-            // that database the stale pointer goes and the move still commits,
-            // rather than the whole batch aborting on a unique violation.
+            // Each statement names a DIFFERENT key, and in one workspace a
+            // board's key prefix is its own, so the key the issue TAKES
+            // (`PLAT-7`) is never the key it LEAVES (`WEB-3`) and the two
+            // cannot collide with each other.
+            //
+            // (a) The key the issue TAKES must name the LIVE issue, not a
+            //     pointer: a reader of `PLAT-7` has to land on the card that
+            //     holds `PLAT-7` today, with no redirect in front of it. So a
+            //     former-key row sitting on the number just allocated goes.
             sqlx::query(
                 "DELETE FROM issue_former_keys
                   WHERE workspace_id = $1 AND key_prefix = $2 AND number = $3",
@@ -304,10 +303,38 @@ impl Store {
             .bind(row.new_number)
             .execute(&mut *tx)
             .await?;
+
+            // (b) The key the issue LEAVES BEHIND (K15). Written here, inside
+            //     the move's own transaction and after its guards, so a
+            //     rolled-back move leaves no pointer and a committed one always
+            //     leaves exactly one: a member holding `WEB-3` reaches the
+            //     issue through this row alone, in search and at the old
+            //     address.
+            //
+            //     ONE idempotent statement, because the key being left may
+            //     ALREADY carry a pointer. A board's counter only ever grows
+            //     under the application, but a database whose counter moved
+            //     backwards behind it (a restore, a hand repair) hands `WEB-3`
+            //     out a second time: the first holder left the pointer when it
+            //     moved, and the second holder is now leaving the same key. A
+            //     plain INSERT raises 23505 there and turns a legal move into a
+            //     500 (the former DELETE guarded only the key being TAKEN, and
+            //     these are different keys). The upsert repoints the row at the
+            //     issue that is leaving NOW — the one a reader of `WEB-3` must
+            //     reach, since the earlier holder no longer answers to it
+            //     either — and the batch commits. On that conflict the row
+            //     keeps its original `id` (the fresh v7 id bound below is
+            //     discarded) while `created_at` advances to this transaction's
+            //     `now()`, so `id` order does not track the latest write;
+            //     nothing reads either column (find_issue_by_former_key reads
+            //     neither).
             sqlx::query(
                 "INSERT INTO issue_former_keys
                       (id, workspace_id, issue_id, key_prefix, number)
-                  VALUES ($1, $2, $3, $4, $5)",
+                  VALUES ($1, $2, $3, $4, $5)
+                      ON CONFLICT (workspace_id, key_prefix, number)
+                      DO UPDATE SET issue_id = EXCLUDED.issue_id,
+                                    created_at = EXCLUDED.created_at",
             )
             .bind(uuid::Uuid::now_v7())
             .bind(ctx.workspace_id)

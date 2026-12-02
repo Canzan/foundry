@@ -430,6 +430,205 @@ async fn a_selection_naming_an_absent_issue_moves_nothing_at_all() {
 }
 
 // ===========================================================================
+// K15 — a rolled-back counter, and the TWO keys one move touches: the key it
+// leaves (which may already carry a pointer) and the key it takes (which may
+// still carry one)
+// ===========================================================================
+
+/// Every issue a former key names, so a claim about WHO it points at and a
+/// claim about HOW MANY rows hold it are read from the same population.
+async fn former_key_owners(
+    store: &Store,
+    workspace_id: uuid::Uuid,
+    key_prefix: &str,
+    number: i32,
+) -> Vec<uuid::Uuid> {
+    let rows: Vec<(uuid::Uuid,)> = sqlx::query_as(
+        "SELECT issue_id FROM issue_former_keys
+          WHERE workspace_id = $1 AND key_prefix = $2 AND number = $3
+          ORDER BY issue_id ASC",
+    )
+    .bind(workspace_id)
+    .bind(key_prefix)
+    .bind(number)
+    .fetch_all(store.pool())
+    .await
+    .expect("read the pointers at that key");
+    rows.into_iter().map(|(issue_id,)| issue_id).collect()
+}
+
+/// A board whose counter moved BACKWARDS behind the application (a restore, a
+/// hand repair) hands one number out twice — so the key the second holder
+/// LEAVES is a key the first holder already left. The move must still commit,
+/// and `WEB-1` must then name the card that holds it last.
+///
+/// `UNIQUE (workspace_id, key_prefix, number)` is what makes this reachable at
+/// all: a plain INSERT raises 23505 and the whole legal batch answers 500. The
+/// writer's defensive DELETE does not cover it — that one names the key the
+/// issue TAKES (`PLAT-n`), which is a different key.
+///
+/// Both pointers here are written by the PRODUCTION path: the first move
+/// leaves `WEB-1`, the counter is then rolled back the way a restore would
+/// leave it, and the second card seeded at `WEB-1` moves in turn.
+#[tokio::test]
+async fn a_move_leaving_a_key_that_already_has_a_pointer_still_commits() {
+    let (base, _container) = fresh_postgres().await;
+    let store = migrated_store(&base).await;
+    let (workspace, actor) = seed_workspace(&store).await;
+    let web = seed_board(&store, workspace, "Web", "WEB", &["Todo"]).await;
+    let platform = seed_board(&store, workspace, "Platform", "PLAT", &["Triage"]).await;
+    let moved_first = seed_card(&store, workspace, &web, actor, 1, "Todo", 0).await;
+
+    let ticked = BulkMoveSelection::try_new(&[1]).expect("one ticked issue");
+    assert_eq!(
+        store
+            .move_issues_to_project(&context(workspace, &web, &platform, actor), &ticked)
+            .await
+            .expect("the first move answers"),
+        MoveOutcome::Moved { count: 1 },
+        "the first card moves off Web, leaving WEB-1 behind"
+    );
+    assert_eq!(
+        former_key_owners(&store, workspace, "WEB", 1).await,
+        vec![moved_first],
+        "ARRANGEMENT: WEB-1 must already point at the FIRST card, else the \
+         repoint below is not observed at all"
+    );
+
+    // The counter as a restore left it: back on a number Web has handed out.
+    sqlx::query("UPDATE projects SET next_issue_number = 1 WHERE id = $1")
+        .bind(web.project_id)
+        .execute(store.pool())
+        .await
+        .expect("roll the board's counter back");
+    let moved_second = seed_card(&store, workspace, &web, actor, 1, "Todo", 0).await;
+
+    let ticked = BulkMoveSelection::try_new(&[1]).expect("one ticked issue");
+    let outcome = store
+        .move_issues_to_project(&context(workspace, &web, &platform, actor), &ticked)
+        .await
+        .expect("a move that leaves an already-pointed key must not be a store error");
+
+    assert_eq!(
+        outcome,
+        MoveOutcome::Moved { count: 1 },
+        "the second card's move is legal: it must commit, not refuse"
+    );
+    assert_eq!(
+        former_key_owners(&store, workspace, "WEB", 1).await,
+        vec![moved_second],
+        "WEB-1 must name exactly the card that left it LAST — one key, one \
+         issue, and the holder a reader of WEB-1 is looking for"
+    );
+    assert_eq!(
+        numbers_on(&store, &platform).await,
+        vec![1, 2],
+        "both cards landed on Platform, each with its own number"
+    );
+}
+
+/// Which card holds `number` on a board, by identity — so "reachable at its
+/// own current key" names a CARD and not a row count.
+async fn card_at(store: &Store, board: &Board, number: i32) -> Option<uuid::Uuid> {
+    let row: Option<(uuid::Uuid,)> =
+        sqlx::query_as("SELECT id FROM issues WHERE project_id = $1 AND number = $2")
+            .bind(board.project_id)
+            .bind(number)
+            .fetch_optional(store.pool())
+            .await
+            .expect("read the card at that key");
+    row.map(|(id,)| id)
+}
+
+/// The mirror of the case above, on the OTHER key the same move touches. The
+/// same rolled-back counter reaches it: `PLAT-1` was left behind by a card
+/// that moved OFF Platform, and the next move INTO Platform is handed that
+/// very number again. A key a live card holds must resolve to that card
+/// DIRECTLY, with no pointer in front of it, so the row left at `PLAT-1` goes.
+///
+/// This is the writer's OTHER statement — the DELETE on the key the issue
+/// TAKES — and it is what the upsert on the key the issue LEAVES does not and
+/// must not do. A mutant that drops the DELETE leaves `PLAT-1` naming the card
+/// that left Platform while another card holds it; one that deletes the LEAVE
+/// key instead loses the `WEB-2` pointer asserted below.
+///
+/// The pointer is read as a row rather than through
+/// `find_issue_by_former_key`: that port answers only a member of the board
+/// the card is on now, and this file's fixture seeds no team membership. The
+/// port-level law is `issue_former_keys.rs`'s L8.
+#[tokio::test]
+async fn a_move_taking_a_key_that_still_has_a_pointer_makes_it_a_live_key_again() {
+    let (base, _container) = fresh_postgres().await;
+    let store = migrated_store(&base).await;
+    let (workspace, actor) = seed_workspace(&store).await;
+    let web = seed_board(&store, workspace, "Web", "WEB", &["Todo"]).await;
+    let platform = seed_board(&store, workspace, "Platform", "PLAT", &["Triage"]).await;
+    let left_platform = seed_card(&store, workspace, &platform, actor, 1, "Triage", 0).await;
+
+    // The pointer at PLAT-1, written by the production path: the card that
+    // held it moved OFF Platform and onto Web.
+    let ticked = BulkMoveSelection::try_new(&[1]).expect("one ticked issue");
+    assert_eq!(
+        store
+            .move_issues_to_project(&context(workspace, &platform, &web, actor), &ticked)
+            .await
+            .expect("the outbound move answers"),
+        MoveOutcome::Moved { count: 1 },
+        "the card moves off Platform, leaving PLAT-1 behind"
+    );
+    assert_eq!(
+        former_key_owners(&store, workspace, "PLAT", 1).await,
+        vec![left_platform],
+        "ARRANGEMENT: PLAT-1 must already point at the card that left, else the \
+         deletion below is not observed at all"
+    );
+
+    // The counter as a restore left it: Platform will hand out 1 again.
+    sqlx::query("UPDATE projects SET next_issue_number = 1 WHERE id = $1")
+        .bind(platform.project_id)
+        .execute(store.pool())
+        .await
+        .expect("roll the target board's counter back");
+    let arrives_on_platform = seed_card(&store, workspace, &web, actor, 2, "Todo", 1).await;
+
+    let ticked = BulkMoveSelection::try_new(&[2]).expect("one ticked issue");
+    let outcome = store
+        .move_issues_to_project(&context(workspace, &web, &platform, actor), &ticked)
+        .await
+        .expect("a move that takes an already-pointed key must not be a store error");
+
+    assert_eq!(
+        outcome,
+        MoveOutcome::Moved { count: 1 },
+        "the inbound move is legal: it must commit, not refuse"
+    );
+    assert_eq!(
+        card_at(&store, &platform, 1).await,
+        Some(arrives_on_platform),
+        "the arriving card must hold PLAT-1, the number the counter handed out"
+    );
+    assert!(
+        former_key_owners(&store, workspace, "PLAT", 1)
+            .await
+            .is_empty(),
+        "PLAT-1 is a LIVE key again: a reader of it must land on the card that \
+         holds it, so no former-key row may stand in front of it"
+    );
+    assert_eq!(
+        former_key_owners(&store, workspace, "WEB", 2).await,
+        vec![arrives_on_platform],
+        "the key the card LEFT is a different key, and it keeps its pointer: \
+         WEB-2 must still reach the card that moved"
+    );
+    assert_eq!(
+        card_at(&store, &web, 1).await,
+        Some(left_platform),
+        "the earlier card is untouched by any of this — it is still reachable \
+         at WEB-1, the key it holds now"
+    );
+}
+
+// ===========================================================================
 // The races the design named as risks (Y4, Y7, noLockCycleIsEverReached) —
 // observed, not reasoned about. These are the only tests here that need real
 // concurrency, so they take a multi-thread runtime; everything above is
