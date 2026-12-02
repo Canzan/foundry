@@ -93,6 +93,24 @@ A refused move tells the member plainly that nothing was moved; silence is not a
 Confirmed
 
 
+```text
+Old-key reachability, refined after EXAMINE: searching for a moved issue's former key finds the issue under its new key; the source board's change report keeps its pre-move rows under the key the issue had then (history is never relabeled); and the old issue address answers a pointer to the new home for a viewer who can open the issue's current board, while any other viewer keeps the uniform not-found.
+```
+
+#### Status
+
+Confirmed
+
+
+```text
+Refusal copy names the real cause: moving issues to the board they are already on is refused as exactly that, never as advice to pick a different board from a list that may be empty. The uniform not-found for unoffered targets stays: through the real pages an unwritable board is never offered, so the clear-refusal promise binds the reachable refusals.
+```
+
+#### Status
+
+Confirmed
+
+
 ## Journey
 
 ```text

@@ -346,7 +346,7 @@
 "C": 2,
 "D": 16,
 "E": 6,
-"F": 426,
+"F": 428,
 "K": 14,
 "L": 7,
 "N": 10,
@@ -2119,6 +2119,8 @@
 "F424": "E5 picker contents follow write rights, and a picked target is accepted. In one state, two viewers: Priya (member of both teams) opens the Identity Platform board and the move form offers exactly one target, \"target one of: general/sandbox\", labelled Sandbox. Lena (team Backend only) opens the same URL: the page reads \"No other boards\", the move form carries no target field at all, and the string Sandbox appears nowhere on her page, not as an option, a link or a name. The only variable between the two captures is team membership. Priya then posted the picker value general/sandbox and the move was accepted (200, final-url the Sandbox board, three cards moved).",
 "F425": "E6 a refused move changes nothing. Lena POSTed .../identity-platform/issues/move with target=general/sandbox (a board she cannot write) and with target=no-team/no-project; both answered 404 and both captures are byte-identical (cmp) to the POST against a never-existed board path, so a refusal reveals nothing. Her same-board POST target=backend/identity-platform answered 422 and re-rendered her board with \"Nothing was moved: those issues are already on this board.\" After the three refusals the Identity Platform board still showed AUTH-3, AUTH-1 in Backlog and AUTH-2 in In-Progress, Sandbox still showed only GEN-2, GEN-1, both change reports read \"No changes yet.\" and \"No status changes yet.\", and the mail double held the same 2 messages (two old workspace invitations) as before, so no issue, no re-key, no history row and no outbox row was written.",
 "F426": "E6 the refused member is not told the move did not happen. The only answer a member gets when the move exceeds her rights is the uniform page \"Not found - The requested resource does not exist or is not available.\": it names no move, no selection and no next step, does not re-render her board, and is byte-identical to a never-existed address, so it does not say that her move was refused. The one refusal that does speak, the same-board 422, tells her to \"Choose a different board in the Move to list\" while the same page reads \"No other boards\" and renders no list, so its advice cannot be followed.",
+"F427": "Old-key reachability, refined after EXAMINE: searching for a moved issue's former key finds the issue under its new key; the source board's change report keeps its pre-move rows under the key the issue had then (history is never relabeled); and the old issue address answers a pointer to the new home for a viewer who can open the issue's current board, while any other viewer keeps the uniform not-found.",
+"F428": "Refusal copy names the real cause: moving issues to the board they are already on is refused as exactly that, never as advice to pick a different board from a list that may be empty. The uniform not-found for unoffered targets stays: through the real pages an unwritable board is never offered, so the clear-refusal promise binds the reachable refusals.",
 "F43": "Lane facts: lanes.slug matches ^[a-z][a-z0-9_]*, UNIQUE (project_id, slug); label is 1 to 64 characters with no unique constraint; a live project always has at least one lane, so the first-lane fallback is total.",
 "F44": "Target addresses come only from Store::list_projects_for_workspace, the one member-scoped project list; check-arch member-scoped-read-owner forbids a workspace-wide project read under crates/foundry-app/src outside instance_admin.rs. The picker therefore cannot offer a board the mover is not a member of.",
 "F45": "Every new store query that filters on a slug, a key prefix or an issue number also compares workspace_id, team_id or project_id to a bound parameter in the same disjunct (check-arch store-natural-key-scoped).",
@@ -2206,6 +2208,18 @@
 "kind": "Confirmed"
 },
 "text": "F27"
+},
+{
+"status": {
+"kind": "Confirmed"
+},
+"text": "F427"
+},
+{
+"status": {
+"kind": "Confirmed"
+},
+"text": "F428"
 }
 ],
 "journey": [
