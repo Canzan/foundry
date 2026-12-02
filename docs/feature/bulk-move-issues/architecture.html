@@ -174,12 +174,12 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 
 <h4>D3</h4>
 
-<pre><code>Re-key: one block allocation under the target project row lock, UPDATE live_projects SET next_issue_number = next_issue_number + N WHERE id = target RETURNING next_issue_number - N, giving base; the batch takes base to base+N-1 in source number ascending order. UNIQUE (project_id, number) stays the schema guard. No source number travels with the issue.
+<pre><code>Re-key: one atomic statement is both the allocator and the target liveness and exhaustion guard - UPDATE live_projects SET next_issue_number = next_issue_number + N WHERE id = target AND next_issue_number &lt;= 2147483647 - N RETURNING next_issue_number - N. It returns base, and returning no row means the target is not live or would leave the INTEGER range, which refuses the whole move with nothing written. The batch takes base to base+N-1 in source number ascending order. UNIQUE (project_id, number) stays the schema guard. No source number travels with the issue.
 </code></pre>
 
 <h4>D5</h4>
 
-<pre><code>Lock order: the transaction takes lock_live_project on both projects ordered by project uuid ascending before its first write, satisfying project-lifecycle-write-guard for the source and the target and making a wait cycle between two concurrent moves of the same pair unreachable.
+<pre><code>Lock order, with no lock upgrade: the TARGET project needs no separate lock_live_project, because its allocating statement IS its liveness guard, exactly as insert_issue_with_outbox reads it (crates/foundry-store/src/lib.rs:1983-1988) - the UPDATE on live_projects takes FOR NO KEY UPDATE itself, so returning no row means gone or exhausted and the move refuses. Only the SOURCE project takes an explicit lock_live_project. The two live_projects row locks are still taken in ascending project uuid order, so when the target uuid sorts first the allocating UPDATE runs before the source guard: that keeps the order total for every pair of concurrent moves, including two movers moving in opposite directions, which is what makes a wait cycle unreachable. No row is ever held at FOR KEY SHARE and then written in the same transaction, so the mover never queues behind a project delete waiting on its own row.
 </code></pre>
 
 <h4>D6</h4>
@@ -246,7 +246,7 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 
 <h4>K3</h4>
 
-<pre><code>issues.number is INTEGER with UNIQUE (project_id, number); projects.next_issue_number is INTEGER. The block allocation uses a checked add, so a target whose counter plus the batch size would leave the i32 range refuses with NumbersExhausted instead of wrapping.
+<pre><code>issues.number is INTEGER with UNIQUE (project_id, number); projects.next_issue_number is INTEGER. The allocating statement carries its own range guard, AND next_issue_number &lt;= 2147483647 - N, so a target that would leave the INTEGER range returns no row and the move refuses with NumbersExhausted instead of wrapping.
 </code></pre>
 
 <h4>K4</h4>
@@ -996,9 +996,9 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 <pre><code>No state has two movers each waiting for a project the other holds, so two concurrent moves of the same pair cannot deadlock.
 </code></pre>
 
-<p>lock_live_project taken in ascending project uuid order</p>
+<p>the two live_projects row locks of one move, taken in ascending project uuid order: lock_live_project on the source and the allocating UPDATE on the target, with no row locked shared and then written</p>
 
-<p>crates/foundry-store/src/project_lifecycle.rs:186</p>
+<p>crates/foundry-store/src/issue_move.rs</p>
 
 <h5>Atoms</h5>
 
@@ -1026,9 +1026,9 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 
 <p>lockOwner</p>
 
-<p>the FOR NO KEY UPDATE row lock lock_live_project holds</p>
+<p>which mover holds a live_projects row: FOR KEY SHARE through lock_live_project on the source project, FOR NO KEY UPDATE through the allocating UPDATE on the target project</p>
 
-<p>crates/foundry-store/src/project_lifecycle.rs:186</p>
+<p>crates/foundry-store/src/issue_move.rs</p>
 
 <pre><code>one lock acquisition per step; a wait is a state, not a blocking call
 </code></pre>
@@ -1094,7 +1094,7 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 
 <h5>Mutants</h5>
 
-<h6>N1</h6>
+<h6>N6</h6>
 
 <pre><code>The plan keeps each source number instead of taking one from the allocated block.
 </code></pre>
@@ -1103,16 +1103,16 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 
 <p>everyIssueNumberIsUniqueInItsProject</p>
 
-<h6>N2</h6>
+<h6>N7</h6>
 
-<pre><code>map_lane returns the source lane slug unconditionally instead of falling back to the first lane.
+<pre><code>map_lane returns the source lane unconditionally instead of falling back to the first lane.
 </code></pre>
 
 <h6>Kills</h6>
 
 <p>everyIssueSitsInALaneOfItsOwnProject</p>
 
-<h6>N3</h6>
+<h6>N8</h6>
 
 <pre><code>The commit moves only the lowest-numbered ticked issue while still reporting the whole batch.
 </code></pre>
@@ -1121,7 +1121,7 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 
 <p>aMoveIsAllOrNothing</p>
 
-<h6>N4</h6>
+<h6>N9</h6>
 
 <pre><code>The commit drops the target-side membership guard.
 </code></pre>
@@ -1130,7 +1130,7 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 
 <p>onlyAMemberOfBothBoardsEverMovesAnIssue</p>
 
-<h6>N5</h6>
+<h6>N10</h6>
 
 <pre><code>Locks are taken in request order (source then target) instead of the total project order.
 </code></pre>

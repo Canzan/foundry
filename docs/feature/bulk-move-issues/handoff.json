@@ -346,10 +346,10 @@
 "C": 2,
 "D": 16,
 "E": 6,
-"F": 412,
+"F": 416,
 "K": 14,
 "L": 7,
-"N": 5,
+"N": 10,
 "P": 2,
 "S": 2,
 "T": 3,
@@ -505,7 +505,7 @@
 },
 {
 "id": "K3",
-"text": "F42"
+"text": "F415"
 },
 {
 "id": "K4",
@@ -597,11 +597,11 @@
 },
 {
 "id": "D3",
-"text": "F30"
+"text": "F413"
 },
 {
 "id": "D5",
-"text": "F32"
+"text": "F414"
 },
 {
 "id": "D6",
@@ -844,8 +844,8 @@
 "atomicity": "F158",
 "kind": "State",
 "name": "lockOwner",
-"site": "crates/foundry-store/src/project_lifecycle.rs:186",
-"symbol": "the FOR NO KEY UPDATE row lock lock_live_project holds"
+"site": "crates/foundry-store/src/issue_move.rs",
+"symbol": "which mover holds a live_projects row: FOR KEY SHARE through lock_live_project on the source project, FOR NO KEY UPDATE through the allocating UPDATE on the target project"
 },
 {
 "kind": "State",
@@ -878,35 +878,35 @@
 "mutants": [
 {
 "description": "F166",
-"id": "N1",
+"id": "N6",
 "kills": [
 "everyIssueNumberIsUniqueInItsProject"
 ]
 },
 {
-"description": "F167",
-"id": "N2",
+"description": "F416",
+"id": "N7",
 "kills": [
 "everyIssueSitsInALaneOfItsOwnProject"
 ]
 },
 {
 "description": "F168",
-"id": "N3",
+"id": "N8",
 "kills": [
 "aMoveIsAllOrNothing"
 ]
 },
 {
 "description": "F169",
-"id": "N4",
+"id": "N9",
 "kills": [
 "onlyAMemberOfBothBoardsEverMovesAnIssue"
 ]
 },
 {
 "description": "F170",
-"id": "N5",
+"id": "N10",
 "kills": [
 "noLockCycleIsEverReached"
 ]
@@ -945,9 +945,9 @@
 {
 "kind": "Invariant",
 "name": "noLockCycleIsEverReached",
-"site": "crates/foundry-store/src/project_lifecycle.rs:186",
+"site": "crates/foundry-store/src/issue_move.rs",
 "statement": "F157",
-"symbol": "lock_live_project taken in ascending project uuid order"
+"symbol": "the two live_projects row locks of one move, taken in ascending project uuid order: lock_live_project on the source and the allocating UPDATE on the target, with no row locked shared and then written"
 }
 ]
 }
@@ -1796,7 +1796,6 @@
 "F164": "Numbers are unbounded integers; the INTEGER range and the 100-issue cap are outside the model.",
 "F165": "Locks are taken one at a time in the total project order, which is how the runtime orders lock_live_project by project uuid.",
 "F166": "The plan keeps each source number instead of taking one from the allocated block.",
-"F167": "map_lane returns the source lane slug unconditionally instead of falling back to the first lane.",
 "F168": "The commit moves only the lowest-numbered ticked issue while still reporting the whole batch.",
 "F169": "The commit drops the target-side membership guard.",
 "F17": "Where each issue lands is predictable and visible: a moved issue appears in the target lane that has the same name as the lane it left, and when the target board has no lane of that name it appears in the first lane of the target board; the member can see where every moved issue landed.",
@@ -1940,7 +1939,6 @@
 "F297": "The rail keeps reading it unchanged.",
 "F298": "The slice only adds a gate arm, a refusal mapping and an exclusion to the offering S1 creates; no shipped structure needs a preserving move first, and S1 already lifted the one shared store helper.",
 "F3": "From a board's select mode, a member moves the ticked issues to another board they can open; the issues leave this board, appear on the target board re-keyed under its prefix, and land in the target's same-named lane or else its first lane",
-"F30": "Re-key: one block allocation under the target project row lock, UPDATE live_projects SET next_issue_number = next_issue_number + N WHERE id = target RETURNING next_issue_number - N, giving base; the batch takes base to base+N-1 in source number ascending order. UNIQUE (project_id, number) stays the schema guard. No source number travels with the issue.",
 "F300": "Change history carries the origin: per moved issue one issue_change_events row with field project, old_value naming the source board and the old key (for example AUTH-9 on Sandbox) and new_value the new key, plus one row with field status only when the mapped lane differs from the lane the issue left. Both go through the shared record_issue_change writer with the target project_id; report.html renders any field value as text, so no template change is needed. Rows written before the move keep the project they were written under.",
 "F301": "Every refusal answers in words, never with silence: a validation refusal (empty selection, over the cap, same board, exhausted numbers) re-renders the board with the form-error contract message stating that nothing was moved and why, and an addressing refusal (a target the mover cannot write or that does not exist) answers the one uniform not-found page, which states plainly that the board is not there and leaves both boards untouched. Non-enumerability and a plain refusal hold together because the uniform page is itself the refusal.",
 "F302": "The placement of a moved issue is the target lane whose label is byte-equal to the label of the lane it left, taking the lowest position when two target lanes share that label, and otherwise the target lane with the lowest position; the chosen row is always a member of the target lane rows and its slug becomes the issue state.",
@@ -1961,7 +1959,6 @@
 "F317": "A mover that dropped a card into any list of the target board, including one that does not match the list the card left, still shows these three keys; only the landing-list test pins which list each card reaches",
 "F318": "After that move, the member opens the board she moved the three issues off",
 "F319": "That board shows only the one card she did not tick, and none of the three ticked issues",
-"F32": "Lock order: the transaction takes lock_live_project on both projects ordered by project uuid ascending before its first write, satisfying project-lifecycle-write-guard for the source and the target and making a wait cycle between two concurrent moves of the same pair unreachable.",
 "F320": "The issues she moved are no longer on the board she cleared, and the one she left alone is untouched",
 "F321": "A mover that sent the three issues to a board other than the one she picked still empties this board; only the arrival test names where they went",
 "F322": "After that move, the member opens the board the issues arrived on and reads its two lists top to bottom",
@@ -2063,7 +2060,10 @@
 "F410": "It decodes with no error, the two fields the move added are ignored rather than breaking it, its version is unchanged, and the card it carries names the new key and the landing list",
 "F411": "Somebody watching the target board sees the moved card arrive with the key and list it really has, and nothing watching the stream breaks because a move happened",
 "F412": "An announcement that decodes cleanly but is never written at all for a committed move would pass here; what a watcher receives is not observed by this oracle, which reads the boards on a fresh look",
-"F42": "issues.number is INTEGER with UNIQUE (project_id, number); projects.next_issue_number is INTEGER. The block allocation uses a checked add, so a target whose counter plus the batch size would leave the i32 range refuses with NumbersExhausted instead of wrapping.",
+"F413": "Re-key: one atomic statement is both the allocator and the target liveness and exhaustion guard - UPDATE live_projects SET next_issue_number = next_issue_number + N WHERE id = target AND next_issue_number <= 2147483647 - N RETURNING next_issue_number - N. It returns base, and returning no row means the target is not live or would leave the INTEGER range, which refuses the whole move with nothing written. The batch takes base to base+N-1 in source number ascending order. UNIQUE (project_id, number) stays the schema guard. No source number travels with the issue.",
+"F414": "Lock order, with no lock upgrade: the TARGET project needs no separate lock_live_project, because its allocating statement IS its liveness guard, exactly as insert_issue_with_outbox reads it (crates/foundry-store/src/lib.rs:1983-1988) - the UPDATE on live_projects takes FOR NO KEY UPDATE itself, so returning no row means gone or exhausted and the move refuses. Only the SOURCE project takes an explicit lock_live_project. The two live_projects row locks are still taken in ascending project uuid order, so when the target uuid sorts first the allocating UPDATE runs before the source guard: that keeps the order total for every pair of concurrent moves, including two movers moving in opposite directions, which is what makes a wait cycle unreachable. No row is ever held at FOR KEY SHARE and then written in the same transaction, so the mover never queues behind a project delete waiting on its own row.",
+"F415": "issues.number is INTEGER with UNIQUE (project_id, number); projects.next_issue_number is INTEGER. The allocating statement carries its own range guard, AND next_issue_number <= 2147483647 - N, so a target that would leave the INTEGER range returns no row and the move refuses with NumbersExhausted instead of wrapping.",
+"F416": "map_lane returns the source lane unconditionally instead of falling back to the first lane.",
 "F43": "Lane facts: lanes.slug matches ^[a-z][a-z0-9_]*, UNIQUE (project_id, slug); label is 1 to 64 characters with no unique constraint; a live project always has at least one lane, so the first-lane fallback is total.",
 "F44": "Target addresses come only from Store::list_projects_for_workspace, the one member-scoped project list; check-arch member-scoped-read-owner forbids a workspace-wide project read under crates/foundry-app/src outside instance_admin.rs. The picker therefore cannot offer a board the mover is not a member of.",
 "F45": "Every new store query that filters on a slug, a key prefix or an issue number also compares workspace_id, team_id or project_id to a bound parameter in the same disjunct (check-arch store-natural-key-scoped).",

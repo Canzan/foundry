@@ -132,8 +132,7 @@ pub async fn move_issues(
                 &user,
                 &team_slug,
                 &project_slug,
-                Some(message),
-                StatusCode::UNPROCESSABLE_ENTITY,
+                crate::projects::BoardAnswer::refused_move(message),
             )
             .await
         }

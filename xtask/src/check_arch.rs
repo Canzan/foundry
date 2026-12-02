@@ -9281,6 +9281,23 @@ const WRITE_GUARD_ALLOW_LIST: [(&str, &[(&str, &str)]); 4] = [
 /// Issue create's attempt, whose counter `UPDATE live_projects` is its guard.
 const ISSUE_CREATE_ATTEMPT: &str = "insert_issue_attempt";
 
+/// The named owner of the block-allocating counter statement
+/// (`crates/foundry-store/src/issue_move.rs::allocate_number_block`,
+/// bulk-move-issues D3).
+///
+/// Calling it before the first write is the SAME guard as spelling that
+/// `UPDATE live_projects SET next_issue_number …` inline, which this rule
+/// already accepts for issue create: the statement's own `WHERE` names
+/// `live_projects`, so it queues behind a held project delete and, once that
+/// delete commits, matches no live row — nothing can land under a deleted
+/// project. The arm exists because the cross-project mover must take the two
+/// project rows in ascending uuid order, so its counter statement is sometimes
+/// its FIRST row acquisition and sometimes its second, and naming the one
+/// owner of that statement is what lets the rule read either order. Like the
+/// inline arm, it says nothing about any OTHER project the writer touches;
+/// that is what the explicit `lock_live_project` call is for.
+const BLOCK_ALLOCATOR: &str = "allocate_number_block";
+
 const WRITE_GUARD_CALL: &str = "lock_live_project";
 const WRITE_GUARD_ID: &str = "project-lifecycle-write-guard";
 const WRITE_GUARD_STORE_SRC: &str = "crates/foundry-store/src";
@@ -9409,11 +9426,28 @@ impl StoreFn {
     }
 
     /// A transaction-taking helper (its callers are in scope), the allow-list,
-    /// and issue create's attempt while its first SQL is the counter
-    /// `UPDATE live_projects`.
+    /// issue create's attempt while its first SQL is the counter
+    /// `UPDATE live_projects`, and any writer that calls the named owner of
+    /// that counter statement before its first write.
     fn is_exempt(&self, helpers: &BTreeSet<String>) -> bool {
-        let counter_guarded = self.name == ISSUE_CREATE_ATTEMPT && self.first_sql_is_counter;
+        let counter_guarded = (self.name == ISSUE_CREATE_ATTEMPT && self.first_sql_is_counter)
+            || self.allocates_the_block_before_its_writes(helpers);
         self.is_helper(helpers) || self.allow_listed || counter_guarded
+    }
+
+    /// TRUE when [`BLOCK_ALLOCATOR`] is called before the first write — the
+    /// extracted form of "its first SQL is the counter `UPDATE
+    /// live_projects`". An allocation AFTER a write guards nothing: the write
+    /// has already landed, which is the whole failure this rule names.
+    fn allocates_the_block_before_its_writes(&self, helpers: &BTreeSet<String>) -> bool {
+        let Some(first_write) = self.writes(helpers).into_iter().min() else {
+            return false;
+        };
+        call_offsets(&self.body, BLOCK_ALLOCATOR)
+            .into_iter()
+            .map(|at| self.body_start + at)
+            .min()
+            .is_some_and(|allocation| allocation < first_write)
     }
 
     /// The offsets of every write: a direct write, or a call of a writing helper.
@@ -9929,11 +9963,14 @@ mod project_lifecycle_check_arch_tests {
 
     use super::{
         check_project_lifecycle_live_reads, check_project_lifecycle_one_seam,
-        check_project_lifecycle_write_guard, rust_string_literals, RustSource,
+        check_project_lifecycle_write_guard, rust_string_literals, RustSource, BLOCK_ALLOCATOR,
     };
 
     const STORE_LIB: &str = "crates/foundry-store/src/lib.rs";
     const MODULE: &str = "crates/foundry-store/src/project_lifecycle.rs";
+    /// The cross-project mover, which owns the block-allocating counter
+    /// statement the guard rule reads as its own arm (bulk-move-issues D3/D5).
+    const ISSUE_MOVE: &str = "crates/foundry-store/src/issue_move.rs";
     const VERIFY_EXPORT: &str = "crates/foundry-store/src/verify_export.rs";
     const LEGACY_SEAM: &str = "crates/foundry-store/src/name_rule_legacy_seam.rs";
     const ADMIN_CLI: &str = "crates/foundry-app/src/admin_cli.rs";
@@ -10981,7 +11018,99 @@ macro_rules! renumber_sql {
             module.contains("fn lock_live_project("),
             "ANTI-VACUITY: the module is expected to define the guard"
         );
+        let mover = std::fs::read_to_string(root.join(ISSUE_MOVE)).expect("the mover exists");
+        assert!(
+            mover.contains(&format!("fn {BLOCK_ALLOCATOR}(")),
+            "ANTI-VACUITY: the cross-project mover is expected to own the block-allocating \
+             counter statement under that name, which is the guard arm below"
+        );
+        assert!(
+            mover.contains("lock_live_project(&mut tx, ctx.source_project_id)"),
+            "ANTI-VACUITY: the mover is expected to keep the EXPLICIT guard on the board the \
+             issues leave; the allocator arm only speaks for the board they land on"
+        );
         assert!(violations.is_empty(), "{violations:?}");
+    }
+
+    /// The new arm, in the shape the mover uses: the counter statement lives
+    /// behind its named owner (the mover takes the two project rows in
+    /// ascending uuid order, so that statement is sometimes its FIRST
+    /// acquisition), and the writer calls it before its first write.
+    #[test]
+    fn write_guard_a_writer_calling_the_block_allocator_before_its_write_passes() {
+        const FILE: &str = "crates/foundry-store/src/issue_move.rs";
+        let tree = guard_tree(&[(
+            FILE,
+            r##"async fn allocate_number_block(&self, tx: &mut Transaction<'_, Postgres>) -> Result<Option<i32>, StoreError> {
+    let row: Option<(i32,)> = sqlx::query_as("UPDATE live_projects SET next_issue_number = next_issue_number + $2 WHERE id = $1 AND next_issue_number <= $3 - $2 RETURNING next_issue_number - $2").fetch_optional(&mut **tx).await?;
+    Ok(row.map(|(base,)| base))
+}
+
+async fn move_issues_attempt(&self, project_id: Uuid) -> Result<(), StoreError> {
+    let mut tx = self.pool.begin().await?;
+    let Some(_base) = self.allocate_number_block(&mut tx).await? else {
+        return Ok(());
+    };
+    sqlx::query("UPDATE issues SET project_id = $1 WHERE id = $2").execute(&mut *tx).await?;
+    tx.commit().await?;
+    Ok(())
+}
+"##,
+        )]);
+        let violations = check_project_lifecycle_write_guard(tree.path());
+        assert!(
+            !names_writer(&violations, FILE, "move_issues_attempt"),
+            "the allocating counter statement, called by its owner's name before the write, IS \
+             the live-project guard: {violations:?}"
+        );
+        assert!(violations.is_empty(), "{violations:?}");
+    }
+
+    /// The arm is an ORDER claim, not a word: an allocation after the write
+    /// guards nothing, and a writer that calls neither the guard nor the
+    /// allocator is still flagged.
+    #[test]
+    fn write_guard_the_block_allocator_after_a_write_or_absent_is_flagged() {
+        const FILE: &str = "crates/foundry-store/src/issue_move.rs";
+        const ALLOCATOR: &str = r##"async fn allocate_number_block(&self, tx: &mut Transaction<'_, Postgres>) -> Result<Option<i32>, StoreError> {
+    let row: Option<(i32,)> = sqlx::query_as("UPDATE live_projects SET next_issue_number = next_issue_number + $2 WHERE id = $1 RETURNING next_issue_number - $2").fetch_optional(&mut **tx).await?;
+    Ok(row.map(|(base,)| base))
+}
+"##;
+        let after_the_write = format!(
+            "{ALLOCATOR}
+async fn move_issues_attempt(&self, project_id: Uuid) -> Result<(), StoreError> {{
+    let mut tx = self.pool.begin().await?;
+    sqlx::query(\"UPDATE issues SET project_id = $1 WHERE id = $2\").execute(&mut *tx).await?;
+    let Some(_base) = self.allocate_number_block(&mut tx).await? else {{
+        return Ok(());
+    }};
+    tx.commit().await?;
+    Ok(())
+}}
+"
+        );
+        let neither = format!(
+            "{ALLOCATOR}
+async fn move_issues_attempt(&self, project_id: Uuid) -> Result<(), StoreError> {{
+    let mut tx = self.pool.begin().await?;
+    sqlx::query(\"UPDATE issues SET project_id = $1 WHERE id = $2\").execute(&mut *tx).await?;
+    tx.commit().await?;
+    Ok(())
+}}
+"
+        );
+        for (form, store) in [
+            ("the allocation after the write", after_the_write),
+            ("neither the guard nor the allocation", neither),
+        ] {
+            let tree = guard_tree(&[(FILE, Box::leak(store.into_boxed_str()))]);
+            let violations = check_project_lifecycle_write_guard(tree.path());
+            assert!(
+                names_writer(&violations, FILE, "move_issues_attempt"),
+                "{form}: the writer must be flagged: {violations:?}"
+            );
+        }
     }
 
     // =======================================================================

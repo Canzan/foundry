@@ -428,3 +428,166 @@ async fn a_selection_naming_an_absent_issue_moves_nothing_at_all() {
     assert!(changes_of(&store, &platform).await.is_empty());
     assert_eq!(outbox_count(&store).await, 0);
 }
+
+// ===========================================================================
+// The races the design named as risks (Y4, Y7, noLockCycleIsEverReached) —
+// observed, not reasoned about. These are the only tests here that need real
+// concurrency, so they take a multi-thread runtime; everything above is
+// sequential.
+// ===========================================================================
+
+/// Every number the target has handed out, ascending, with its lane.
+async fn numbers_on(store: &Store, board: &Board) -> Vec<i32> {
+    let rows: Vec<(i32,)> =
+        sqlx::query_as("SELECT number FROM issues WHERE project_id = $1 ORDER BY number ASC")
+            .bind(board.project_id)
+            .fetch_all(store.pool())
+            .await
+            .expect("read the board's numbers");
+    rows.into_iter().map(|(number,)| number).collect()
+}
+
+/// Y4 / `everyIssueNumberIsUniqueInItsProject` under a CONCURRENT CREATE — the
+/// receipt's claim, which only holds if the block allocation is one atomic
+/// statement. With a SELECT-then-UPDATE pair (review finding F1) both actors
+/// read the same base: the create takes PLAT-n, the mover writes its stale
+/// base back and plans PLAT-n too, and `UNIQUE (project_id, number)` turns a
+/// legitimate move into a 500.
+///
+/// Each round runs one move and one `insert_issue_with_outbox` on the SAME
+/// target at once. Both must finish cleanly — a refusal is acceptable, an
+/// error is not — and no number may be handed out twice.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_move_and_a_concurrent_create_never_hand_out_one_number() {
+    const ROUNDS: i32 = 6;
+    let (base, _container) = fresh_postgres().await;
+    let store = migrated_store(&base).await;
+    let (workspace, actor) = seed_workspace(&store).await;
+    let web = seed_board(&store, workspace, "Web", "WEB", &["Todo"]).await;
+    let platform = seed_board(&store, workspace, "Platform", "PLAT", &["Triage"]).await;
+    for number in 1..=ROUNDS {
+        seed_card(&store, workspace, &web, actor, number, "Todo", number - 1).await;
+    }
+
+    for round in 1..=ROUNDS {
+        let context = context(workspace, &web, &platform, actor);
+        let selection = BulkMoveSelection::try_new(&[round]).expect("one ticked issue");
+        let mover = store.clone();
+        let creator = store.clone();
+        let target_id = platform.project_id;
+        let (moved, created) = tokio::join!(
+            async move { mover.move_issues_to_project(&context, &selection).await },
+            async move {
+                creator
+                    .insert_issue_with_outbox(
+                        uuid::Uuid::now_v7(),
+                        workspace,
+                        target_id,
+                        "PLAT",
+                        actor,
+                        "filed while the move ran",
+                        "",
+                    )
+                    .await
+            }
+        );
+        assert!(
+            matches!(moved, Ok(MoveOutcome::Moved { count: 1 })),
+            "round {round}: the move must commit or refuse cleanly, it answered {moved:?}"
+        );
+        created.unwrap_or_else(|err| {
+            panic!(
+                "round {round}: the shipped create must still serialise cleanly beside a move, \
+                 it answered {err:?}"
+            )
+        });
+    }
+
+    let handed_out = numbers_on(&store, &platform).await;
+    let mut distinct = handed_out.clone();
+    distinct.dedup();
+    assert_eq!(
+        distinct, handed_out,
+        "the target handed out {handed_out:?} — a number twice is the lost update the one-statement \
+         allocation exists to make impossible"
+    );
+    assert_eq!(
+        handed_out.len() as i32,
+        ROUNDS * 2,
+        "every actor of every round must hold a number of its own: {handed_out:?}"
+    );
+    assert_eq!(
+        next_number_of(&store, &platform).await,
+        ROUNDS * 2 + 1,
+        "the counter must have advanced exactly once per number handed out"
+    );
+}
+
+/// `noLockCycleIsEverReached` — two movers of ONE pair, in OPPOSITE
+/// directions, at the same time. Both `live_projects` rows are acquired in
+/// ascending project-uuid order (the source by `lock_live_project`, the target
+/// by its allocating UPDATE), so neither mover can hold what the other wants.
+/// Acquiring them in request order instead is the mutant: one side aborts with
+/// SQLSTATE 40P01 and this test sees it as an error rather than an outcome.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn two_opposite_direction_moves_of_one_pair_never_deadlock() {
+    const ROUNDS: i32 = 4;
+    let (base, _container) = fresh_postgres().await;
+    let store = migrated_store(&base).await;
+    let (workspace, actor) = seed_workspace(&store).await;
+    let web = seed_board(&store, workspace, "Web", "WEB", &["Todo"]).await;
+    let platform = seed_board(&store, workspace, "Platform", "PLAT", &["Todo"]).await;
+    // Each board keeps its own numbers 1..=ROUNDS, and each round moves one
+    // card each way, so the two movers always contend for the same pair of
+    // project rows.
+    for number in 1..=ROUNDS {
+        seed_card(&store, workspace, &web, actor, number, "Todo", number - 1).await;
+        seed_card(
+            &store,
+            workspace,
+            &platform,
+            actor,
+            number,
+            "Todo",
+            number - 1,
+        )
+        .await;
+    }
+
+    for round in 1..=ROUNDS {
+        let outbound = context(workspace, &web, &platform, actor);
+        let inbound = context(workspace, &platform, &web, actor);
+        let ticked = BulkMoveSelection::try_new(&[round]).expect("one ticked issue");
+        let back = ticked.clone();
+        let there = store.clone();
+        let and_back = store.clone();
+        let (moved_out, moved_in) = tokio::join!(
+            async move { there.move_issues_to_project(&outbound, &ticked).await },
+            async move { and_back.move_issues_to_project(&inbound, &back).await }
+        );
+        for (direction, outcome) in [
+            ("Web to Platform", moved_out),
+            ("Platform to Web", moved_in),
+        ] {
+            assert!(
+                matches!(outcome, Ok(MoveOutcome::Moved { count: 1 })),
+                "round {round}, {direction}: a wait cycle (SQLSTATE 40P01) or a lost row shows up \
+                 here as {outcome:?}"
+            );
+        }
+    }
+
+    // Nothing was lost or duplicated on the way: each board holds as many
+    // cards as it started with, and no number twice.
+    for board in [&web, &platform] {
+        let handed_out = numbers_on(&store, board).await;
+        let mut distinct = handed_out.clone();
+        distinct.dedup();
+        assert_eq!(distinct, handed_out, "{handed_out:?} holds a number twice");
+        assert_eq!(
+            handed_out.len() as i32,
+            ROUNDS,
+            "each board keeps one card per round: {handed_out:?}"
+        );
+    }
+}

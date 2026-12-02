@@ -23,13 +23,13 @@ Layers: adapter crates/foundry-app/src/issue_move.rs parses the form and renders
 #### D3
 
 ```text
-Re-key: one block allocation under the target project row lock, UPDATE live_projects SET next_issue_number = next_issue_number + N WHERE id = target RETURNING next_issue_number - N, giving base; the batch takes base to base+N-1 in source number ascending order. UNIQUE (project_id, number) stays the schema guard. No source number travels with the issue.
+Re-key: one atomic statement is both the allocator and the target liveness and exhaustion guard - UPDATE live_projects SET next_issue_number = next_issue_number + N WHERE id = target AND next_issue_number <= 2147483647 - N RETURNING next_issue_number - N. It returns base, and returning no row means the target is not live or would leave the INTEGER range, which refuses the whole move with nothing written. The batch takes base to base+N-1 in source number ascending order. UNIQUE (project_id, number) stays the schema guard. No source number travels with the issue.
 ```
 
 #### D5
 
 ```text
-Lock order: the transaction takes lock_live_project on both projects ordered by project uuid ascending before its first write, satisfying project-lifecycle-write-guard for the source and the target and making a wait cycle between two concurrent moves of the same pair unreachable.
+Lock order, with no lock upgrade: the TARGET project needs no separate lock_live_project, because its allocating statement IS its liveness guard, exactly as insert_issue_with_outbox reads it (crates/foundry-store/src/lib.rs:1983-1988) - the UPDATE on live_projects takes FOR NO KEY UPDATE itself, so returning no row means gone or exhausted and the move refuses. Only the SOURCE project takes an explicit lock_live_project. The two live_projects row locks are still taken in ascending project uuid order, so when the target uuid sorts first the allocating UPDATE runs before the source guard: that keeps the order total for every pair of concurrent moves, including two movers moving in opposite directions, which is what makes a wait cycle unreachable. No row is ever held at FOR KEY SHARE and then written in the same transaction, so the mover never queues behind a project delete waiting on its own row.
 ```
 
 #### D6
@@ -109,7 +109,7 @@ Batch bound: the Request states no bound on the number of ticked issues. Deviati
 #### K3
 
 ```text
-issues.number is INTEGER with UNIQUE (project_id, number); projects.next_issue_number is INTEGER. The block allocation uses a checked add, so a target whose counter plus the batch size would leave the i32 range refuses with NumbersExhausted instead of wrapping.
+issues.number is INTEGER with UNIQUE (project_id, number); projects.next_issue_number is INTEGER. The allocating statement carries its own range guard, AND next_issue_number <= 2147483647 - N, so a target that would leave the INTEGER range returns no row and the move refuses with NumbersExhausted instead of wrapping.
 ```
 
 #### K4
@@ -980,9 +980,9 @@ Invariant
 No state has two movers each waiting for a project the other holds, so two concurrent moves of the same pair cannot deadlock.
 ```
 
-lock\_live\_project taken in ascending project uuid order
+the two live\_projects row locks of one move\, taken in ascending project uuid order\: lock\_live\_project on the source and the allocating UPDATE on the target\, with no row locked shared and then written
 
-crates\/foundry\-store\/src\/project\_lifecycle\.rs\:186
+crates\/foundry\-store\/src\/issue\_move\.rs
 
 ##### Atoms
 
@@ -1010,9 +1010,9 @@ State
 
 lockOwner
 
-the FOR NO KEY UPDATE row lock lock\_live\_project holds
+which mover holds a live\_projects row\: FOR KEY SHARE through lock\_live\_project on the source project\, FOR NO KEY UPDATE through the allocating UPDATE on the target project
 
-crates\/foundry\-store\/src\/project\_lifecycle\.rs\:186
+crates\/foundry\-store\/src\/issue\_move\.rs
 
 ```text
 one lock acquisition per step; a wait is a state, not a blocking call
@@ -1086,7 +1086,7 @@ Locks are taken one at a time in the total project order, which is how the runti
 
 ##### Mutants
 
-###### N1
+###### N6
 
 ```text
 The plan keeps each source number instead of taking one from the allocated block.
@@ -1096,17 +1096,17 @@ The plan keeps each source number instead of taking one from the allocated block
 
 everyIssueNumberIsUniqueInItsProject
 
-###### N2
+###### N7
 
 ```text
-map_lane returns the source lane slug unconditionally instead of falling back to the first lane.
+map_lane returns the source lane unconditionally instead of falling back to the first lane.
 ```
 
 ###### Kills
 
 everyIssueSitsInALaneOfItsOwnProject
 
-###### N3
+###### N8
 
 ```text
 The commit moves only the lowest-numbered ticked issue while still reporting the whole batch.
@@ -1116,7 +1116,7 @@ The commit moves only the lowest-numbered ticked issue while still reporting the
 
 aMoveIsAllOrNothing
 
-###### N4
+###### N9
 
 ```text
 The commit drops the target-side membership guard.
@@ -1126,7 +1126,7 @@ The commit drops the target-side membership guard.
 
 onlyAMemberOfBothBoardsEverMovesAnIssue
 
-###### N5
+###### N10
 
 ```text
 Locks are taken in request order (source then target) instead of the total project order.

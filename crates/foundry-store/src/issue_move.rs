@@ -10,20 +10,27 @@
 //!
 //! ONE transaction, in this exact order (architecture.md D3/D5/D6/D8/D14):
 //!
-//! 1. `lock_live_project` on BOTH projects, ordered by project uuid ASCENDING,
-//!    before the first write (D5). The order is what makes a wait cycle between
-//!    two concurrent moves of the same pair unreachable
-//!    (`noLockCycleIsEverReached`), and the live-project guard is what keeps a
-//!    write from landing under a project a queued delete is about to remove.
+//! 1. `lock_live_project` on the SOURCE project, before the first write. The
+//!    TARGET's guard is the block allocation of step 4 — an
+//!    `UPDATE live_projects … WHERE id = target`, which is both exclusive and
+//!    the write guard, exactly as `insert_issue_with_outbox`'s allocation is
+//!    for the project it writes into. A second, SHARED guard on the target
+//!    would be a lock this transaction later upgrades, which is the
+//!    lost-update window (review finding F1). No wait cycle follows from the
+//!    asymmetry (`noLockCycleIsEverReached`): the source's FOR KEY SHARE does
+//!    not conflict with the allocation's FOR NO KEY UPDATE, so two concurrent
+//!    moves of one pair in opposite directions cannot each hold what the other
+//!    wants.
 //! 2. Resolve the ticked rows of the SOURCE board `FOR UPDATE`, with the LABEL
 //!    of the lane each one sits in (the placement rule compares labels, D13).
 //! 3. Read the TARGET lane rows through the shared `read_project_lanes`, inside
 //!    this transaction, so the mapping binds to the lane set the UPDATE will be
 //!    checked against.
-//! 4. Allocate a block of N numbers under the target's row lock, with a CHECKED
-//!    add (K3) so a counter near the INTEGER ceiling refuses instead of
-//!    wrapping. The allocation rides THIS transaction: a refusal decided after
-//!    it rolls the counter back, so a refused move consumes no number.
+//! 4. Allocate a block of N numbers in ONE atomic statement (D3), with the K3
+//!    ceiling in its own WHERE so a counter that cannot carry the batch
+//!    refuses instead of wrapping. The allocation rides THIS transaction: a
+//!    refusal decided after it rolls the counter back, so a refused move
+//!    consumes no number.
 //! 5. Plan the batch purely (`foundry_core::bulk_move::plan_bulk_move`). Any
 //!    refusal returns here, before the first issue UPDATE — nothing written.
 //! 6. Per issue, ONE UPDATE setting `project_id`, `number`, `state` and
@@ -121,20 +128,55 @@ impl Store {
         }
         let mut tx = self.pool().begin().await?;
 
-        // 1. Both live-project guards, in ASCENDING project uuid order (D5).
-        //    Taking them in request order (source then target) is the mutant
-        //    that makes two concurrent moves of one pair deadlock.
-        let (first, second) = if ctx.source_project_id < ctx.target_project_id {
-            (ctx.source_project_id, ctx.target_project_id)
-        } else {
-            (ctx.target_project_id, ctx.source_project_id)
+        // 1. The two `live_projects` row acquisitions, in ASCENDING project
+        //    uuid order (D5) — the order, not the kind, is what makes a wait
+        //    cycle between two concurrent moves of one pair unreachable
+        //    (`noLockCycleIsEverReached`). Two opposite-direction movers
+        //    (A→B and B→A) taking the rows in request order would each hold
+        //    what the other wants.
+        //
+        //    The SOURCE is acquired by the explicit `lock_live_project`
+        //    guard. The TARGET is acquired by its own ALLOCATING UPDATE: that
+        //    statement is both the block allocation (D3) and the target's
+        //    live-project write guard, exactly as `insert_issue_with_outbox`'s
+        //    allocation is for the project it writes into, and it is exclusive
+        //    where `lock_live_project`'s FOR KEY SHARE is only shared. A
+        //    second, SHARED guard on the target would be a lock this
+        //    transaction later upgrades — the lost-update window review
+        //    finding F1 names.
+        //
+        //    Both outcomes are read AFTER both acquisitions, so neither
+        //    refusal can skip the other's lock, and neither is a write this
+        //    transaction keeps: a refusal returns before the first issue
+        //    UPDATE and the rollback returns the counter.
+        let batch = match i32::try_from(selection.len()) {
+            Ok(batch) => batch,
+            // Unreachable while BULK_MOVE_MAX_ISSUES bounds the selection at
+            // 100; a selection that cannot even be counted in i32 is refused,
+            // never truncated.
+            Err(_) => {
+                return Ok(MoveOutcome::Refused(MoveRefusal::NumbersExhausted {
+                    target_board: ctx.target_project_name.clone(),
+                }))
+            }
         };
-        if !crate::project_lifecycle::lock_live_project(&mut tx, first).await? {
+        let (source_is_live, allocated) = if ctx.target_project_id < ctx.source_project_id {
+            let allocated = self.allocate_number_block(&mut tx, ctx, batch).await?;
+            let live =
+                crate::project_lifecycle::lock_live_project(&mut tx, ctx.source_project_id).await?;
+            (live, allocated)
+        } else {
+            let live =
+                crate::project_lifecycle::lock_live_project(&mut tx, ctx.source_project_id).await?;
+            let allocated = self.allocate_number_block(&mut tx, ctx, batch).await?;
+            (live, allocated)
+        };
+        if !source_is_live {
             return Ok(MoveOutcome::Refused(MoveRefusal::NotOffered));
         }
-        if !crate::project_lifecycle::lock_live_project(&mut tx, second).await? {
-            return Ok(MoveOutcome::Refused(MoveRefusal::NotOffered));
-        }
+        let Some(allocated) = allocated else {
+            return Ok(MoveOutcome::Refused(self.why_no_block(&mut tx, ctx).await?));
+        };
 
         // 2. The ticked rows, locked, with the LABEL of the lane each sits in.
         //    Scoped by project AND workspace: a number is unique only inside
@@ -178,25 +220,8 @@ impl Store {
             })
             .collect();
 
-        // 4. The block, under the target's row lock the guard above already
-        //    holds. A checked add refuses a counter that cannot carry the
-        //    batch (K3, B5) instead of letting Postgres wrap or raise.
-        let batch = i32::try_from(selection.len()).ok();
-        let (allocated,): (i32,) =
-            sqlx::query_as("SELECT next_issue_number FROM live_projects WHERE id = $1")
-                .bind(ctx.target_project_id)
-                .fetch_one(&mut *tx)
-                .await?;
-        let Some(after) = batch.and_then(|batch| allocated.checked_add(batch)) else {
-            return Ok(MoveOutcome::Refused(MoveRefusal::NumbersExhausted {
-                target_board: ctx.target_project_name.clone(),
-            }));
-        };
-        sqlx::query("UPDATE live_projects SET next_issue_number = $2 WHERE id = $1")
-            .bind(ctx.target_project_id)
-            .bind(after)
-            .execute(&mut *tx)
-            .await?;
+        // 4. The block was allocated by step 1, which is where the target's
+        //    row acquisition belongs; `allocated` is its base.
 
         // 5. The pure plan. A refusal here returns before the first issue
         //    UPDATE; the rollback also returns the counter, so a refused move
@@ -310,8 +335,77 @@ impl Store {
         }
 
         // 7. Commit: every row of the batch, or none.
+        //    (The allocation above is the target's liveness guard, so there is
+        //    no separate target lock to release.)
         tx.commit().await?;
         Ok(MoveOutcome::Moved { count: plan.len() })
+    }
+}
+
+impl Store {
+    /// Allocate a block of `batch` numbers on the target, in ONE atomic
+    /// statement (D3), and answer its base — or `None` when the target is not
+    /// a live board or its counter cannot carry the batch.
+    ///
+    /// The read, the ceiling check and the write are a single `UPDATE`, so the
+    /// counter is the allocator for a move exactly as it is for a create: a
+    /// concurrent create can neither hand out a number this batch holds nor
+    /// lose its own bump to a stale write-back. Two statements, with only
+    /// `lock_live_project`'s SHARED FOR KEY SHARE between them, admitted the
+    /// lost update review finding F1 names.
+    ///
+    /// The K3 ceiling (B5) rides in the WHERE rather than in a Rust
+    /// `checked_add`, so the arithmetic that decides and the arithmetic that
+    /// writes are the same one, and `i32::MAX` is BOUND rather than
+    /// transcribed: the bound keeps one owner.
+    ///
+    /// Through `live_projects`, this statement is also the target's write
+    /// guard (project-lifecycle DDD-7): it queues behind a held project delete
+    /// and, once that delete commits, finds no live row.
+    async fn allocate_number_block(
+        &self,
+        tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+        ctx: &BulkMoveContext,
+        batch: i32,
+    ) -> Result<Option<i32>, StoreError> {
+        let allocated: Option<(i32,)> = sqlx::query_as(
+            "UPDATE live_projects
+                SET next_issue_number = next_issue_number + $2
+              WHERE id = $1 AND next_issue_number <= $3 - $2
+              RETURNING next_issue_number - $2",
+        )
+        .bind(ctx.target_project_id)
+        .bind(batch)
+        .bind(i32::MAX)
+        .fetch_optional(&mut **tx)
+        .await?;
+        Ok(allocated.map(|(base,)| base))
+    }
+
+    /// Why the one-statement allocation returned no row: the target is not a
+    /// live board, or it is live and its counter cannot carry the batch.
+    ///
+    /// Read on the refusal path ONLY, inside the same transaction and before
+    /// any write, so the happy path stays one statement. The distinction is
+    /// load-bearing: a deleted or absent target must answer the uniform
+    /// not-found page, which names nothing, while a full board is named in
+    /// words (B5, D15).
+    async fn why_no_block(
+        &self,
+        tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+        ctx: &BulkMoveContext,
+    ) -> Result<MoveRefusal, StoreError> {
+        let live: Option<(i32,)> =
+            sqlx::query_as("SELECT next_issue_number FROM live_projects WHERE id = $1")
+                .bind(ctx.target_project_id)
+                .fetch_optional(&mut **tx)
+                .await?;
+        Ok(match live {
+            None => MoveRefusal::NotOffered,
+            Some(_) => MoveRefusal::NumbersExhausted {
+                target_board: ctx.target_project_name.clone(),
+            },
+        })
     }
 }
 

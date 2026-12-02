@@ -48,21 +48,47 @@
     refreshCount(scope);
   }
 
+  // The tick box sits INSIDE the card article that carries `hx-get` to the
+  // edit dialog, and htmx binds its trigger on that article. A bubble-phase
+  // listener here runs AFTER it, so its stopPropagation() comes too late and a
+  // tick also opens the dialog over the board. CAPTURE phase, so the click is
+  // stopped before htmx sees it — the same reason, and the same third
+  // argument, as board-dnd.js's own swallow of a card click. Still click only:
+  // Escape has one owner, keyboard.js::closeTopLayer().
+  document.addEventListener(
+    "click",
+    function (event) {
+      var scope = form();
+      if (!scope) return;
+      var tick = event.target.closest('input.issue-tick[name="issue"]');
+      if (!tick || !scope.contains(tick)) return;
+      // Only the propagation is stopped; the box's own default is untouched,
+      // so the tick still toggles. The count is NOT read here: in capture
+      // phase the browser has not applied the new `checked` yet, so it is read
+      // on the box's own `change` below.
+      event.stopPropagation();
+    },
+    true
+  );
+
+  // `change` fires after the browser has applied `checked`, so this is where
+  // the counter is honest. It is also not a click or a keydown, so it competes
+  // with nothing.
+  document.addEventListener("change", function (event) {
+    var scope = form();
+    if (!scope) return;
+    var tick = event.target.closest('input.issue-tick[name="issue"]');
+    if (!tick || !scope.contains(tick)) return;
+    refreshCount(scope);
+  });
+
+  // The toggle is a plain button outside any card, so nothing competes for its
+  // click and it stays on the bubble phase.
   document.addEventListener("click", function (event) {
     var scope = form();
     if (!scope) return;
-
     var toggle = event.target.closest('[data-action="toggle-select-mode"]');
-    if (toggle) {
-      setSelectMode(scope, toggle, toggle.getAttribute("aria-pressed") !== "true");
-      return;
-    }
-
-    var tick = event.target.closest('input.issue-tick[name="issue"]');
-    if (tick && scope.contains(tick)) {
-      // The whole card opens the quick-edit dialog; a tick is a tick.
-      event.stopPropagation();
-      refreshCount(scope);
-    }
+    if (!toggle) return;
+    setSelectMode(scope, toggle, toggle.getAttribute("aria-pressed") !== "true");
   });
 })();

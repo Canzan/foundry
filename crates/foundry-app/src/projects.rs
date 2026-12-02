@@ -250,8 +250,7 @@ pub async fn show_board(
         &user,
         &team_slug,
         &project_slug,
-        None,
-        StatusCode::OK,
+        BoardAnswer::read(),
     )
     .await
 }
@@ -261,15 +260,13 @@ pub async fn show_board(
 /// the reason on it rather than stranding her on a bare page (D15). The only
 /// differences between the two are `move_error` and `status`, so a member who
 /// was refused keeps reading exactly the board she was working on.
-#[allow(clippy::too_many_arguments)]
 pub(crate) async fn board_response(
     state: &AppState,
     headers: &HeaderMap,
     user: &SessionUser,
     team_slug: &str,
     project_slug: &str,
-    move_error: Option<String>,
-    status: StatusCode,
+    answer: BoardAnswer,
 ) -> Response {
     // Scope EVERY tenant lookup on this path by the RESOLVED acting workspace
     // (ADR-002) — never by a path-parsed id. A team/project that belongs to a
@@ -383,26 +380,74 @@ pub(crate) async fn board_response(
         crate::project_switcher::member_scoped_rows(state, acting.workspace_id(), user.user_id)
             .await;
     let current = (team_slug, project_slug);
-    let project_switcher = crate::project_switcher::project_switcher_options(&member_rows, current);
-    let move_targets = move_target_options(&member_rows, current);
+    let answer = answer.offering(
+        crate::project_switcher::project_switcher_options(&member_rows, current),
+        move_target_options(&member_rows, current),
+    );
     let location = BoardLocation {
         team_name: &team.name,
         team_slug,
         project_slug,
     };
-    match render_board(
-        state,
-        &location,
-        &project,
-        &board,
-        nav,
-        can_manage,
-        project_switcher,
-        move_targets,
-        move_error,
-    ) {
+    let status = answer.status;
+    match render_board(state, &location, &project, &board, nav, can_manage, answer) {
         Ok(html) => response_with_optional_cookie(status, Html(html).into_response(), set_cookie),
         Err(err) => render_500(headers, "board", err),
+    }
+}
+
+/// What a board answer carries BESIDE the board itself: the two offerings the
+/// page renders, the reason a move was refused, and the status the answer goes
+/// out with.
+///
+/// One carrier rather than four positional parameters threaded through three
+/// functions: these travel together, and a reader of `render_board` should not
+/// have to keep three `Vec`s and an `Option` in the right order. A read and a
+/// refusal differ in exactly this value.
+pub(crate) struct BoardAnswer {
+    /// The other boards this viewer can open (project-switcher links).
+    project_switcher: Vec<crate::project_switcher::ProjectSwitcherOption>,
+    /// The boards she may move issues TO (the Move to picker, L7).
+    move_targets: Vec<MoveTargetOption>,
+    /// Why a bulk move was refused, rendered in the house `.error` element.
+    move_error: Option<String>,
+    /// `200` for a read, `422` for a refused move.
+    status: StatusCode,
+}
+
+impl BoardAnswer {
+    /// A plain board read: no refusal, `200`.
+    pub(crate) fn read() -> Self {
+        Self {
+            project_switcher: Vec::new(),
+            move_targets: Vec::new(),
+            move_error: None,
+            status: StatusCode::OK,
+        }
+    }
+
+    /// A refused bulk move: HER board, the reason on it, `422` (D15).
+    pub(crate) fn refused_move(message: String) -> Self {
+        Self {
+            project_switcher: Vec::new(),
+            move_targets: Vec::new(),
+            move_error: Some(message),
+            status: StatusCode::UNPROCESSABLE_ENTITY,
+        }
+    }
+
+    /// Fill in the two offerings, which only [`board_response`] can resolve —
+    /// they come from the ONE member-scoped read it takes.
+    fn offering(
+        self,
+        project_switcher: Vec<crate::project_switcher::ProjectSwitcherOption>,
+        move_targets: Vec<MoveTargetOption>,
+    ) -> Self {
+        Self {
+            project_switcher,
+            move_targets,
+            ..self
+        }
     }
 }
 
@@ -913,7 +958,6 @@ struct BoardLocation<'a> {
 /// `issue-card` partials — and now links the vendored `/static` stylesheet +
 /// htmx script via the base layout. Data ordering (column state-filtering)
 /// stays HERE in the handler-side builder; the template only loops.
-#[allow(clippy::too_many_arguments)]
 fn render_board(
     state: &AppState,
     location: &BoardLocation<'_>,
@@ -921,9 +965,7 @@ fn render_board(
     board: &foundry_services::BoardView,
     nav: crate::nav::NavContext,
     can_manage: bool,
-    project_switcher: Vec<crate::project_switcher::ProjectSwitcherOption>,
-    move_targets: Vec<MoveTargetOption>,
-    move_error: Option<String>,
+    answer: BoardAnswer,
 ) -> Result<String, askama::Error> {
     // Test-only render-injection: when the harness has flipped the
     // `force_board_render_failure` flag, short-circuit to the same `Err`
@@ -941,17 +983,7 @@ fn render_board(
         }
     }
     let _ = state;
-    build_board_page(
-        location,
-        project,
-        board,
-        nav,
-        can_manage,
-        project_switcher,
-        move_targets,
-        move_error,
-    )
-    .render()
+    build_board_page(location, project, board, nav, can_manage, answer).render()
 }
 
 /// Map a template render failure to a CLEAN server error (US-B01 @error,
@@ -978,16 +1010,13 @@ fn render_500(headers: &HeaderMap, template_name: &str, err: askama::Error) -> R
 /// Materialize the [`crate::views::BoardPage`] view-model from the neutral
 /// service rows. Kept separate from rendering so it is unit-testable without a
 /// running server.
-#[allow(clippy::too_many_arguments)]
 fn build_board_page(
     location: &BoardLocation<'_>,
     project: &foundry_store::ProjectRow,
     board: &foundry_services::BoardView,
     nav: crate::nav::NavContext,
     can_manage: bool,
-    project_switcher: Vec<crate::project_switcher::ProjectSwitcherOption>,
-    move_targets: Vec<MoveTargetOption>,
-    move_error: Option<String>,
+    answer: BoardAnswer,
 ) -> crate::views::BoardPage {
     // The columns are the project's own lane rows in board order
     // (board-lane-management D8), materialized by the SHARED
@@ -1007,12 +1036,12 @@ fn build_board_page(
         // project-switcher: the resolved destinations, materialized as one more
         // field. An empty list is a value the template renders in words, never
         // an absent region.
-        project_switcher,
+        project_switcher: answer.project_switcher,
         // bulk-move-issues: the Move to picker's options and, on a refused
         // move, the reason — the same two carriers whether the page answers a
         // read or a refusal, so the board never renders a half-form.
-        move_targets,
-        move_error,
+        move_targets: answer.move_targets,
+        move_error: answer.move_error,
     }
 }
 
@@ -1060,7 +1089,7 @@ mod report_label_tests {
 
 #[cfg(test)]
 mod board_render_tests {
-    use super::{build_board_page, BoardLocation};
+    use super::{build_board_page, BoardAnswer, BoardLocation};
     use askama::Template;
 
     /// The four grandfathered lanes as migration 0015 seeds them — what
@@ -1118,18 +1147,9 @@ mod board_render_tests {
         // project-switcher: these render tests pin the board CONTENT, not the
         // destinations, so they pass the empty destination list — the case the
         // template renders as its "no other boards" words.
-        build_board_page(
-            &location,
-            project,
-            &board,
-            nav,
-            false,
-            Vec::new(),
-            Vec::new(),
-            None,
-        )
-        .render()
-        .expect("board template renders")
+        build_board_page(&location, project, &board, nav, false, BoardAnswer::read())
+            .render()
+            .expect("board template renders")
     }
 
     fn project() -> foundry_store::ProjectRow {
