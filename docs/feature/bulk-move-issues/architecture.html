@@ -847,7 +847,7 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 
 <p>Application</p>
 
-<p>crates/foundry-store/src/lib.rs find_issue_by_former_key</p>
+<p>crates/foundry-store/src/issue_move.rs find_issue_by_former_key</p>
 
 <h5>Treatment</h5>
 
@@ -897,7 +897,7 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 
 <p>Infrastructure</p>
 
-<p>crates/foundry-store/src/lib.rs project_change_report</p>
+<p>crates/foundry-store/src/lib.rs list_project_changes</p>
 
 <h5>Treatment</h5>
 
@@ -911,7 +911,7 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 <pre><code>a moved issue renders its pre-move rows under the old key in the source board report and its post-move rows under the new key in the target board report
 </code></pre>
 
-<pre><code>a row backfilled by migration 0038 renders under the key its issue holds today, which is the key it had then for an issue that never moved
+<pre><code>a row backfilled by the former-key migration renders under the key its issue holds today, which is the key it had then for an issue that never moved
 </code></pre>
 
 <pre><code>the carrier has three closed cases, never moved, moved, and backfilled, and the public observation is the rendered report

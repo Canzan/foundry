@@ -808,7 +808,7 @@ Invariant
 
 Application
 
-crates\/foundry\-store\/src\/lib\.rs find\_issue\_by\_former\_key
+crates\/foundry\-store\/src\/issue\_move\.rs find\_issue\_by\_former\_key
 
 ##### Treatment
 
@@ -866,7 +866,7 @@ Invariant
 
 Infrastructure
 
-crates\/foundry\-store\/src\/lib\.rs project\_change\_report
+crates\/foundry\-store\/src\/lib\.rs list\_project\_changes
 
 ##### Treatment
 
@@ -883,7 +883,7 @@ a moved issue renders its pre-move rows under the old key in the source board re
 ```
 
 ```text
-a row backfilled by migration 0038 renders under the key its issue holds today, which is the key it had then for an issue that never moved
+a row backfilled by the former-key migration renders under the key its issue holds today, which is the key it had then for an issue that never moved
 ```
 
 ```text

@@ -166,7 +166,7 @@
 "disposition": {
 "kind": "Tested",
 "obligations": [
-"L9/F450"
+"L9/F515"
 ],
 "still_passes_if": "F501",
 "test": "crates/foundry-store/tests/issue_former_keys.rs::a_row_backfilled_by_the_migration_reads_under_the_key_its_issue_holds_today"
@@ -452,7 +452,7 @@
 "C": 2,
 "D": 22,
 "E": 6,
-"F": 514,
+"F": 515,
 "K": 16,
 "L": 9,
 "N": 10,
@@ -965,7 +965,7 @@
 "id": "L8",
 "kind": "Invariant",
 "layer": "Application",
-"owner": "crates/foundry-store/src/lib.rs find_issue_by_former_key",
+"owner": "crates/foundry-store/src/issue_move.rs find_issue_by_former_key",
 "statement": "F439",
 "treatment": {
 "falsifier": "F446",
@@ -989,13 +989,13 @@
 "id": "L9",
 "kind": "Invariant",
 "layer": "Infrastructure",
-"owner": "crates/foundry-store/src/lib.rs project_change_report",
+"owner": "crates/foundry-store/src/lib.rs list_project_changes",
 "statement": "F447",
 "treatment": {
 "cases": [
 "F448",
 "F449",
-"F450"
+"F515"
 ],
 "kind": "Finite",
 "reason": "F451"
@@ -2435,7 +2435,6 @@
 "F448": "an issue that never moved renders every row under its only key",
 "F449": "a moved issue renders its pre-move rows under the old key in the source board report and its post-move rows under the new key in the target board report",
 "F45": "Every new store query that filters on a slug, a key prefix or an issue number also compares workspace_id, team_id or project_id to a bound parameter in the same disjunct (check-arch store-natural-key-scoped).",
-"F450": "a row backfilled by migration 0038 renders under the key its issue holds today, which is the key it had then for an issue that never moved",
 "F451": "the carrier has three closed cases, never moved, moved, and backfilled, and the public observation is the rendered report",
 "F452": "Whether a former key should stay reachable forever or expire, and whether an issue moved repeatedly should list every former key in its history header.",
 "F453": "E2 attachment observation: no design surface renders an attachment list on the board or in the report, so that an attachment travelled with its issue is observable only through the issue page download; declared for the capture owner, with no design change proposed.",
@@ -2505,6 +2504,7 @@
 "F512": "E5 the target picker. Priya, who leads both teams, sees on the Identity Platform board a 'Move to' control offering exactly one option, Sandbox, and the posted form declares 'target one of: general/sandbox'; the board she is on is never offered back. On the Sandbox board the same control offers exactly Identity Platform. Lena, a member of the source board only, sees on the same Identity Platform board 'No other boards' in place of the picker, and her copy of the move form carries no target field and no Move button; the page names Sandbox nowhere. Lena is not merely read-only on the source: as Lena a new issue was created on Identity Platform (200), so her empty picker reflects the target she cannot open, not missing write rights of her own. GET /team/general/project/sandbox as Lena answers the uniform 404 'Not found' page, byte-identical to a board that never existed, so Sandbox is absent from her picker rather than offered and then refused. The target Priya picked from her own picker accepted the move: POST issues/move with target=general/sandbox landed on the Sandbox board with the three issues moved. Only two boards exist in this fixture, so no writable board could be wrongly hidden, and the probe's fixed viewers gave no board a member can open but not write.",
 "F513": "E6 refusal of an over-reach move. As Lena, POST /team/backend/project/identity-platform/issues/move with issue=1 issue=2 target=general/sandbox (the board she cannot open or write) answers 404 'Not found - The requested resource does not exist or is not available.' That response is byte-identical to the same POST aimed at a board that never existed (team/nope-team/project/nope/issues/move) and byte-identical to a plain GET of a never-existed board; it names no target. Afterwards the source board still shows AUTH-1 in Backlog, AUTH-2 in In-Progress and AUTH-3 in Done, none re-keyed and none partly moved; the Sandbox board still has no cards; AUTH-1's page still carries its description and its comment 'Please rotate on Friday' and its history shows only the earlier description change, with no project or status row from the refusal; the source change report lists no move row for either attempt. The refusal page itself only says the resource does not exist, which is what the public contract demands to hide the board; that wording is the member's sole message, and a board she cannot write is never offered to her in the first place. No attachment existed on these issues, so 'no attachment lost' rests on the issues being otherwise unchanged. Outbox or notification rows are not visible on any public page.",
 "F514": "E6 refusal of a same-board move. As Priya, POST /team/backend/project/identity-platform/issues/move with issue=1 target=backend/identity-platform answers 422 and re-renders the board with the message 'Nothing was moved: those issues are already on this board. Pick a different board as their destination, or leave them where they are.' The message states plainly that nothing happened and what to do next. The re-rendered board and a fresh GET afterwards both still show AUTH-1 in Backlog, AUTH-2 in In-Progress, AUTH-3 in Done with their original keys; the Sandbox board stayed empty; AUTH-1 kept its description and comment; no history row was written for the attempt on the issue page or in either board's change report.",
+"F515": "a row backfilled by the former-key migration renders under the key its issue holds today, which is the key it had then for an issue that never moved",
 "F52": "foundry_store::issue_move::move_issues_to_project (one transaction: both project locks, row resolution, block allocation, issue updates, change events, outbox)",
 "F53": "the outbox table consumed by foundry-realtime and foundry-integrations",
 "F54": "crates/foundry-app depends on crates/foundry-services depends on crates/foundry-store depends on Postgres; every layer depends on the pure crates/foundry-core, which depends on nothing. Templates read view-model structs only; SQL exists only in foundry-store.",

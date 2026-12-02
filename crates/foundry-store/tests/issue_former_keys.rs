@@ -10,7 +10,7 @@
 //!   the board the issue is on now gets nothing), F442 (a key no issue ever
 //!   left gets nothing), F443 (an issue that moved twice left two keys, and both
 //!   resolve to that one issue).
-//! - **L9 / F450** — a change row written BEFORE migration 0039 reads under the
+//! - **L9 / F515** — a change row written BEFORE migration 0039 reads under the
 //!   key its issue held, because the migration backfilled the key onto the row
 //!   instead of leaving the report to recompose it from the issue's current
 //!   board.
@@ -509,10 +509,10 @@ fn read_failed(err: foundry_store::StoreError) -> TestCaseError {
 }
 
 // ===========================================================================
-// L9 / F450 — the backfill keeps the key the row was written under
+// L9 / F515 — the backfill keeps the key the row was written under
 // ===========================================================================
 
-/// F450: a change row that a release before 0039 wrote carries no key of its
+/// F515: a change row that a release before 0039 wrote carries no key of its
 /// own, and the migration backfills it from the issue's PRESENT key — so the
 /// project change report reads that row under the key its issue holds today
 /// instead of composing one at read time.
