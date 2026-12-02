@@ -7,7 +7,27 @@ minor-version breaking changes, flagged with a `BREAKING` heading.
 
 ## [Unreleased]
 
-## [v0.24.0] - 2026-12-01
+## [v0.25.0] - 2026-12-02
+
+### Added
+
+- **Bulk move issues between boards.** "Select issues" on a board turns on
+  select mode: tick issues across lanes (a counter shows how many), choose
+  "Move to…" and a board you can open, and they move in one step. Moved
+  issues take the target board's next keys (WEB-1 becomes PLAT-5) and land
+  in the lane of the same name, or in the first lane when the target has
+  none, appended in their original order. Comments and attachments travel
+  with them, and the history records where each one came from.
+- **Moved issues stay findable by their old key.** Searching a board for a
+  former key shows the issue under its new key, marked "formerly WEB-1";
+  the old issue address forwards a member who can open the new board, and
+  answers "not found" to anyone else.
+
+### Fixed
+
+- The change report keeps every row under the key the issue had when the
+  change happened, instead of relabelling older history with the issue's
+  current key. - 2026-12-01
 
 ### Added
 
