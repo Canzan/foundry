@@ -71,7 +71,10 @@ done
 
 # --- 1. stop what is running -----------------------------------------------
 log "stopping the running stack…"
-./stop.sh
+# stop.sh exits non-zero, naming the surviving pid or held port, when it could
+# not stop the old Foundry; a rebuild would then only be refused by run.sh on
+# the same held port, so stop here and say why instead of building for nothing.
+./stop.sh || { err "the old Foundry is still running (see above) — not rebuilding or relaunching."; exit 1; }
 
 # --- 2. build HERE, so failures are visible --------------------------------
 # See the header: this is the whole reason the build is not simply left to the

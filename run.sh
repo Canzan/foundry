@@ -14,7 +14,9 @@
 #   4. Wait for GET /healthz, print the first-run admin-claim URL if the
 #      database is unclaimed, then open http://localhost:3000 in a browser.
 #
-# Overridable via env:
+# Overridable via env (a value the app itself would not accept — a port that is
+# not 1-65535, a stop allowance that is not 0-3600 whole seconds — falls back to
+# the default the app uses, and this script says on which line it did):
 #   FOUNDRY_PORT           app port          (default 3000)
 #   FOUNDRY_PG_HOST_PORT   Postgres host port(default 5432; change if taken)
 #   FOUNDRY_RELEASE=1      build --release   (default: debug, faster first build)
@@ -31,7 +33,6 @@ cd "$(dirname "$0")"
 APP_PORT="${FOUNDRY_PORT:-3000}"
 PG_CONTAINER="${FOUNDRY_PG_CONTAINER:-foundry-ui-pg}"
 PG_VOLUME="${FOUNDRY_PG_VOLUME:-foundry-ui-pg-data}"
-URL="http://localhost:${APP_PORT}"
 PROFILE_FLAG=""
 [ "${FOUNDRY_RELEASE:-0}" = "1" ] && PROFILE_FLAG="--release"
 # Watch mode (--watch or FOUNDRY_WATCH=1): rebuild + restart the app on every
@@ -42,14 +43,24 @@ WATCH="${FOUNDRY_WATCH:-0}"
 log()  { printf '\033[1;34m▶ %s\033[0m\n' "$*"; }
 ok()   { printf '\033[1;32m✔ %s\033[0m\n' "$*"; }
 err()  { printf '\033[1;31m✗ %s\033[0m\n' "$*" >&2; }
-# True when nothing is listening on 127.0.0.1:$1 (i.e. the port is free).
-port_free() { ! (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
-# True when $1 is a non-empty run of decimal digits. Env values that reach
-# arithmetic or a port check go through this first: under `set -euo pipefail`
-# bash aborts the whole script on `$(( abc ))` ("unbound variable") or
-# `$(( 10s ))` ("value too great for base"), which would kill the reaper
-# before it reaps and leave the stale Foundry holding both ports.
-is_digits() { case "$1" in ''|*[!0-9]*) return 1 ;; *) return 0 ;; esac; }
+
+# Stopping every Foundry app process, and deciding whether a port is free,
+# belong to one owner that stop.sh sources too — so a stop and a launch cannot
+# disagree about whether the old Foundry is gone. It gives us `port_free`,
+# `foundry_resolve_port`, `foundry_reap` and `foundry_reap_facts`, and it uses
+# the `log` and `err` defined just above.
+REAP_LIB="scripts/lib/reap-foundry.sh"
+[ -f "$REAP_LIB" ] || { err "$REAP_LIB is missing — run ./run.sh from a complete checkout"; exit 1; }
+# shellcheck source=scripts/lib/reap-foundry.sh
+. "$REAP_LIB"
+
+# The app port decides three things at once: the port the reaper watches, the
+# URL this script polls for /healthz, and the URL it opens. The app itself
+# parses FOUNDRY_PORT as a u16 and falls back to 3000 when that fails, so a
+# nonsense value here must mean 3000 everywhere, not a watch and a wait on a
+# port nothing will ever bind.
+foundry_resolve_port APP_PORT FOUNDRY_PORT 3000
+URL="http://localhost:${APP_PORT}"
 
 # --- preflight -------------------------------------------------------------
 for bin in docker cargo curl; do
@@ -64,187 +75,51 @@ docker info >/dev/null 2>&1 || { err "Docker daemon not reachable — start Dock
 # script is enough — no manual hunt-and-kill. Leaves the Postgres container
 # ALONE (it is meant to be reused) and never touches this script's own PID.
 #
-# The report is worth no more than the check behind it. On 2026-11-29 this
-# printed "stale Foundry processes reaped" for a pid that then lived on for
-# hours, and the launch refused with `metrics_listener_bind_failed` because
-# that same pid still held the metrics port. So, in order: SIGTERM, WAIT for
-# each named pid to really go, escalate to SIGKILL once Foundry's own stop
-# allowance is spent, then wait for BOTH ports to be free. The success line
-# appears only when every named pid is gone and both ports are free; any
-# other outcome says which pid and which port are still there and starts no
-# second Foundry on top of the first.
+# HOW it is done — the four process patterns, the per-pid liveness re-check,
+# the SIGKILL escalation once Foundry's own stop allowance is spent, and the
+# wait for BOTH ports — lives in scripts/lib/reap-foundry.sh, which stop.sh
+# sources too. The success line appears only when every named pid is gone and
+# both ports are free; any other outcome says which pid and which port are
+# still there and starts no second Foundry on top of the first.
 #
 # The reaper runs AFTER the env is loaded (below), because METRICS_PORT may
 # come from .env and the reaper must watch the port the app will really bind.
-
-# True when no process with this pid exists any more.
-pid_gone() { ! kill -0 "$1" 2>/dev/null; }
-
-# Every lingering Foundry app process as a space-separated pid list, never
-# this script's own pid. stop.sh's `reap_app` matches the same four patterns
-# (duplicated there on purpose — see its own note).
-stale_foundry_pids() {
-  local self=$$ pat pid out=""
-  for pat in "target/debug/foundry" "target/release/foundry" \
-             "cargo-watch .*--bin foundry" "run .*--bin foundry"; do
-    for pid in $(pgrep -f "$pat" 2>/dev/null || true); do
-      if [ "$pid" = "$self" ]; then continue; fi
-      case " $out " in *" $pid "*) continue ;; esac
-      out="$out $pid"
-    done
-  done
-  printf '%s' "${out# }"
-}
-
-# Of the given pids, the ones still alive (space separated, empty when none).
-pids_alive() {
-  local pid out=""
-  for pid in "$@"; do
-    if ! pid_gone "$pid"; then out="$out $pid"; fi
-  done
-  printf '%s' "${out# }"
-}
-
-# Wait up to $1 seconds for the pids in $2… to go, then print the survivors.
-wait_until_gone() {
-  local tenths=$(( $1 * 10 )) alive
-  shift
-  alive="$(pids_alive "$@")"
-  while [ -n "$alive" ] && [ "$tenths" -gt 0 ]; do
-    sleep 0.1
-    tenths=$(( tenths - 1 ))
-    # shellcheck disable=SC2086  # a pid list, split on purpose
-    alive="$(pids_alive $alive)"
-  done
-  printf '%s' "$alive"
-}
-
-# The ports in "$@" that are still held, each with the pid holding it when
-# lsof can say — and nothing invented when it cannot.
-ports_held() {
-  local port holders out=""
-  for port in "$@"; do
-    if port_free "$port"; then continue; fi
-    holders=""
-    if command -v lsof >/dev/null 2>&1; then
-      holders="$(lsof -ti "tcp:$port" -sTCP:LISTEN 2>/dev/null | tr '\n' ' ' || true)"
-    fi
-    if [ -n "${holders// /}" ]; then
-      out="$out :$port (held by pid ${holders% })"
-    else
-      out="$out :$port"
-    fi
-  done
-  printf '%s' "${out# }"
-}
-
 reap_foundry() {
-  # Foundry's own stop allowance decides how long a TERM'd process may take
-  # to end. The 10 here mirrors the binary's DEFAULT_SHUTDOWN_GRACE_SECONDS
-  # (documented in .env.example); if the two ever diverge, the escalation
-  # below is early or late and says so instead of lying about the outcome.
-  #
-  # A malformed value is not fatal here: the binary itself falls back to its
-  # own default for the same input, so refusing the launch would be stricter
-  # than the thing being launched. This falls back the same way and says it
-  # did — a silent fallback is what made the reaper lie before.
-  local allowance="${FOUNDRY_SHUTDOWN_GRACE_SECONDS:-10}"
-  if ! is_digits "$allowance"; then
-    log "FOUNDRY_SHUTDOWN_GRACE_SECONDS='${allowance}' is not whole seconds — using the default 10 (as the app does); set digits only, e.g. 10, in .env"
-    allowance=10
-  fi
-  local term_wait=$(( 10#$allowance + 5 ))
-  # The port the reaper watches must be the port the app will really bind:
-  # a non-numeric METRICS_PORT would make port_free succeed on a nonsense
-  # name and report both ports free while the app still binds :9090.
   local metrics_port="${METRICS_PORT:-9090}"
-  if ! is_digits "$metrics_port"; then
-    log "METRICS_PORT='${metrics_port}' is not a port number — watching the default :9090 (the port the app binds); set digits only, e.g. 9090, in .env"
-    metrics_port=9090
-  fi
-  local pids survivors held waited=0
-  pids="$(stale_foundry_pids)"
-  survivors=""
-  if [ -n "$pids" ]; then
-    log "reaping stale Foundry process(es): $pids"
-    # shellcheck disable=SC2086  # a pid list, split on purpose
-    kill $pids 2>/dev/null || true
-    # shellcheck disable=SC2086
-    survivors="$(wait_until_gone "$term_wait" $pids)"
-    if [ -n "$survivors" ]; then
-      log "pid $survivors ignored SIGTERM for ${term_wait}s — sending SIGKILL"
-      # shellcheck disable=SC2086
-      kill -9 $survivors 2>/dev/null || true
-      # shellcheck disable=SC2086
-      survivors="$(wait_until_gone 5 $survivors)"
+  foundry_resolve_port metrics_port METRICS_PORT 9090
+  if foundry_reap "$APP_PORT" "$metrics_port"; then
+    if [ -n "$FOUNDRY_REAP_PIDS" ]; then
+      ok "stale Foundry processes reaped (pid $FOUNDRY_REAP_PIDS gone; :${APP_PORT} and :${metrics_port} free)"
     fi
+    return 0
+  fi
+  if [ -n "$FOUNDRY_REAP_SURVIVORS" ]; then
+    err "could not stop the old Foundry — not starting a new one."
   else
-    log "no stale Foundry app process found"
+    err "a port this launch needs is still held — not starting Foundry."
   fi
-
-  # Both ports, not only the app port: the metrics sidecar binds
-  # :$metrics_port and a refusal there ends the launch just as hard. A
-  # listener can outlive its owner by a moment, so allow for that — but
-  # only up to ten seconds, and then say what is still held.
-  held="$(ports_held "$APP_PORT" "$metrics_port")"
-  while [ -n "$held" ] && [ "$waited" -lt 50 ]; do
-    sleep 0.2
-    waited=$(( waited + 1 ))
-    held="$(ports_held "$APP_PORT" "$metrics_port")"
-  done
-
-  if [ -n "$survivors" ] || [ -n "$held" ]; then
-    if [ -n "$survivors" ]; then
-      err "could not stop the old Foundry — not starting a new one."
-      err "  still running after SIGTERM and SIGKILL: pid $survivors"
-    else
-      err "a port this launch needs is still held — not starting Foundry."
-    fi
-    if [ -n "$held" ]; then
-      err "  still listening: $held"
-    fi
-    err "  why: a new Foundry refuses to start while either the app port"
-    err "       :${APP_PORT} or the metrics port :${metrics_port} is held"
-    err "       (\"metrics sidecar listener failed to bind\" / Address already in use)."
-    err "  how: name the owner with"
-    err "         lsof -nP -sTCP:LISTEN -iTCP:${APP_PORT} -iTCP:${metrics_port}"
-    err "       then stop it (or the container that publishes that port) and re-run"
-    err "       ./run.sh."
-    if [ -n "$survivors" ]; then
-      err "       A pid that survives SIGKILL is stuck in the kernel (uninterruptible"
-      err "       I/O) and goes away only when its host reboots."
-    fi
-    exit 1
+  foundry_reap_facts
+  err "  why: a new Foundry refuses to start while either the app port"
+  err "       :${APP_PORT} or the metrics port :${metrics_port} is held"
+  err "       (\"metrics sidecar listener failed to bind\" / Address already in use)."
+  err "  how: name the owner with"
+  err "         lsof -nP -sTCP:LISTEN -iTCP:${APP_PORT} -iTCP:${metrics_port}"
+  err "       then stop it (or the container that publishes that port) and re-run"
+  err "       ./run.sh."
+  if [ -n "$FOUNDRY_REAP_SURVIVORS" ]; then
+    err "       A pid that survives SIGKILL is stuck in the kernel (uninterruptible"
+    err "       I/O) and goes away only when its host reboots."
   fi
-  if [ -n "$pids" ]; then
-    ok "stale Foundry processes reaped (pid $pids gone; :${APP_PORT} and :${metrics_port} free)"
-  fi
+  exit 1
 }
 
 # --- environment -----------------------------------------------------------
 # Load a dotenv file WITHOUT executing it: values here are unquoted and can
 # contain spaces (the Ed25519 PEM keys embed "BEGIN PUBLIC KEY"), so `source`
 # would try to run words as commands. Parse KEY=VALUE literally instead.
-load_dotenv() {
-  local line key val
-  while IFS= read -r line || [ -n "$line" ]; do
-    line="${line%$'\r'}"                              # strip CRLF
-    case "$line" in ''|'#'*) continue ;; esac         # blank / comment
-    [ "$line" != "${line#*=}" ] || continue           # no '=' → skip
-    key="${line%%=*}"; val="${line#*=}"
-    key="${key#"${key%%[![:space:]]*}"}"              # ltrim key
-    key="${key%"${key##*[![:space:]]}"}"              # rtrim key
-    case "$key" in [A-Za-z_][A-Za-z0-9_]*) ;; *) continue ;; esac
-    if   [[ $val == \"*\" ]]; then val="${val#\"}"; val="${val%\"}"
-    elif [[ $val == \'*\' ]]; then val="${val#\'}"; val="${val%\'}"
-    else
-      case "$val" in *" #"*) val="${val%% #*}" ;; esac # strip inline comment
-      val="${val%"${val##*[![:space:]]}"}"            # rtrim value
-    fi
-    # Real environment wins over .env (conventional dotenv precedence).
-    [ -n "${!key+x}" ] || export "$key=$val"
-  done < "$1"
-}
+# load_dotenv lives in scripts/lib/dotenv.sh, shared with stop.sh.
+# shellcheck source=scripts/lib/dotenv.sh
+. scripts/lib/dotenv.sh
 if   [ -f .env ];         then load_dotenv .env;         log "loaded .env"
 elif [ -f .env.example ]; then load_dotenv .env.example; log "loaded .env.example (no .env found)"
 fi

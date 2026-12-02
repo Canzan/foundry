@@ -3,18 +3,26 @@
 # stop.sh — stop everything `./run.sh` or `./restart.sh` started.
 #
 # The exact inverse of run.sh's own teardown, reachable from a DIFFERENT
-# terminal. run.sh already stops the app and its Postgres on exit (`cleanup()`,
-# run.sh:174) — but only for whoever is holding its Ctrl-C. This script is for
-# the other cases: a `FOUNDRY_KEEP_PG=1` run that deliberately left Postgres up,
+# terminal. run.sh already stops the app and its Postgres on exit (its own
+# `cleanup` EXIT trap) — but only for whoever is holding its Ctrl-C. This script
+# is for the other cases: a `FOUNDRY_KEEP_PG=1` run that left Postgres up,
 # a detached `./restart.sh`, a run.sh whose terminal is gone, or a bare
 # `cargo run` that still owns :3000.
 #
 # Stops, in order:
 #   1. the run.sh supervisor, if one is alive — TERM makes its OWN trap tear
 #      down the app and Postgres, which is strictly better than us racing it.
-#   2. any remaining Foundry app process (the bare-`cargo run` case).
+#   2. any remaining Foundry app process (the bare-`cargo run` case), through
+#      scripts/lib/reap-foundry.sh — the same code run.sh runs before a launch.
 #   3. the script-owned Postgres container (`foundry-ui-pg`).
 #   4. leaked acceptance-suite containers (see LEAKED, below).
+#
+# EXIT STATUS IS THE ANSWER: 0 means every Foundry app process is gone and both
+# the app port and the metrics port are free. If a pid survived SIGTERM and
+# SIGKILL, or a port stays held, this says which pid and which port and exits
+# non-zero — a stop that cannot prove it stopped must not report success, since
+# the next ./run.sh will refuse to launch over exactly that. Postgres and the
+# leaked containers are still stopped first, so the refusal costs no cleanup.
 #
 # DOES NOT touch the compose stacks — `docker-compose.yml` (postgres + foundry)
 # and `docker-compose.observability.yml` (prometheus/loki/promtail/grafana) are
@@ -29,7 +37,12 @@
 #
 # Overridable via env (same names run.sh uses, so both read one config):
 #   FOUNDRY_PORT           app port          (default 3000)
+#   METRICS_PORT           metrics port      (default 9090)
+# Each is read from the environment first, then .env (or .env.example), with
+# the same shared reader run.sh uses.
 #   FOUNDRY_PG_CONTAINER   pg container name (default foundry-ui-pg)
+#   FOUNDRY_SHUTDOWN_GRACE_SECONDS  seconds a TERM'd Foundry may take before
+#                          SIGKILL (default 10, as the app's own default)
 #
 # Flags:
 #   --testcontainers   ALSO remove testcontainers-managed containers. Opt-in
@@ -39,29 +52,50 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# Read .env exactly as run.sh does (shared reader; the real environment still
+# wins), so this stop watches the same app/metrics ports and allowance the
+# launch it is stopping used.
+# shellcheck source=scripts/lib/dotenv.sh
+. scripts/lib/dotenv.sh
+if   [ -f .env ];         then load_dotenv .env
+elif [ -f .env.example ]; then load_dotenv .env.example
+fi
 APP_PORT="${FOUNDRY_PORT:-3000}"
+METRICS_PORT_WATCHED="${METRICS_PORT:-9090}"
 PG_CONTAINER="${FOUNDRY_PG_CONTAINER:-foundry-ui-pg}"
 PG_VOLUME="${FOUNDRY_PG_VOLUME:-foundry-ui-pg-data}"
 WITH_TESTCONTAINERS=0
+REAP_FAILED=0
 
-# Identical helpers to run.sh:41-44 — deliberately duplicated rather than
-# sourced. These four lines are trivial and stable; the logic worth
-# single-sourcing (Postgres lifecycle, dotenv parsing, the bootstrap claim)
-# is NOT duplicated anywhere — restart.sh delegates all of it to run.sh.
+# The four printers are the same four lines run.sh has — trivial, stable, and
+# the thing reap-foundry.sh needs from whoever sources it. The Postgres
+# lifecycle, the dotenv parsing and the bootstrap claim are NOT duplicated
+# anywhere: restart.sh delegates all of that to run.sh.
 log()  { printf '\033[1;34m▶ %s\033[0m\n' "$*"; }
 ok()   { printf '\033[1;32m✔ %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m! %s\033[0m\n' "$*"; }
 err()  { printf '\033[1;31m✗ %s\033[0m\n' "$*" >&2; }
-# True when nothing is listening on 127.0.0.1:$1 (i.e. the port is free).
-port_free() { ! (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+
+# What "every Foundry app process is gone and the ports are free" means lives
+# in one file that run.sh sources too, so a stop and the next launch cannot
+# disagree. It also gives us `port_free`.
+REAP_LIB="scripts/lib/reap-foundry.sh"
+[ -f "$REAP_LIB" ] || { err "$REAP_LIB is missing — run ./stop.sh from a complete checkout"; exit 1; }
+# shellcheck source=scripts/lib/reap-foundry.sh
+. "$REAP_LIB"
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --testcontainers) WITH_TESTCONTAINERS=1; shift ;;
-    -h|--help) sed -n '2,37p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,49p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) err "unknown flag: $1 (try --help)"; exit 2 ;;
   esac
 done
+
+# A port this script cannot watch is a port it cannot tell the truth about, so
+# a value the app would not accept falls back to the default the app uses.
+foundry_resolve_port APP_PORT FOUNDRY_PORT 3000
+foundry_resolve_port METRICS_PORT_WATCHED METRICS_PORT 9090
 
 command -v docker >/dev/null 2>&1 || { err "'docker' not found on PATH"; exit 1; }
 DOCKER_UP=1
@@ -97,28 +131,24 @@ stop_supervisor() {
 }
 
 # --- 2. remaining app processes ---------------------------------------------
-# The SAME four patterns run.sh's `reap_foundry` uses (run.sh:59-73), so "what
-# counts as a Foundry app process" is defined once in shape even though the
-# code is in two files. A bare `cargo run --bin foundry` has no supervisor to
-# TERM, so this is the only thing that catches it.
+# run.sh's reaper, verbatim: scripts/lib/reap-foundry.sh owns the four process
+# patterns, the per-pid liveness re-check, the SIGKILL escalation once
+# Foundry's own stop allowance is spent, and the wait for BOTH the app and the
+# metrics port. A bare `cargo run --bin foundry` has no supervisor to TERM, so
+# this is the only thing that catches it.
+#
+# This used to kill once, wait for the app port alone, and warn — and then exit
+# 0 — when the port stayed held. The warning was easy to miss and the status
+# said the stack was down, so the next ./run.sh refused to launch over a
+# Foundry this script had reported stopped. Now the verdict is recorded and the
+# script fails at the end, after Postgres and the leaked containers are stopped.
 reap_app() {
-  local self=$$ found=0 pids pat
-  for pat in "target/debug/foundry" "target/release/foundry" \
-             "cargo-watch .*--bin foundry" "run .*--bin foundry"; do
-    pids="$(pgrep -f "$pat" 2>/dev/null | grep -vx "$self" || true)"
-    [ -n "$pids" ] || continue
-    found=1
-    log "reaping Foundry process(es) [$pat]: $(echo "$pids" | tr '\n' ' ')"
-    # shellcheck disable=SC2086
-    kill $pids 2>/dev/null || true
-  done
-  for _ in $(seq 1 25); do port_free "$APP_PORT" && break; sleep 0.2; done
-  if [ "$found" != 1 ]; then
-    log "no Foundry app process found"
-  elif port_free "$APP_PORT"; then
-    ok "app stopped; :$APP_PORT released"
+  if foundry_reap "$APP_PORT" "$METRICS_PORT_WATCHED"; then
+    if [ -n "$FOUNDRY_REAP_PIDS" ]; then
+      ok "app stopped (pid $FOUNDRY_REAP_PIDS gone; :$APP_PORT and :$METRICS_PORT_WATCHED free)"
+    fi
   else
-    warn "app killed but :$APP_PORT is still held by something else"
+    REAP_FAILED=1
   fi
 }
 
@@ -195,4 +225,29 @@ stop_supervisor
 reap_app
 stop_pg
 clean_leaked
+
+# The verdict, last, with the cleanup already done. Only the facts it checked:
+# a port still held once every Foundry pid is gone belongs to something else,
+# and the `how` line is what names its owner.
+if [ "$REAP_FAILED" = 1 ]; then
+  if [ -n "$FOUNDRY_REAP_SURVIVORS" ]; then
+    err "could not stop Foundry."
+  else
+    err "no Foundry app process is left, but a port the dev loop needs is still held."
+  fi
+  foundry_reap_facts
+  err "  why: the next ./run.sh refuses to launch while either the app port"
+  err "       :${APP_PORT} or the metrics port :${METRICS_PORT_WATCHED} is held"
+  err "       (\"metrics sidecar listener failed to bind\" / Address already in use)."
+  err "  how: name the owner with"
+  err "         lsof -nP -sTCP:LISTEN -iTCP:${APP_PORT} -iTCP:${METRICS_PORT_WATCHED}"
+  err "       then stop it (or the container that publishes that port) and re-run"
+  err "       ./stop.sh."
+  if [ -n "$FOUNDRY_REAP_SURVIVORS" ]; then
+    err "       A pid that survives SIGKILL is stuck in the kernel (uninterruptible"
+    err "       I/O) and goes away only when its host reboots."
+  fi
+  err "  Postgres and any leaked containers were stopped before this refusal."
+  exit 1
+fi
 ok "Foundry dev stack stopped"
