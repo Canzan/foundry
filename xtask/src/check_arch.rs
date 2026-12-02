@@ -112,6 +112,7 @@ fn source_violations(root: &Path) -> Vec<String> {
     violations.extend(check_no_static_lane_list(root));
     violations.extend(check_lane_position_deferrable(root));
     violations.extend(check_board_modules_have_no_keydown_listener(root));
+    violations.extend(check_kb_items_retired(root));
     violations.extend(check_provisioned_marker_is_never_rewritten(root));
     violations.extend(check_publish_workflows_stamp_the_image(root));
     violations.extend(check_static_asset_integrity(root));
@@ -180,7 +181,7 @@ pub fn run(args: Vec<String>) -> ExitCode {
     let verdict = verdict(&args);
     match &verdict {
         Verdict::Passed => println!(
-            "check-arch: boundary guard PASSED (api≠HTML, api≠ad-hoc-authz, api≠mint, JWT alg pinned to [EdDSA] + OIDC to [RS256], tenant-scoping by resolved ActingWorkspace, single slugify in foundry-core, no source under crates/foundry-app/src outside instance_admin.rs names a workspace-wide project read, so every surface that offers a board is built from the member-scoped read alone (member-scoped-read-owner), no static lane list in app/api, the lanes position constraint is still DEFERRABLE, no board-*.js registers a keydown listener, nothing outside migration 0017 UPDATEs users.provisioned_at (D9), both publish workflows stamp every image with its commit and the Dockerfile hands it to build.rs (AC-8), every /static reference resolves, every content-hashed filename is its own sha256 prefix, every VENDOR.md sha256 recomputes, every head script of the document shell whose asset names a browser store and names documentElement is render-blocking — none carries defer, async or type=module — and every other head script of that shell carries defer, so none of them sits on the render-blocking path for nothing (pre-paint-script), every member of the left-nav partial — each sidebar__item and the sign-out button — carries exactly one inline svg.sidebar__icon and exactly one span.sidebar__label holding its whole word and no aria-label, enumerated from the file rather than counted (rail-member), every aria-current and every sidebar__item--active of that partial sits inside an {{% if nav.is_...() %}} condition over the carrier's active section, with no literal mark and no condition shared by two members (mark-carrier), no colour literal outside the three stylesheet token regions, the three stylesheet token regions declare the identical colour-token set, the workspace-name refusal copy lives only in foundry-core and no production door calls create_initial_workspace, the project-name refusal copy lives only in foundry-core and no door calls insert_project, no production door calls seed_row_predating_name_rule and no crate but its seam file disables a trigger or sets session_replication_role, the team-name refusal copy lives only in foundry-core, teams and team_lifecycle_events are written only by foundry-store and no door calls create_team_with_lead, rename_team_with_audit or delete_team_if_empty, projects, live_projects and project_lifecycle_events are written only by foundry-store and no door calls rename_project_with_audit, soft_delete_project or restore_deleted_project (project-lifecycle-one-seam), every foundry-store writer of issues, comments, attachments, lanes, change events, integration routes or email choices holds lock_live_project on its transaction before its first write (project-lifecycle-write-guard), foundry-integrations depends only on foundry-core, serde, serde_json, async-trait, uuid, time and ipnet (integrations-pure-core), no integrations file but the two capability seams names foundry_store::Store (integrations-store-capability), a SealedSecret is opened and the secrets key unwrapped only under foundry-app's integrations module and the doctor rotation command (integrations-secret-seam), no production src outside foundry-store's integrations instance module names an instance integration table in SQL (integrations-instance-tables), no production src writes a sealed column outside the fenced store functions (integrations-seal-fence), every naming of the worker's claimant seam, the outbound seam or the generated-key seam is gated on test-support, the claimant and generated-key seams carry their unique markers and the Dockerfile builds exactly -p foundry-app --bin foundry then refuses a binary carrying either marker (integrations-test-seam), no reqwest client is built under foundry-app's integrations module but OutboundHttp's, with redirect(Policy::none()) and no_proxy(), and the fixed-host Slack client's, with redirect(Policy::none()) (integrations-outbound-client-seam), no crate but foundry-store's project_lifecycle module names the projects base table in SQL or as an exact literal outside the four reviewed exempt items (project-lifecycle-live-reads), every foundry-store query filtering on key_prefix, a slug or an issue number also compares workspace_id, team_id or project_id to a bound parameter in the same disjunct (store-natural-key-scoped), the code's /api/v1 routes, path parameters, request bodies and success answers equal crates/foundry-api/openapi.json, with no operation undescribed (api-openapi-operations), every described operation's statuses, body kinds and error codes, derived from the code by fail-closed reachability through status_for, equal the description's (api-openapi-statuses), /docs/api stays put, only its template loads swagger-ui, its initializer reaches only this Foundry, pins url, validatorUrl \"none\", persistAuthorization, queryConfigEnabled and withCredentials and names no other description, storage or eval, its template carries no inline script, handler or style, its script-src is 'self' alone and the vendored swagger-ui.css loads nothing (api-docs-page); the drift check's type-derived layer is the foundry-api tests wire_shapes_match_document, document_is_valid_openapi_3_1 and info_version_is_the_release, dependency direction)"
+            "check-arch: boundary guard PASSED (api≠HTML, api≠ad-hoc-authz, api≠mint, JWT alg pinned to [EdDSA] + OIDC to [RS256], tenant-scoping by resolved ActingWorkspace, single slugify in foundry-core, no source under crates/foundry-app/src outside instance_admin.rs names a workspace-wide project read, so every surface that offers a board is built from the member-scoped read alone (member-scoped-read-owner), no static lane list in app/api, the lanes position constraint is still DEFERRABLE, no board-*.js registers a keydown listener, no template, board script or source of crates/foundry-app names the retired keyboard-navigation carrier kb-items / kb_items (kb-items-retired), nothing outside migration 0017 UPDATEs users.provisioned_at (D9), both publish workflows stamp every image with its commit and the Dockerfile hands it to build.rs (AC-8), every /static reference resolves, every content-hashed filename is its own sha256 prefix, every VENDOR.md sha256 recomputes, every head script of the document shell whose asset names a browser store and names documentElement is render-blocking — none carries defer, async or type=module — and every other head script of that shell carries defer, so none of them sits on the render-blocking path for nothing (pre-paint-script), every member of the left-nav partial — each sidebar__item and the sign-out button — carries exactly one inline svg.sidebar__icon and exactly one span.sidebar__label holding its whole word and no aria-label, enumerated from the file rather than counted (rail-member), every aria-current and every sidebar__item--active of that partial sits inside an {{% if nav.is_...() %}} condition over the carrier's active section, with no literal mark and no condition shared by two members (mark-carrier), no colour literal outside the three stylesheet token regions, the three stylesheet token regions declare the identical colour-token set, the workspace-name refusal copy lives only in foundry-core and no production door calls create_initial_workspace, the project-name refusal copy lives only in foundry-core and no door calls insert_project, no production door calls seed_row_predating_name_rule and no crate but its seam file disables a trigger or sets session_replication_role, the team-name refusal copy lives only in foundry-core, teams and team_lifecycle_events are written only by foundry-store and no door calls create_team_with_lead, rename_team_with_audit or delete_team_if_empty, projects, live_projects and project_lifecycle_events are written only by foundry-store and no door calls rename_project_with_audit, soft_delete_project or restore_deleted_project (project-lifecycle-one-seam), every foundry-store writer of issues, comments, attachments, lanes, change events, integration routes or email choices holds lock_live_project on its transaction before its first write (project-lifecycle-write-guard), foundry-integrations depends only on foundry-core, serde, serde_json, async-trait, uuid, time and ipnet (integrations-pure-core), no integrations file but the two capability seams names foundry_store::Store (integrations-store-capability), a SealedSecret is opened and the secrets key unwrapped only under foundry-app's integrations module and the doctor rotation command (integrations-secret-seam), no production src outside foundry-store's integrations instance module names an instance integration table in SQL (integrations-instance-tables), no production src writes a sealed column outside the fenced store functions (integrations-seal-fence), every naming of the worker's claimant seam, the outbound seam or the generated-key seam is gated on test-support, the claimant and generated-key seams carry their unique markers and the Dockerfile builds exactly -p foundry-app --bin foundry then refuses a binary carrying either marker (integrations-test-seam), no reqwest client is built under foundry-app's integrations module but OutboundHttp's, with redirect(Policy::none()) and no_proxy(), and the fixed-host Slack client's, with redirect(Policy::none()) (integrations-outbound-client-seam), no crate but foundry-store's project_lifecycle module names the projects base table in SQL or as an exact literal outside the four reviewed exempt items (project-lifecycle-live-reads), every foundry-store query filtering on key_prefix, a slug or an issue number also compares workspace_id, team_id or project_id to a bound parameter in the same disjunct (store-natural-key-scoped), the code's /api/v1 routes, path parameters, request bodies and success answers equal crates/foundry-api/openapi.json, with no operation undescribed (api-openapi-operations), every described operation's statuses, body kinds and error codes, derived from the code by fail-closed reachability through status_for, equal the description's (api-openapi-statuses), /docs/api stays put, only its template loads swagger-ui, its initializer reaches only this Foundry, pins url, validatorUrl \"none\", persistAuthorization, queryConfigEnabled and withCredentials and names no other description, storage or eval, its template carries no inline script, handler or style, its script-src is 'self' alone and the vendored swagger-ui.css loads nothing (api-docs-page); the drift check's type-derived layer is the foundry-api tests wire_shapes_match_document, document_is_valid_openapi_3_1 and info_version_is_the_release, dependency direction)"
         ),
         Verdict::UnparseableArguments(message) => eprintln!("check-arch: {message}"),
         Verdict::Violations(violations) => {
@@ -1220,6 +1221,117 @@ fn registers_keydown_listener(code: &str) -> bool {
         || after_each("on(")
             .into_iter()
             .any(|rest| quoted_keydown_follows(rest, &['"', '\'']))
+}
+
+// ---- check_kb_items_retired — keyboard-shortcut-bindings ADR-008 -----------
+//
+// ADR-008 deleted the hidden keyboard-navigation carrier
+// `<ul id="kb-items" hidden aria-hidden="true">` WHOLE, and with it the
+// acceptance assertion that the carrier carried an ascending issue-number
+// order. The carrier contradicted the locked navigation model (D-4) on three
+// independent counts: its flat ASC-by-number order is not the visible board's
+// column-grouped DESC order, a `hidden` element can take no focus ring and
+// answers `scrollIntoView` with nothing, and `aria-hidden="true"` hides it from
+// assistive technology. It also had zero browser consumers, ever.
+//
+// Its absence is a LAW, and a source-shape acceptance test is the wrong home
+// for one (a test must not pin source shape), so the law lives here. What the
+// retired test asserted about the USER's navigation order is covered by the
+// browser lane (ADR-007) against the visible cards.
+
+/// The retired carrier's id, as markup and a Rust identifier spell it. Both
+/// spellings are the same dead concept. The rule enforces ADR-008 over the
+/// three foundry-app roots that could re-ship the carrier (templates, static
+/// js, src) — not ADR-008's wider "zero hits under `crates/`" litmus: the
+/// keyboard-shortcut-bindings feature file still names it in prose and in its
+/// `@kb-items-collision` tag, which ship nothing. Known bypass, by design: the
+/// Rust arm blanks string-literal contents (so prose and doc strings never
+/// trip it), so markup re-emitted from a Rust string — `format!("<ul
+/// id=\"kb-items\" …>")` — passes this rule; the browser lane (ADR-007) is the
+/// observation that catches a carrier rendered that way.
+const KB_ITEMS_SPELLINGS: [&str; 2] = ["kb-items", "kb_items"];
+
+const KB_ITEMS_ID: &str = "kb-items-retired";
+const KB_ITEMS_REFERENCE: &str =
+    "keyboard-shortcut-bindings ADR-008 (retire #kb-items whole), D-4, ADR-007";
+
+/// The three places a re-introduced carrier would have to live: the markup
+/// that emits it, the script that would walk it, and the Rust that would build
+/// its rows. Each is fail-closed on a directory that cannot be listed — a
+/// rule that goes quiet when its subject moves is no rule.
+const KB_ITEMS_SCANNED: [(&str, &[&str]); 3] = [
+    ("crates/foundry-app/templates", &["html"]),
+    ("crates/foundry-app/static/js", &["js"]),
+    ("crates/foundry-app/src", &["rs"]),
+];
+
+/// ADR-008 — nothing under `foundry-app`'s templates, board scripts or source
+/// names the retired keyboard-navigation carrier.
+///
+/// Each file is read in its own language before the search, so a mention in
+/// PROSE never decides the verdict: Askama and HTML comment bodies are blanked
+/// in templates, `//` and `/* … */` in scripts, and in Rust both the comments
+/// and every string literal's CONTENTS (the `RustSource` convention). That
+/// leaves the Rust arm reading code — a `kb_items` field, binding or function,
+/// which is the only way the carrier could come back on that side, since the
+/// markup id is what templates and scripts own.
+fn check_kb_items_retired(root: &Path) -> Vec<String> {
+    let mut violations = Vec::new();
+    for (dir, extensions) in KB_ITEMS_SCANNED {
+        let scanned = root.join(dir);
+        if !scanned.is_dir() {
+            violations.push(format!(
+                "{KB_ITEMS_ID}: cannot list {} — the retired keyboard-navigation carrier \
+                 `kb-items` could not be looked for there, so its absence is unchecked. HOW: \
+                 restore the directory, or move this rule's scan root to where that code lives \
+                 now ({KB_ITEMS_REFERENCE}).",
+                scanned.display()
+            ));
+            continue;
+        }
+        for file in files_with_extensions(&scanned, extensions) {
+            let Ok(contents) = std::fs::read_to_string(&file) else {
+                violations.push(format!(
+                    "{KB_ITEMS_ID}: cannot read {} — it could not be checked for the retired \
+                     keyboard-navigation carrier `kb-items` ({KB_ITEMS_REFERENCE}).",
+                    rel(root, &file)
+                ));
+                continue;
+            };
+            let code = kb_items_readable_code(&file, &contents);
+            for (index, line) in code.lines().enumerate() {
+                if let Some(spelling) = KB_ITEMS_SPELLINGS
+                    .into_iter()
+                    .find(|spelling| find_sql_word(line, spelling, 0).is_some())
+                {
+                    violations.push(kb_items_violation(rel(root, &file), index + 1, spelling));
+                }
+            }
+        }
+    }
+    violations
+}
+
+/// One file with its prose blanked, by its own language. Newlines survive every
+/// arm, so a reported line number is the line of the original file.
+fn kb_items_readable_code(file: &Path, contents: &str) -> String {
+    match file.extension().and_then(|e| e.to_str()) {
+        Some("html") => strip_markup_comments(contents),
+        Some("js") => strip_js_comments(contents),
+        _ => RustSource::scan(contents).code,
+    }
+}
+
+fn kb_items_violation(file: String, line: usize, spelling: &str) -> String {
+    format!(
+        "{KB_ITEMS_ID}: {file}:{line} names `{spelling}`, the retired keyboard-navigation \
+         carrier. ADR-008 deleted it whole: its flat ascending-by-number order is not the \
+         order the board renders, and a `hidden`, `aria-hidden` list can take no focus ring \
+         and cannot be scrolled to — so j/k walking it walks something no member can see, \
+         for a consumer that never existed. HOW: walk the VISIBLE `.issue-card` elements in \
+         DOM order (D-4) and delete this line; the user-observable order is asserted by the \
+         browser lane, not by a hidden carrier ({KB_ITEMS_REFERENCE})."
+    )
 }
 
 /// The one migration allowed to UPDATE `users.provisioned_at`: its OD-14
@@ -4503,6 +4615,129 @@ mod tests {
         );
     }
 
+    // ---- ADR-008: the retired keyboard-navigation carrier stays retired ----
+
+    /// A tree with all three scan roots present, so a staged case fails for
+    /// the carrier it names and never for a directory the rule cannot find.
+    fn kb_items_tree(files: &[(&str, &str)]) -> tempfile::TempDir {
+        let mut staged = vec![
+            ("crates/foundry-app/templates/base.html", "<head></head>\n"),
+            ("crates/foundry-app/static/js/keyboard.js", "const a = 1;\n"),
+            ("crates/foundry-app/src/views.rs", "pub struct BoardPage;\n"),
+        ];
+        staged.extend_from_slice(files);
+        stage(&staged)
+    }
+
+    /// The carrier back in each of the three places it could return to: the
+    /// markup that emits it, the script that would walk it, and the Rust that
+    /// would build its rows. One violation each, located, citing ADR-008.
+    #[test]
+    fn kb_items_retired_the_carrier_in_a_template_script_or_source_is_flagged() {
+        let tree = kb_items_tree(&[
+            (
+                "crates/foundry-app/templates/board.html",
+                "<div class=\"board\">\n<ul id=\"kb-items\" hidden aria-hidden=\"true\"></ul>\n</div>\n",
+            ),
+            (
+                "crates/foundry-app/static/js/board-nav.js",
+                "const list = document.getElementById(\"kb-items\");\n",
+            ),
+            (
+                "crates/foundry-app/src/projects.rs",
+                "fn page() -> BoardPage {\n    let kb_items: Vec<String> = Vec::new();\n    BoardPage { kb_items }\n}\n",
+            ),
+        ]);
+        let violations = check_kb_items_retired(tree.path());
+        for (location, spelling) in [
+            ("crates/foundry-app/templates/board.html:2", "kb-items"),
+            ("crates/foundry-app/static/js/board-nav.js:1", "kb-items"),
+            ("crates/foundry-app/src/projects.rs:2", "kb_items"),
+        ] {
+            assert!(
+                violations.iter().any(|v| v.contains(location)
+                    && v.contains(&format!("names `{spelling}`"))
+                    && v.contains("ADR-008")),
+                "expected the carrier flagged at {location} as {spelling}, citing ADR-008: \
+                 {violations:?}"
+            );
+        }
+        assert_eq!(
+            violations.len(),
+            4,
+            "one violation per naming — the Rust source names it twice: {violations:?}"
+        );
+    }
+
+    /// PROSE is not the carrier. Each language's comments are blanked before
+    /// the search, and in Rust a string literal's contents are too (the
+    /// `RustSource` convention) — the markup id is owned by templates and
+    /// scripts, which is where the law bites.
+    #[test]
+    fn kb_items_retired_a_tree_that_only_mentions_the_carrier_in_prose_passes() {
+        let tree = kb_items_tree(&[
+            (
+                "crates/foundry-app/templates/board.html",
+                "<!-- the hidden kb-items carrier is gone (ADR-008) -->\n<div class=\"board\"></div>\n",
+            ),
+            (
+                "crates/foundry-app/static/js/board-nav.js",
+                "// j/k used to walk #kb-items; they walk the visible cards now.\nconst a = 1;\n",
+            ),
+            (
+                "crates/foundry-app/src/projects.rs",
+                "//! ADR-008 retired the kb_items carrier.\nfn page() { let _ = \"kb-items\"; }\n",
+            ),
+        ]);
+        let violations = check_kb_items_retired(tree.path());
+        assert!(violations.is_empty(), "{violations:?}");
+    }
+
+    #[test]
+    fn kb_items_retired_a_missing_scan_root_fails_the_rule() {
+        let none = stage(&[("README.md", "nothing here\n")]);
+        assert_eq!(
+            check_kb_items_retired(none.path()).len(),
+            KB_ITEMS_SCANNED.len(),
+            "a tree with none of the three scan roots must FAIL once per root, never pass \
+             vacuously"
+        );
+        let no_js = stage(&[
+            ("crates/foundry-app/templates/base.html", "<head></head>\n"),
+            ("crates/foundry-app/src/views.rs", "pub struct BoardPage;\n"),
+        ]);
+        let violations = check_kb_items_retired(no_js.path());
+        assert_eq!(violations.len(), 1, "{violations:?}");
+        assert!(
+            violations[0].contains("static/js"),
+            "the refusal must name the directory it could not list: {}",
+            violations[0]
+        );
+    }
+
+    /// The law as shipped. ADR-008's own litmus, run by the gate rather than
+    /// believed: zero hits in the app's markup, scripts and source.
+    #[test]
+    fn kb_items_retired_the_shipped_tree_passes() {
+        let root = workspace_root();
+        for (dir, _) in KB_ITEMS_SCANNED {
+            assert!(
+                root.join(dir).is_dir(),
+                "ANTI-VACUITY: {dir} is the directory this rule scans; with it absent the \
+                 clean verdict below would mean nothing"
+            );
+        }
+        let board = root.join("crates/foundry-app/templates/board.html");
+        assert!(
+            board.is_file(),
+            "ANTI-VACUITY: {} is the carrier's former home and the file a re-introduction \
+             would most likely land in",
+            board.display()
+        );
+        let violations = check_kb_items_retired(&root);
+        assert!(violations.is_empty(), "{violations:?}");
+    }
+
     // ---- keycloak-sso D9 / OQ-8: nothing UPDATEs users.provisioned_at ------
 
     const MIGRATION_0017: &str = "crates/foundry-store/migrations/0017_users_provisioned_at.sql";
@@ -5622,7 +5857,7 @@ mod tests {
     /// emits is prefixed with its own name, so a marker absent from the
     /// aggregate's output means that rule is no longer wired into the guard —
     /// the silent-disarm failure this whole block exists for.
-    const LAYER_1_RULE_MARKERS: [&str; 17] = [
+    const LAYER_1_RULE_MARKERS: [&str; 18] = [
         "api≠HTML:",
         "api≠ad-hoc-authz:",
         "api≠mint:",
@@ -5632,6 +5867,7 @@ mod tests {
         "single slugify:",
         "no-static-lane-list:",
         "no-board-keydown:",
+        "kb-items-retired:",
         "provisioned-marker:",
         "publish-stamp:",
         "asset-reference:",
@@ -5686,7 +5922,8 @@ mod tests {
                 "<head>\n\
                  <link rel=\"stylesheet\" href=\"/static/css/deleted-by-a-rename.css\">\n\
                  <script src=\"/static/js/theme.js\" defer></script>\n\
-                 </head>\n",
+                 </head>\n\
+                 <ul id=\"kb-items\" hidden aria-hidden=\"true\"></ul>\n",
             ),
             (
                 "crates/foundry-app/static/js/theme.js",
@@ -9214,10 +9451,11 @@ fn check_project_lifecycle_write_guard(root: &Path) -> Vec<String> {
         .flat_map(|(file, source)| StoreFn::all_in(file, source, &writing_items))
         .collect();
     let helpers = writing_helpers(&functions);
+    let allocator = BlockAllocator::read(&functions);
     violations.extend(
         functions
             .iter()
-            .filter(|function| function.must_hold_the_guard(&helpers))
+            .filter(|function| function.must_hold_the_guard(&helpers, &allocator))
             .filter(|function| !function.holds_the_guard_across_its_writes(&helpers))
             .map(|function| {
                 format!(
@@ -9296,7 +9534,47 @@ const ISSUE_CREATE_ATTEMPT: &str = "insert_issue_attempt";
 /// owner of that statement is what lets the rule read either order. Like the
 /// inline arm, it says nothing about any OTHER project the writer touches;
 /// that is what the explicit `lock_live_project` call is for.
+///
+/// The NAME alone is not the guard: [`BlockAllocator`] reads the named `fn`'s
+/// own body too.
 const BLOCK_ALLOCATOR: &str = "allocate_number_block";
+
+/// What the [`BLOCK_ALLOCATOR`] arm may speak for: whether the scanned tree's
+/// `fn`s of that name really open with the counter `UPDATE live_projects`.
+///
+/// The arm keys on a NAME and a call order, and neither says anything about
+/// what the called `fn` does (review finding: the exemption never read the
+/// allocator's body, so a `fn allocate_number_block` that touches no
+/// `live_projects` row exempted every writer that called it). So the body is
+/// read here, by the same `first_sql_is_counter` predicate the inline arm uses
+/// for issue create.
+///
+/// EVERY bearer of the name must own that statement, and there must be one: a
+/// second `fn` of the same name that does not acquire the row would otherwise
+/// disarm the arm for its own callers while the real allocator kept it alive,
+/// and a tree with no allocator at all leaves the arm speaking for nothing.
+struct BlockAllocator {
+    counter_is_the_first_statement: bool,
+}
+
+impl BlockAllocator {
+    fn read(functions: &[StoreFn]) -> Self {
+        let bearers: Vec<&StoreFn> = functions
+            .iter()
+            .filter(|function| function.name == BLOCK_ALLOCATOR)
+            .collect();
+        BlockAllocator {
+            counter_is_the_first_statement: !bearers.is_empty()
+                && bearers.iter().all(|bearer| bearer.first_sql_is_counter),
+        }
+    }
+
+    /// TRUE when calling it acquires the target's `live_projects` row, so the
+    /// call can stand in for an explicit `lock_live_project`.
+    fn acquires_the_project_row(&self) -> bool {
+        self.counter_is_the_first_statement
+    }
+}
 
 const WRITE_GUARD_CALL: &str = "lock_live_project";
 const WRITE_GUARD_ID: &str = "project-lifecycle-write-guard";
@@ -9421,24 +9699,28 @@ impl StoreFn {
     }
 
     /// Every writer that is not exempt.
-    fn must_hold_the_guard(&self, helpers: &BTreeSet<String>) -> bool {
-        !self.is_exempt(helpers) && !self.writes(helpers).is_empty()
+    fn must_hold_the_guard(&self, helpers: &BTreeSet<String>, allocator: &BlockAllocator) -> bool {
+        !self.is_exempt(helpers, allocator) && !self.writes(helpers).is_empty()
     }
 
     /// A transaction-taking helper (its callers are in scope), the allow-list,
     /// issue create's attempt while its first SQL is the counter
     /// `UPDATE live_projects`, and any writer that calls the named owner of
-    /// that counter statement before its first write.
-    fn is_exempt(&self, helpers: &BTreeSet<String>) -> bool {
+    /// that counter statement — while that owner really is one — before its
+    /// first write.
+    fn is_exempt(&self, helpers: &BTreeSet<String>, allocator: &BlockAllocator) -> bool {
         let counter_guarded = (self.name == ISSUE_CREATE_ATTEMPT && self.first_sql_is_counter)
-            || self.allocates_the_block_before_its_writes(helpers);
+            || (allocator.acquires_the_project_row()
+                && self.allocates_the_block_before_its_writes(helpers));
         self.is_helper(helpers) || self.allow_listed || counter_guarded
     }
 
     /// TRUE when [`BLOCK_ALLOCATOR`] is called before the first write — the
     /// extracted form of "its first SQL is the counter `UPDATE
     /// live_projects`". An allocation AFTER a write guards nothing: the write
-    /// has already landed, which is the whole failure this rule names.
+    /// has already landed, which is the whole failure this rule names. That
+    /// the called `fn` holds that statement at all is [`BlockAllocator`]'s
+    /// half of the arm; this one reads only the ORDER.
     fn allocates_the_block_before_its_writes(&self, helpers: &BTreeSet<String>) -> bool {
         let Some(first_write) = self.writes(helpers).into_iter().min() else {
             return false;
@@ -11111,6 +11393,41 @@ async fn move_issues_attempt(&self, project_id: Uuid) -> Result<(), StoreError> 
                 "{form}: the writer must be flagged: {violations:?}"
             );
         }
+    }
+
+    /// The arm reads the ALLOCATOR'S BODY, not only its name and the call
+    /// order. A `fn allocate_number_block` that acquires no `live_projects`
+    /// row — here it only READS the counter off `projects` — is no guard, so
+    /// the writer calling it before its write is still flagged. Keying the
+    /// exemption on the name alone (the shape before this test) let any
+    /// same-named function disarm the rule for every one of its callers.
+    #[test]
+    fn write_guard_an_allocator_that_acquires_no_live_project_row_does_not_exempt_its_caller() {
+        const FILE: &str = "crates/foundry-store/src/issue_move.rs";
+        let tree = guard_tree(&[(
+            FILE,
+            r##"async fn allocate_number_block(&self, tx: &mut Transaction<'_, Postgres>) -> Result<Option<i32>, StoreError> {
+    let row: Option<(i32,)> = sqlx::query_as("SELECT next_issue_number FROM projects WHERE id = $1").fetch_optional(&mut **tx).await?;
+    Ok(row.map(|(base,)| base))
+}
+
+async fn move_issues_attempt(&self, project_id: Uuid) -> Result<(), StoreError> {
+    let mut tx = self.pool.begin().await?;
+    let Some(_base) = self.allocate_number_block(&mut tx).await? else {
+        return Ok(());
+    };
+    sqlx::query("UPDATE issues SET project_id = $1 WHERE id = $2").execute(&mut *tx).await?;
+    tx.commit().await?;
+    Ok(())
+}
+"##,
+        )]);
+        let violations = check_project_lifecycle_write_guard(tree.path());
+        assert!(
+            names_writer(&violations, FILE, "move_issues_attempt"),
+            "a same-named allocator whose first statement acquires nothing is not the guard: \
+             {violations:?}"
+        );
     }
 
     // =======================================================================
