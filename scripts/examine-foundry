@@ -8,6 +8,7 @@
 #     scripts/examine-foundry upgrade
 #     scripts/examine-foundry get Priya workspace/integrations
 #     scripts/examine-foundry post Priya admin/instance/integrations/secrets-key
+#     scripts/examine-foundry post-file Lena team/backend/project/identity-platform/issues/1/attachments file=@notes.txt
 #     scripts/examine-foundry slack-info
 #     scripts/examine-foundry slack-event planted url-verification
 #     scripts/examine-foundry start slack-app-saved --replicas 2
@@ -68,6 +69,19 @@
 # different FOUNDRY_INSTANCE_KEY, an instance key file it cannot read): each
 # replica's own settings are kept in $STATE_DIR/env-<N>, so `rotate-secrets`
 # runs `foundry doctor rotate-secrets` with replica 1's settings as they are now.
+#
+# `post-file <viewer> <path> <name>=@<file> [key=value ...]` sends a file the way
+# the page's own upload form does: multipart/form-data, the viewer's session
+# cookie, and the `foundry_csrf` cookie mirrored into the `x-csrf-token` header
+# — which is the ONLY place Foundry reads the token for a multipart body (the
+# urlencoded `_csrf` field `post` sends is never looked at for one), as
+# crates/foundry-app/static/js/csrf-upload.js does in the browser. It also sends
+# `hx-request: true`, as that script does, so the answer is the row fragment the
+# page appends; ask for the page with `get` to see the attachment listed on it.
+# A `<name>=@<file>` field names a file on the machine you type on; the probe
+# copies it into the VM under its own name and sends at most 64 MiB, so an
+# upload over Foundry's own limit can still be sent and refused. Fields without
+# `@` go along as plain text parts. `post-file` takes `--replica 2` as `post` does.
 #
 # `new-issue <viewer> <team>/<project> <title>` creates an issue as that viewer
 # through the project's public issue form, as the seeds do, and prints where
@@ -183,6 +197,9 @@ usage: examine-foundry start <state> [--before] [--replicas 2]
        examine-foundry upgrade
        examine-foundry get [--replica 2] <viewer> <path>
        examine-foundry post [--replica 2] <viewer> <path> [key=value ...]
+       examine-foundry post-file [--replica 2] <viewer> <path> <name>=@<file> [key=value ...]
+           a multipart upload with the x-csrf-token header the app requires, as the page's form sends it
+           such as: post-file Lena team/backend/project/identity-platform/issues/1/attachments file=@notes.txt
        examine-foundry slack-info
        examine-foundry slack-event [--replica 2] <planted|rotated|none|SECRET> [url-verification | app-uninstalled <Slack workspace>]
        examine-foundry slack-posting <answering|not-answering|slow-down>
@@ -337,11 +354,11 @@ host_start() {
   log="$TMPDIR_HOST/examine-foundry-build.log"
   if [ -n "$before" ]; then
     # Synced first, so the VM's history holds the baseline commit.
-    build=(bash scripts/examine-foundry __vm build-before "$before" foundry)
+    build=(bash scripts/examine-foundry __vm build-before "$before" "$VM_TREE")
     tree="$BEFORE_TREE"
   else
     build=(bash -c 'CARGO_BUILD_JOBS=4 cargo build --release -p foundry-app --bin foundry')
-    tree=foundry
+    tree="$VM_TREE"
   fi
   if ! (cd "$ROOT" && timeout 3600 scripts/test-in-lima.sh "${build[@]}") >"$log" 2>&1; then
     tail -n 20 "$log" >&2
@@ -370,7 +387,7 @@ host_upgrade() {
     tail -n 20 "$log" >&2
     die "building the release foundry binary in $VM failed (log: $log)"
   fi
-  in_vm 900 lock __vm upgrade foundry
+  in_vm 900 lock __vm upgrade "$VM_TREE"
 }
 
 # The commit .nwave/examine-baseline names.
@@ -433,6 +450,20 @@ host_main() {
         case "$field" in *=*) ;; *) die "a field is key=value, not $field" ;; esac
       done
       run_op 120 "$cmd" "$replica" "$viewer" "$path" "$@"
+      ;;
+    post-file)
+      local replica=1
+      if [ "${1:-}" = --replica ]; then
+        replica=$(replica_number "${2:-}")
+        shift 2
+      fi
+      [ "$#" -ge 3 ] ||
+        die "usage: examine-foundry post-file [--replica 2] <viewer> <path> <name>=@<file> [key=value ...]"
+      local viewer
+      viewer=$(viewer_key "$1") || die "no viewer named $1 (see: examine-foundry viewers)"
+      local path="$2"
+      shift 2
+      host_post_file "$replica" "$viewer" "$path" "$@"
       ;;
     browser)
       local bw='' bh='' bjs=on bslow=1 bfresh=no bphone=no
@@ -578,6 +609,91 @@ run_op() {
   fi
 }
 
+# post-file: a multipart upload with a file from the machine the examiner types
+# on. Foundry runs in the VM and can reach nothing on the Mac, so each file goes
+# in first, under its own name (the name is what the page records and shows), in
+# a numbered directory so two fields with the same file name stay apart. The VM
+# side then sends them with the viewer's cookies and the CSRF header.
+host_post_file() {
+  local replica="$1" viewer="$2" path="$3"
+  shift 3
+  local max_bytes=$((64 * 1024 * 1024))
+  local field key source base size files=0
+  local placeholders=() locals=() fields=()
+  for field in "$@"; do
+    case "$field" in
+      *=@*)
+        key="${field%%=@*}"
+        source="${field#*=@}"
+        case "$key" in
+          '' | *[!A-Za-z0-9_-]* | [!A-Za-z_]*)
+            die "a file field is <name>=@<file>, whose name is letters, digits, _ or - and starts with a letter or _, not $key"
+            ;;
+        esac
+        [ -e "$source" ] || die "no file $source"
+        [ -f "$source" ] || die "$source is not a file"
+        [ -r "$source" ] || die "cannot read $source"
+        base=$(basename -- "$source")
+        case "$base" in
+          '' | . | .. | -* | *[!A-Za-z0-9._-]*)
+            die "the file goes over and is sent under its own name, so name it with letters, digits, . _ - only, not $base"
+            ;;
+        esac
+        size=$(wc -c <"$source" | tr -d ' ')
+        [ "$size" -le "$max_bytes" ] ||
+          die "$source is $size bytes; post-file sends at most $max_bytes (64 MiB), which is already above every upload limit Foundry has"
+        files=$((files + 1))
+        locals+=("$source")
+        placeholders+=("$key=@$files/$base")
+        ;;
+      *=*) placeholders+=("$field") ;;
+      *) die "a field is key=value, or <name>=@<file> for the file, not $field" ;;
+    esac
+  done
+  [ "$files" -ge 1 ] ||
+    die "post-file needs one <name>=@<file> field; to send only text fields use post"
+
+  local i=0 f
+  if [ "$(uname -s)" = Linux ]; then
+    for f in "${placeholders[@]}"; do
+      case "$f" in
+        *=@*)
+          i=$((i + 1))
+          fields+=("${f%%=@*}=@${locals[i - 1]}")
+          ;;
+        *) fields+=("$f") ;;
+      esac
+    done
+    run_op 300 post-file "$replica" "$viewer" "$path" "${fields[@]}"
+    return
+  fi
+
+  vm_up
+  # A per-run staging dir: two concurrent post-file runs never share (and so
+  # never rm -rf) each other's files, and every level is owner-only.
+  local dir="/tmp/examine-foundry-upload-$$-$RANDOM"
+  local make="mkdir -m 700 $dir && mkdir -m 700"
+  for ((i = 1; i <= files; i++)); do make="$make $dir/$i"; done
+  timeout 60 limactl shell --workdir / "$VM" bash -c "$make" 2>/dev/null ||
+    die "could not make $dir in $VM"
+  i=0
+  for f in "${placeholders[@]}"; do
+    case "$f" in
+      *=@*)
+        i=$((i + 1))
+        timeout 300 limactl copy "${locals[i - 1]}" "$VM:$dir/${f#*=@}" 2>/dev/null ||
+          die "could not copy ${locals[i - 1]} into $VM"
+        fields+=("${f%%=@*}=@$dir/${f#*=@}")
+        ;;
+      *) fields+=("$f") ;;
+    esac
+  done
+  local status=0
+  in_vm 300 nolock __vm post-file "$replica" "$viewer" "$path" "${fields[@]}" || status=$?
+  timeout 60 limactl shell --workdir / "$VM" rm -rf "$dir" 2>/dev/null || true
+  return "$status"
+}
+
 # gate | suite: the examiner's files go to the VM as one tar, and the VM stages
 # the candidate with them. Paths are read from the caller's directory.
 host_contributor() {
@@ -634,7 +750,7 @@ host_contributor() {
   rm -f "$tar"
   # test-in-lima.sh syncs the checkout first, so the VM stages this candidate.
   (cd "$ROOT" && timeout "$limit" scripts/test-in-lima.sh \
-    bash scripts/examine-foundry __vm contributor "$op" "$tag" "$remote" foundry)
+    bash scripts/examine-foundry __vm contributor "$op" "$tag" "$remote" "$VM_TREE")
 }
 
 # On a Linux host: build here, then boot, all under ~/test.lock.
@@ -1340,9 +1456,22 @@ has_session() {
 # the CSRF token a form carries, and redirects followed within this Foundry.
 # Leaves the last answer in $STATE_DIR/last.{headers,body} and sets
 # HTTP_STATUS, HTTP_CODE, HTTP_TYPE, HTTP_FINAL, HTTP_REDIRECTED, HTTP_LEFT.
+#
+# METHOD is GET, POST, or UPLOAD for the multipart POST an upload form makes:
+# a <name>=@<file> field becomes the file part, every other field a text part,
+# and the token goes in the x-csrf-token header, which is where Foundry's
+# csrf_middleware reads it for a multipart body — the urlencoded _csrf field a
+# plain POST sends is not read for one, so an upload without that header is
+# refused however good its cookies are. The rest (the jar, the sign-in, the
+# redirects, what is reported) is one path for all three.
 http() {
   local viewer="$1" method="$2" path="$3"
   shift 3
+  local upload=
+  if [ "$method" = UPLOAD ]; then
+    upload=1
+    method=POST
+  fi
   local jar="$JARS/$viewer.txt" url hops=0
   [ "$viewer" = signed-out ] && jar="$JARS/signed-out.txt"
   case "$path" in /*) ;; *) path="/$path" ;; esac
@@ -1357,9 +1486,25 @@ http() {
   while :; do
     local args=(-s -S --max-time 30 -o "$STATE_DIR/last.body" -D "$STATE_DIR/last.headers"
       -b "$jar" -c "$jar")
-    if [ "$method" = POST ]; then
+    local f
+    if [ -n "$upload" ] && [ "$method" = POST ]; then
+      local token
+      token=$(csrf_of "$jar")
+      [ -n "$token" ] ||
+        die "no foundry_csrf cookie for $viewer, so no upload of theirs can carry the header the app requires"
+      # hx-request as csrf-upload.js sends it, so the answer is the fragment
+      # the page appends rather than a redirect back to the whole page.
+      args+=(-H "x-csrf-token: $token" -H "hx-request: true")
+      for f in "${fields[@]+"${fields[@]}"}"; do
+        case "$f" in
+          # Only --form reads a leading @ as a file; a text part is sent with
+          # --form-string, which reads nothing in the value.
+          *=@*) args+=(--form "${f%%=@*}=@${f#*=@}") ;;
+          *) args+=(--form-string "$f") ;;
+        esac
+      done
+    elif [ "$method" = POST ]; then
       args+=(-X POST --data-urlencode "_csrf=$(csrf_of "$jar")")
-      local f
       for f in "${fields[@]+"${fields[@]}"}"; do
         args+=(--data-urlencode "$f")
       done
@@ -2838,6 +2983,21 @@ vm_main() {
       shift 3
       vm_request POST "$viewer" "$path" "$@"
       ;;
+    post-file)
+      use_replica "$1"
+      local viewer="$2" path="$3"
+      shift 3
+      local f
+      for f in "$@"; do
+        case "$f" in
+          *=@*)
+            [ -f "${f#*=@}" ] ||
+              die "no file ${f#*=@} where Foundry runs; the probe could not put it there"
+            ;;
+        esac
+      done
+      vm_request UPLOAD "$viewer" "$path" "$@"
+      ;;
     *) die "unknown VM operation $op" ;;
   esac
 }
@@ -2856,6 +3016,14 @@ main() {
   command -v timeout >/dev/null || die "timeout is not installed"
   SELF=$(self_path)
   ROOT=$(dirname "$(dirname "$SELF")")
+  # Which VM directory this checkout syncs to belongs to test-in-lima.sh, which
+  # does the syncing: a git worktree gets its own, so the probe must ask rather
+  # than assume ~/foundry and build another checkout's tree.
+  VM_TREE=foundry
+  if [ "$(uname -s)" != Linux ]; then
+    VM_TREE=$(cd "$ROOT" && timeout 60 scripts/test-in-lima.sh --print-vm-dir) ||
+      die "scripts/test-in-lima.sh --print-vm-dir did not answer, so the probe cannot tell which tree the VM holds"
+  fi
   # Nothing below reads the caller's stdin (in_vm feeds the VM this script).
   host_main "$@" </dev/null
 }
