@@ -45,6 +45,21 @@ jobs:
 
       - name: Set up Docker buildx
         uses: docker/setup-buildx-action@v3
+        with:
+          # The layer cache lives in this named builder on the runner's own
+          # Docker daemon, kept past the job and capped at 20GB, so it is not
+          # exported to zot: a registry cache there orphaned the previous
+          # cache manifest's blobs on every release, and zot's GC deleted them
+          # under its store-wide lock (canzan-lift held it 158s on Canzan Core
+          # Prod, 2026-12-16). A builder's inputs apply when it is created, so
+          # one name keeps one set of inputs (canzan-core lat.md
+          # forgejo-actions: the build cache lives on the runner).
+          name: canzan-ci
+          cleanup: false
+          buildkitd-config-inline: |
+            [worker.oci]
+              gc = true
+              maxUsedSpace = "20GB"
 
       - name: Log in to zot
         uses: docker/login-action@v3
@@ -98,11 +113,10 @@ jobs:
             FOUNDRY_STAMP_DATE=${{ steps.tags.outputs.stamp_date }}
           provenance: false
           # zot rejects buildx's default Docker-schema2 manifest; force OCI
-          # media types on both the image and the registry cache.
+          # media types on the image. No cache-from/cache-to: the cache stays
+          # in the builder set up above.
           outputs: type=image,oci-mediatypes=true,push=true
           tags: |
             ${{ env.ZOT_DOMAIN }}/${{ env.IMAGE_NAME }}:${{ steps.tags.outputs.sha }}
             ${{ steps.tags.outputs.release && format('{0}/{1}:{2}', env.ZOT_DOMAIN, env.IMAGE_NAME, steps.tags.outputs.release) || '' }}
             ${{ steps.tags.outputs.moving && format('{0}/{1}:{2}', env.ZOT_DOMAIN, env.IMAGE_NAME, steps.tags.outputs.moving) || '' }}
-          cache-from: type=registry,ref=${{ env.ZOT_DOMAIN }}/${{ env.IMAGE_NAME }}:buildcache
-          cache-to: type=registry,ref=${{ env.ZOT_DOMAIN }}/${{ env.IMAGE_NAME }}:buildcache,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
