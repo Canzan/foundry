@@ -258,33 +258,24 @@ async fn then_the_page_frame_the_rail_the_lane_columns_and(world: &mut FoundryWo
 /// lands in the intersection whether or not anyone anticipated it.
 #[then(regex = r"^no surface on the screen renders in a light-palette colour$")]
 async fn then_no_surface_on_the_screen_renders_in_a_light(world: &mut FoundryWorld) {
-    let dark_paint = painted_opaque_colours(browser_of(world)).await;
+    // Painted ELEMENT BY ELEMENT, not as a set of colours. The brand palette
+    // shares tokens between its two faces (white is the light page and the dark
+    // text, graphite the light text and the dark card), so a colour-set
+    // intersection would flag the brand itself. What a rule left off the seam
+    // does is paint the SAME element the SAME colour on both devices — that is
+    // the comparison.
+    let dark_paint = painted_by_element(browser_of(world)).await;
     let light = light_device_board(world).await;
-    let light_paint = painted_opaque_colours(&light).await;
+    let light_paint = painted_by_element(&light).await;
     light.close().await.ok();
 
-    // The workspace monogram is the accent tile: `--cz-black`, brand black on paper and
-    // white on ink (058b2ebe). Its white dark-palette background matching the light walk's
-    // on-black text is the palette working as designed, not a stale light surface.
-    let shared: Vec<String> = dark_paint
-        .iter()
-        .filter(|(colour, where_)| {
-            light_paint.contains_key(*colour) && !where_.contains("sidebar__monogram")
-        })
-        .map(|(colour, where_)| {
-            format!(
-                "{} at `{where_}` (light render paints it at `{}`)",
-                hex(*colour),
-                light_paint[colour]
-            )
-        })
-        .collect();
+    let unmoved = unmoved_surfaces(&dark_paint, &light_paint);
     assert!(
-        shared.is_empty(),
-        "the dark board paints {} colour(s) the LIGHT board also paints, so those surfaces never \
-         moved onto the token seam:\n  - {}",
-        shared.len(),
-        shared.join("\n  - ")
+        unmoved.is_empty(),
+        "the dark board paints {} surface(s) in the same colour the LIGHT board paints them, so \
+         those surfaces never moved onto the token seam:\n  - {}",
+        unmoved.len(),
+        unmoved.join("\n  - ")
     );
 }
 
@@ -305,7 +296,7 @@ async fn given_a_browser_session_whose_device_preference_is_light(world: &mut Fo
     world.browser = Some(browser);
 }
 
-#[then(regex = r"^the page renders on canzan's paper background with canzan's black accent$")]
+#[then(regex = r"^the page renders on canzan's white background with canzan's black accent$")]
 async fn then_the_page_renders_on_canzan_s_paper_background_with(world: &mut FoundryWorld) {
     let browser = browser_of(world);
     assert_renders_in(browser, LIGHT).await;
@@ -788,7 +779,10 @@ fn cz_bg_bindings(css: &str) -> CzBackgrounds {
         let end = rest
             .find(';')
             .expect("a custom property ends in a semicolon");
-        values.push((at, normalise_colour(&rest[..end])));
+        values.push((
+            at,
+            normalise_colour(&resolve_brand_token(css, &rest[..end])),
+        ));
         cursor = at + "--cz-bg:".len();
     }
     assert!(
@@ -856,8 +850,32 @@ async fn fetch_text(world: &FoundryWorld, path: &str) -> String {
     resp.text().await.unwrap_or_default()
 }
 
+/// A seam role binds to a brand token (`--cz-bg: var(--color-white)`); the
+/// brand token holds the literal. Resolve one level of `var(--color-*)` to the
+/// literal the stylesheet declares for it, so the chrome is compared with the
+/// colour the page actually paints.
+fn resolve_brand_token(css: &str, raw: &str) -> String {
+    let value = raw.trim();
+    let Some(name) = value
+        .strip_prefix("var(")
+        .and_then(|v| v.strip_suffix(')'))
+        .map(str::trim)
+    else {
+        return value.to_string();
+    };
+    let declaration = format!("{name}:");
+    let at = css.find(&declaration).unwrap_or_else(|| {
+        panic!("the stylesheet binds a seam role to {name}, which it never declares")
+    });
+    let rest = &css[at + declaration.len()..];
+    let end = rest
+        .find(';')
+        .expect("a custom property ends in a semicolon");
+    rest[..end].trim().to_string()
+}
+
 /// Colours are compared as normalised text: trimmed and lower-cased, so
-/// `#FBFBF9` and `#fbfbf9` are the same contract value.
+/// `#FFFFFF` and `#ffffff` are the same contract value.
 fn normalise_colour(raw: &str) -> String {
     raw.trim().to_ascii_lowercase()
 }
@@ -1136,9 +1154,9 @@ async fn then_the_sign_in_screen_renders_in_the_dark_palette(world: &mut Foundry
             ("input[type=\"email\"]", "color", DARK.text),
             ("input[type=\"email\"]", "border-top-color", DARK.muted),
             ("input[type=\"password\"]", "background-color", DARK.surface),
-            ("button[type=\"submit\"]", "background-color", DARK.black),
-            ("button[type=\"submit\"]", "color", DARK.bg),
-            ("a", "color", DARK.black),
+            ("button[type=\"submit\"]", "background-color", PARTNER_BLUE),
+            ("button[type=\"submit\"]", "color", BRAND_WHITE),
+            ("a", "color", DARK.link),
         ],
     )
     .await;
@@ -1214,7 +1232,8 @@ async fn when_the_operator_visits_the_board_the_dashboard_an_issue(world: &mut F
 /// The backstop, and the oracle for "a light-palette colour" is COMPUTED rather
 /// than enumerated — the same argument as US-CTS-01's single-screen sweep, over
 /// all five surface groups at once. Render every surface on a LIGHT device,
-/// collect every opaque colour, and assert the dark render shares NONE of them.
+/// collect every opaque colour per element, and assert the dark render paints
+/// no element the colour the light render gives it.
 ///
 /// Enumerating the light values by hand would only catch the ones the author
 /// remembered, and the defect this exists to catch is precisely the rule the
@@ -1236,27 +1255,14 @@ async fn then_no_element_on_any_of_those_screens_renders_in(world: &mut FoundryW
     let light_paint = walk_every_surface(&light, world).await;
     light.close().await.ok();
 
-    // The workspace monogram is the accent tile: `--cz-black`, brand black on paper and
-    // white on ink (058b2ebe). Its white dark-palette background matching the light walk's
-    // on-black text is the palette working as designed, not a stale light surface.
-    let shared: Vec<String> = dark_paint
-        .iter()
-        .filter(|(colour, where_)| {
-            light_paint.contains_key(*colour) && !where_.contains("sidebar__monogram")
-        })
-        .map(|(colour, where_)| {
-            format!(
-                "{} at `{where_}` (the light walk paints it at `{}`)",
-                hex(*colour),
-                light_paint[colour]
-            )
-        })
-        .collect();
+    // Element by element, for the reason the single-screen sweep gives: the
+    // brand shares tokens between its two faces.
+    let shared = unmoved_surfaces(&dark_paint, &light_paint);
     assert!(
         shared.is_empty(),
         "walking the board, the dashboard, an issue, the shortcut list and the sign-in screen \
-         finds {} colour(s) the DARK walk and the LIGHT walk both paint, so those surfaces never \
-         moved onto the token seam — the light rectangle in a dark app:\n  - {}",
+         finds {} surface(s) the DARK walk and the LIGHT walk paint in the same colour, so those \
+         surfaces never moved onto the token seam — the light rectangle in a dark app:\n  - {}",
         shared.len(),
         shared.join("\n  - ")
     );
@@ -2311,10 +2317,11 @@ const WAIT_TIMEOUT: Duration = Duration::from_secs(10);
 /// of production code rather than of the test.
 const THEME_STORAGE_KEY: &str = "foundry.theme";
 
-/// The canzan token contract (`docs/feature/canzan-theme-system/intake.md`),
-/// with `--cz-faint` at foundry's rebound value (D-04). These are CONTRACT
-/// values, transcribed from the intake table — not read back out of the
-/// stylesheet, which would make the assertion circular.
+/// The Canzan brand contract (`DESIGN.md`, generated from the brand's
+/// `canzan.tokens.json`): which brand token each surface role takes in each
+/// palette. These are CONTRACT values, transcribed from the brand colour table
+/// — not read back out of the stylesheet, which would make the assertion
+/// circular.
 #[derive(Clone, Copy)]
 struct Palette {
     name: &'static str,
@@ -2325,37 +2332,52 @@ struct Palette {
     text: Rgb,
     muted: Rgb,
     black: Rgb,
+    /// Link text, the secondary outline and the focus ring.
+    link: Rgb,
 }
 
 pub(crate) type Rgb = (u8, u8, u8);
 
+/// Brand tokens (DESIGN.md colour table).
+const BRAND_BLACK: Rgb = (0x00, 0x00, 0x00);
+const BRAND_WHITE: Rgb = (0xff, 0xff, 0xff);
+const PAPER: Rgb = (0xf5, 0xf5, 0xf7);
+const HAIRLINE: Rgb = (0xd2, 0xd2, 0xd7);
+const HAIRLINE_DARK: Rgb = (0x42, 0x42, 0x45);
+const SLATE: Rgb = (0x6e, 0x6e, 0x73);
+const SILVER: Rgb = (0x86, 0x86, 0x8b);
+const PARTNER_BLUE_LIGHT: Rgb = (0x29, 0x97, 0xff);
+
+/// Partner Blue: the one interactive colour, and the primary button fill in
+/// BOTH palettes (white on it is 5.57:1).
+const PARTNER_BLUE: Rgb = (0x00, 0x66, 0xcc);
+
+/// Graphite: the dark dialog surface, and in the brand the dark card.
+const GRAPHITE: Rgb = (0x1d, 0x1d, 0x1f);
+
 const LIGHT: Palette = Palette {
     name: "light",
-    bg: (0xfb, 0xfb, 0xf9),
-    bg_2: (0xf3, 0xf4, 0xf1),
-    surface: (0xff, 0xff, 0xff),
-    line: (0xe3, 0xe5, 0xe0),
-    text: (0x12, 0x16, 0x14),
-    muted: (0x5c, 0x64, 0x5f),
-    black: (0x00, 0x00, 0x00),
+    bg: BRAND_WHITE,
+    bg_2: PAPER,
+    surface: BRAND_WHITE,
+    line: HAIRLINE,
+    text: GRAPHITE,
+    muted: SLATE,
+    black: BRAND_BLACK,
+    link: PARTNER_BLUE,
 };
 
 const DARK: Palette = Palette {
     name: "dark",
-    bg: (0x0a, 0x0c, 0x0b),
-    bg_2: (0x0f, 0x13, 0x12),
-    surface: (0x13, 0x18, 0x17),
-    line: (0x1f, 0x25, 0x23),
-    text: (0xe8, 0xeb, 0xe8),
-    muted: (0x8d, 0x95, 0x8f),
-    black: (0xff, 0xff, 0xff),
+    bg: BRAND_BLACK,
+    bg_2: GRAPHITE,
+    surface: GRAPHITE,
+    line: HAIRLINE_DARK,
+    text: BRAND_WHITE,
+    muted: SILVER,
+    black: BRAND_WHITE,
+    link: PARTNER_BLUE_LIGHT,
 };
-
-/// Partner Blue (brand kit, 093abfa): the keyboard ring on paper.
-const PARTNER_BLUE: Rgb = (0x00, 0x66, 0xcc);
-
-/// Graphite (brand kit, 093abfa): the dark dialog surface, distinct from `DARK.surface`.
-const GRAPHITE: Rgb = (0x1d, 0x1d, 0x1f);
 
 /// The three accent hues this feature retires (D-02) and the two tinted
 /// surfaces that carried them. None may survive anywhere on a rendered board.
@@ -2531,9 +2553,24 @@ for (var i = 0; i < nodes.length; i++) {
 return out;
 "#;
 
-/// `rgb(r, g, b)` / `rgba(r, g, b, a)` as the browser reports them.
+/// `rgb(r, g, b)` / `rgba(r, g, b, a)` as the browser reports them, and
+/// `color(srgb r g b / a)`, which is how a browser serialises a `color-mix()`.
 pub(crate) fn parse_colour(raw: &str) -> Option<(Rgb, f64)> {
     let text = raw.trim();
+    if let Some(body) = text
+        .strip_prefix("color(srgb ")
+        .and_then(|b| b.strip_suffix(')'))
+    {
+        let (channels, alpha) = match body.split_once('/') {
+            Some((channels, alpha)) => (channels, alpha.trim().parse::<f64>().ok()?),
+            None => (body, 1.0),
+        };
+        let mut parts = channels.split_whitespace().map(|v| v.parse::<f64>().ok());
+        let mut next =
+            || -> Option<u8> { Some((parts.next()??.clamp(0.0, 1.0) * 255.0).round() as u8) };
+        let colour = (next()?, next()?, next()?);
+        return Some((colour, alpha));
+    }
     let body = text
         .strip_prefix("rgba(")
         .or_else(|| text.strip_prefix("rgb("))?;
@@ -2661,6 +2698,54 @@ async fn painted_opaque_colours(client: &fantoccini::Client) -> BTreeMap<Rgb, St
         !painted.is_empty(),
         "the paint sweep resolved no opaque colour at all — the page has no ground to be drawn on"
     );
+    painted
+}
+
+/// The elements the dark render paints in the SAME colour as the light render,
+/// property by property. The one palette-invariant pairing the brand defines is
+/// exempt: the primary button is a Partner Blue fill with a white label in both
+/// palettes (DESIGN.md `button-primary`). Everything else must move.
+fn unmoved_surfaces(
+    dark_paint: &BTreeMap<(String, String), Rgb>,
+    light_paint: &BTreeMap<(String, String), Rgb>,
+) -> Vec<String> {
+    let is_primary_button = |where_: &str| {
+        dark_paint.get(&(where_.to_string(), "background-color".to_string())) == Some(&PARTNER_BLUE)
+    };
+    dark_paint
+        .iter()
+        .filter(|((where_, property), colour)| {
+            light_paint.get(&(where_.clone(), property.clone())) == Some(*colour)
+                && !(is_primary_button(where_)
+                    && (**colour == PARTNER_BLUE || **colour == BRAND_WHITE))
+        })
+        .map(|((where_, property), colour)| {
+            format!("{} at `{where_} {{ {property} }}`", hex(*colour))
+        })
+        .collect()
+}
+
+/// Every OPAQUE colour the page paints, keyed by the element (tag and classes,
+/// first match in document order) and the property that paints it. The same
+/// anti-vacuity floor as [`painted_opaque_colours`] applies: that sweep runs
+/// first and refuses a probe that saw nothing.
+async fn painted_by_element(client: &fantoccini::Client) -> BTreeMap<(String, String), Rgb> {
+    painted_opaque_colours(client).await;
+    let observations = client
+        .execute(PAINT_PROBE, Vec::new())
+        .await
+        .expect("sweep every painted colour on the page");
+    let mut painted = BTreeMap::new();
+    for entry in observations.as_array().expect("the probe returns an array") {
+        let row = entry.as_array().expect("each observation is a triple");
+        let where_ = row[0].as_str().unwrap_or_default().to_string();
+        let property = row[1].as_str().unwrap_or_default().to_string();
+        if let Some((colour, alpha)) = parse_colour(row[2].as_str().unwrap_or_default()) {
+            if alpha == 1.0 {
+                painted.entry((where_, property)).or_insert(colour);
+            }
+        }
+    }
     painted
 }
 
@@ -3189,14 +3274,14 @@ async fn land_on_sign_in(browser: &fantoccini::Client, world: &FoundryWorld) {
 async fn walk_every_surface(
     browser: &fantoccini::Client,
     world: &FoundryWorld,
-) -> BTreeMap<Rgb, String> {
+) -> BTreeMap<(String, String), Rgb> {
     let base = world
         .harness
         .as_ref()
         .expect("harness")
         .base_url()
         .to_string();
-    let mut painted: BTreeMap<Rgb, String> = BTreeMap::new();
+    let mut painted: BTreeMap<(String, String), Rgb> = BTreeMap::new();
 
     let board = format!("{base}/team/{TEAM_SLUG}/project/{PROJECT_SLUG}");
     let surfaces = [
@@ -3234,7 +3319,7 @@ async fn walk_every_surface(
                      there and passed over a surface it never saw: {err}"
                 )
             });
-        merge_painted(&mut painted, surface, painted_opaque_colours(browser).await);
+        merge_painted(&mut painted, surface, painted_by_element(browser).await);
 
         // The shortcut list is not a URL: it is the overlay `?` lays over the
         // board, so it is collected while the board is the page underneath.
@@ -3250,19 +3335,23 @@ async fn walk_every_surface(
             merge_painted(
                 &mut painted,
                 "the shortcut list",
-                painted_opaque_colours(browser).await,
+                painted_by_element(browser).await,
             );
         }
     }
     painted
 }
 
-/// Fold one surface's paint into the walk, keeping the FIRST place each colour
-/// was seen so the failure message names a real element on a real screen.
-fn merge_painted(into: &mut BTreeMap<Rgb, String>, surface: &str, observed: BTreeMap<Rgb, String>) {
-    for (colour, where_) in observed {
-        into.entry(colour)
-            .or_insert_with(|| format!("{surface}: {where_}"));
+/// Fold one surface's paint into the walk, each element named by its screen so
+/// the failure message names a real element on a real screen.
+fn merge_painted(
+    into: &mut BTreeMap<(String, String), Rgb>,
+    surface: &str,
+    observed: BTreeMap<(String, String), Rgb>,
+) {
+    for ((where_, property), colour) in observed {
+        into.entry((format!("{surface}: {where_}"), property))
+            .or_insert(colour);
     }
 }
 
@@ -4520,12 +4609,9 @@ async fn assert_focus_ring(client: &fantoccini::Client, palette: Palette, when: 
     );
     let (ring, _) = parse_colour(probe["colour"].as_str().unwrap_or_default())
         .unwrap_or_else(|| panic!("{when} the focus ring has no resolved colour"));
-    // Brand kit (093abfa): the keyboard ring is Partner Blue on paper and ink on dark.
-    let expected_ring = if palette.name == "light" {
-        PARTNER_BLUE
-    } else {
-        palette.black
-    };
+    // DESIGN.md `focus-ring` / `focus-ring-on-dark`: Partner Blue on light,
+    // Partner Blue Light on dark.
+    let expected_ring = palette.link;
     assert_eq!(
         ring,
         expected_ring,

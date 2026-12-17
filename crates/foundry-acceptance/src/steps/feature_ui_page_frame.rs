@@ -73,9 +73,10 @@ const SHORT_CAP_PX: f64 = 128.0;
 const NAME_CAP_PX: f64 = 384.0;
 const LONG_CAP_PX: f64 = 576.0;
 
-/// A control of the Foundry family: a 1px hairline and a 32px minimum height.
+/// A field of the Foundry family: a 1px hairline and the brand's 44px input
+/// height (DESIGN.md `input`).
 const FAMILY_BORDER_PX: f64 = 1.0;
-const FAMILY_MIN_HEIGHT_PX: f64 = 32.0;
+const FAMILY_MIN_HEIGHT_PX: f64 = 44.0;
 
 /// Text reads at 4.5:1, a control's boundary at 3:1 — the shipped obligations.
 const TEXT_RATIO: f64 = 4.5;
@@ -455,6 +456,8 @@ function tokenPaint(prop) {
 const surface = tokenPaint('--cz-surface');
 const muted = tokenPaint('--cz-muted');
 const black = tokenPaint('--cz-black');
+const link = tokenPaint('--cz-link');
+const action = tokenPaint('--cz-action');
 const body = getComputedStyle(document.body);
 const shell = document.querySelector('.app-shell__content');
 const shellBox = shell ? shell.getBoundingClientRect() : null;
@@ -533,6 +536,8 @@ return {
   tokenSurface: surface.fill,
   tokenMuted: muted.edge,
   tokenBlack: black.fill,
+  tokenLink: link.edge,
+  tokenAction: action.fill,
   controls: controls
 };
 "#;
@@ -647,6 +652,8 @@ function tokenPaint(prop) {
 const surface = tokenPaint('--cz-surface');
 const muted = tokenPaint('--cz-muted');
 const black = tokenPaint('--cz-black');
+const link = tokenPaint('--cz-link');
+const action = tokenPaint('--cz-action');
 function paint(el) {
   if (!el) { return null; }
   const cs = getComputedStyle(el);
@@ -691,6 +698,8 @@ return {
   tokenSurface: surface.fill,
   tokenMuted: muted.edge,
   tokenBlack: black.fill,
+  tokenLink: link.edge,
+  tokenAction: action.fill,
   modalRootWords: (document.querySelector('#modal-root') || { textContent: '' }).textContent.trim().slice(0, 200)
 };
 "#;
@@ -712,6 +721,7 @@ function tokenPaint(prop) {
 }
 const surface = tokenPaint('--cz-surface');
 const muted = tokenPaint('--cz-muted');
+const link = tokenPaint('--cz-link');
 function paint(el) {
   if (!el) { return null; }
   const cs = getComputedStyle(el);
@@ -742,7 +752,8 @@ return {
   report: paint(report),
   integrations: paint(integrations),
   tokenSurface: surface.fill,
-  tokenMuted: muted.edge
+  tokenMuted: muted.edge,
+  tokenLink: link.edge
 };
 "#;
 
@@ -2148,6 +2159,10 @@ fn family_controls(record: &serde_json::Value) -> Vec<(String, serde_json::Value
                         "tokenMuted".to_string(),
                         page["reading"]["tokenMuted"].clone(),
                     );
+                    obj.insert(
+                        "tokenLink".to_string(),
+                        page["reading"]["tokenLink"].clone(),
+                    );
                 }
                 out.push((address.clone(), control));
             }
@@ -2160,6 +2175,11 @@ fn colour_over(raw: &str, behind: &str) -> Option<(u8, u8, u8)> {
     let (ink, alpha) = parse_colour(raw)?;
     let (under, _) = parse_colour(behind)?;
     Some(blend_over(ink, under, alpha))
+}
+
+/// A computed paint with no alpha: the brand's secondary button has no fill.
+fn is_transparent(raw: &str) -> bool {
+    matches!(parse_colour(raw), Some((_, alpha)) if alpha == 0.0)
 }
 
 /// Two computed colours name the same paint when their red, green and blue agree.
@@ -2232,20 +2252,20 @@ async fn then_every_control_is_of_the_family(world: &mut FoundryWorld) {
                     "the file control's own button on {address} draws a {button_border:.1}px edge"
                 ));
             }
-            if !paints_agree(&text(control, "buttonFill"), &text(control, "tokenSurface")) {
+            // The brand secondary button: no fill, an edge in the link accent.
+            if !is_transparent(&text(control, "buttonFill")) {
                 platform.push(format!(
-                    "the file control's button on {address} fills with {} where the surface token \
-                     is {}",
-                    text(control, "buttonFill"),
-                    text(control, "tokenSurface")
+                    "the file control's button on {address} fills with {} where the brand \
+                     secondary button has no fill",
+                    text(control, "buttonFill")
                 ));
             }
-            if !paints_agree(&text(control, "buttonEdge"), &text(control, "tokenMuted")) {
+            if !paints_agree(&text(control, "buttonEdge"), &text(control, "tokenLink")) {
                 platform.push(format!(
-                    "the file control's button on {address} edges with {} where the muted token \
+                    "the file control's button on {address} edges with {} where the link token \
                      is {}",
                     text(control, "buttonEdge"),
-                    text(control, "tokenMuted")
+                    text(control, "tokenLink")
                 ));
             }
             continue;
@@ -3032,25 +3052,24 @@ async fn then_delete_is_quiet_and_save_is_primary(world: &mut FoundryWorld) {
          make. HOW: give Delete the shipped quiet pairing and leave Save the only filled control."
     );
     assert!(
-        paints_agree(&delete_fill, &text(&dialog, "tokenSurface")),
-        "WHAT: Delete fills with {delete_fill} where the surface token is {surface}. WHY: a third \
-         colour still looks quieter than Save and is not the shipped quiet control. HOW: paint \
-         Delete with the surface token.",
-        surface = text(&dialog, "tokenSurface")
+        is_transparent(&delete_fill),
+        "WHAT: Delete fills with {delete_fill}. WHY: the quiet control is the brand's secondary \
+         button, which has no fill (DESIGN.md `button-secondary`). HOW: give Delete the secondary \
+         button."
     );
     assert!(
-        paints_agree(&text(&delete, "borderColour"), &text(&dialog, "tokenMuted")),
-        "WHAT: Delete edges with {edge} where the muted token is {muted}. WHY: the quiet control \
-         keeps the shipped hairline, and a different edge is a different control. HOW: edge Delete \
-         with the muted token.",
+        paints_agree(&text(&delete, "borderColour"), &text(&dialog, "tokenLink")),
+        "WHAT: Delete edges with {edge} where the link token is {link}. WHY: the secondary button \
+         is outlined in the accent for the surface. HOW: edge Delete with the link token.",
         edge = text(&delete, "borderColour"),
-        muted = text(&dialog, "tokenMuted")
+        link = text(&dialog, "tokenLink")
     );
     assert!(
-        paints_agree(&save_fill, &text(&dialog, "tokenBlack")),
-        "WHAT: Save fills with {save_fill} where the primary token is {primary}. WHY: Save is the \
-         one filled action of the dialog. HOW: paint Save with the primary token.",
-        primary = text(&dialog, "tokenBlack")
+        paints_agree(&save_fill, &text(&dialog, "tokenAction")),
+        "WHAT: Save fills with {save_fill} where the action token is {action}. WHY: Save is the \
+         one filled action of the dialog (DESIGN.md `button-primary`). HOW: paint Save with the \
+         action token.",
+        action = text(&dialog, "tokenAction")
     );
     let delete_border = text(&delete, "borderColour");
     let delete_behind = text(&delete, "behind");
@@ -3290,19 +3309,18 @@ async fn then_the_board_controls_are_quiet_with_a_gap(world: &mut FoundryWorld) 
         ("integrations", &integrations),
     ] {
         assert!(
-            paints_agree(&text(control, "fill"), &text(&board, "tokenSurface")),
-            "WHAT: {name} resolves the fill {fill} where the surface token is {wanted}. WHY: two \
-             run-together links are not two controls; she reads a drawn control as something she \
-             can press. HOW: give both the shipped quiet pairing.",
-            fill = text(control, "fill"),
-            wanted = text(&board, "tokenSurface")
+            is_transparent(&text(control, "fill")),
+            "WHAT: {name} resolves the fill {fill}. WHY: the quiet control is the brand's \
+             secondary button, which has no fill (DESIGN.md `button-secondary`). HOW: give both \
+             the secondary button.",
+            fill = text(control, "fill")
         );
         assert!(
-            paints_agree(&text(control, "borderColour"), &text(&board, "tokenMuted")),
-            "WHAT: {name} draws its edge in {edge} where the muted token is {wanted}. WHY: the \
+            paints_agree(&text(control, "borderColour"), &text(&board, "tokenLink")),
+            "WHAT: {name} draws its edge in {edge} where the link token is {wanted}. WHY: the \
              edge is what identifies a control with no fill.",
             edge = text(control, "borderColour"),
-            wanted = text(&board, "tokenMuted")
+            wanted = text(&board, "tokenLink")
         );
         assert!(
             num(control, "borderWidth") >= FAMILY_BORDER_PX - 0.5,

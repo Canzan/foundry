@@ -3,14 +3,14 @@
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Foundry{% endblock %}</title>
-<link rel="stylesheet" href="/static/css/foundry.74a09a60.css">
+<link rel="stylesheet" href="/static/css/foundry.84878767.css">
 {% block head_extra %}{% endblock %}
 {# pwa-mobile-rendering slice 03 (ADR-002) — installable PWA via a STATIC manifest
    + icons + apple/theme meta; NO service worker.
 
    canzan-theme-system D-07 — the brand chrome follows the DEVICE. The pair below
-   carries the two `--cz-bg` bindings of the token seam (light #fbfbf9 from :root,
-   dark #0a0c0b from the dark regions), so the OS/browser chrome paints the same
+   carries the two `--cz-bg` bindings of the token seam (light #ffffff, the brand
+   `white`, from :root; dark #000000, the brand `primary`, from the dark regions), so the OS/browser chrome paints the same
    surface as the page it frames, in whichever light the device asks for.
 
    ACCEPTED LIMITATION, user-confirmed: an EXPLICIT theme choice does not update
@@ -20,8 +20,8 @@
    to avoid. Visible only in the override case, only in browser chrome. Do not
    "fix" it here; it lands in both apps at once when the shared module exists. #}
 <link rel="manifest" href="/static/manifest.webmanifest">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfbf9">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0c0b">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">

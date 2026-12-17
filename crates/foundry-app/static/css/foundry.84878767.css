@@ -63,95 +63,113 @@
 }
 
 /* ── REGION 1 of 3 — the light palette, and the seam's only non-colour tokens ──
-   canzan.net's contract (`docs/feature/canzan-theme-system/intake.md`), adopted
-   verbatim EXCEPT `--cz-faint`: canzan's own faint tier measures 3.24:1 light
-   and 3.52:1 dark, which is legible for a marketing site's decorative eyebrow
-   and NOT legible for a label an operator has to read (D-04). foundry rebinds
-   the tier rather than abandoning it. */
+   THE BRAND IS THE SOURCE (DESIGN.md, generated from canzan.tokens.json). The
+   `--color-*` block is the brand's colour table, one custom property per token,
+   named after the token. Nothing below the seam names a `--color-*` token: the
+   `--cz-*` roles bind to them here, and every rule names a role. A brand change
+   is therefore an edit to the `--color-*` values and nothing else.
+
+   The `--color-*` block is repeated VERBATIM in both dark regions. That is not a
+   second copy of the palette by choice: S2 requires the three regions to declare
+   the identical colour-token set, and the palette constants are colour tokens.
+   They may never differ in value — the brand has one palette; the theme changes
+   which brand token a role takes.
+
+   Ratios below are WCAG contrast ratios of the brand pairs, as DESIGN.md records
+   them or as measured for this file. They are the author's notes, not the gate;
+   the gate is the acceptance suite's live contrast walk in both palettes. */
 :root {
   color-scheme: light;
 
-  /* Surfaces, page outward: the page, a recessed lane, a raised card. */
-  --cz-bg: #fbfbf9;
-  --cz-bg-2: #f3f4f1;
-  --cz-surface: #ffffff;
+  /* The brand colour table (DESIGN.md § Colour). */
+  --color-primary: #000000;
+  --color-white: #ffffff;
+  --color-signal-red: #e5332a;
+  --color-beacon-yellow: #ffc800;
+  --color-partner-blue: #0066cc;
+  --color-graphite: #1d1d1f;
+  --color-silver: #86868b;
+  --color-lift-aubergine: #3b1749;
+  --color-lore-forest: #0b2e23;
+  --color-partner-blue-light: #2997ff;
+  --color-paper: #f5f5f7;
+  --color-slate: #6e6e73;
+  --color-hairline: #d2d2d7;
+  --color-hairline-dark: #424245;
+  --color-alert-red: #c42b23;
+  --color-alert-red-light: #ff6b61;
 
-  /* Hairlines. `--cz-line-strong` is a divider, never a control boundary:
-     it measures 1.49:1 against the page, below 1.4.11's 3:1, so the controls
-     below take `--cz-muted` for their boundary instead. */
-  --cz-line: #e3e5e0;
-  --cz-line-strong: #cdd1cb;
+  /* Surfaces, page outward: the page is the white tile, a lane is RECESSED onto
+     paper (the brand's second light tile), a card is the white card on it. */
+  --cz-bg: var(--color-white);
+  --cz-bg-2: var(--color-paper);
+  --cz-surface: var(--color-white);
 
-  /* The three text tiers, measured against `--cz-bg`:
-       --cz-text   17.62:1
-       --cz-muted   5.89:1
-       --cz-faint   4.57:1   (canzan's #878e89 measures 3.24:1 — rebound, D-04) */
-  --cz-text: #121614;
-  --cz-muted: #5c645f;
-  --cz-faint: #6e756f;
+  /* Hairlines. `--cz-line` is the brand hairline: decoration, never state and
+     never a control boundary (1.5:1). `--cz-line-strong` is the visible divider
+     (the grip rule, the lane drop rule), in slate because the brand bars silver
+     on a light surface; controls take `--cz-muted` for their boundary. */
+  --cz-line: var(--color-hairline);
+  --cz-line-strong: var(--color-slate);
 
-  /* The one accent, and it INVERTS. `--cz-black` is canzan's brand black on
-     paper and the brand white on ink — the Brand Guidelines' "Full colour on
-     light" and "Full colour on dark" pairing, and the same values canzan-lift
-     ships in its `app.css`, so the two apps share one accent. A literal black
-     in BOTH palettes would leave the dark control with no visible edge, so the
-     dark desk inverts to white.
+  /* The text tiers (DESIGN.md § Text, on light):
+       --cz-text   graphite  16.8:1 on white
+       --cz-muted  slate      5.07:1 on white, 4.66:1 on paper
+       --cz-faint  slate      — the brand has two text tiers; faint is muted. */
+  --cz-text: var(--color-graphite);
+  --cz-muted: var(--color-slate);
+  --cz-faint: var(--color-slate);
 
-     `--cz-on-black` is its paired foreground. It is bound EXPLICITLY rather
-     than left as `var(--cz-bg)` — the two happen to be equal today, and a
-     later move of the page background would silently drag every control label
-     with it. The name says which surface it is legible on. */
-  --cz-black: #000000;
-  --cz-on-black: #ffffff;
-  --cz-black-line: rgba(0, 0, 0, 0.32);
+  /* The ink, and it INVERTS: Canzan Black on the light page, white on the dark
+     page — the logo's "fullcolour-on-light" / "on-dark" pairing. It marks what
+     is SELECTED or CURRENT (the active rail item, the keyboard selection ring,
+     the workspace monogram, the card drop slot), never what can be clicked. */
+  --cz-black: var(--color-primary);
+  --cz-on-black: var(--color-white);
+  --cz-black-line: color-mix(in srgb, var(--color-primary) 32%, transparent);
 
-  /* The brand's five further colours. Each has one job, stated where it is used:
-     blue is the keyboard ring and link text; red is the error edge; yellow is
-     the warning band, whose text is `--cz-on-brand-yellow`; graphite is the
-     dark dialog surface; silver is the inactive control. */
-  --cz-brand-blue: #0066cc;
-  --cz-brand-yellow: #ffc800;
-  --cz-brand-red: #e5332a;
-  --cz-on-brand-yellow: #000000;
-  --cz-graphite: #1d1d1f;
-  --cz-silver: #86868b;
+  /* THE ONE ACCENT (DESIGN.md § Brand and accent). Everything a person can
+     click is Partner Blue.
+       --cz-action     the primary button fill. White on it is 5.57:1; the fill
+                       against the page is 5.57:1, past 1.4.11's 3:1.
+       --cz-link       link text, the secondary button outline and the focus
+                       ring: 5.57:1 on white, 5.11:1 on paper. */
+  --cz-action: var(--color-partner-blue);
+  --cz-on-action: var(--color-white);
+  --cz-link: var(--color-partner-blue);
 
-  /* Elevation, and it is NOT one value re-used: a shadow tuned for paper is a
-     faint darkening that vanishes entirely on ink, so the dark binding below is
-     deliberately DEEPER (0.4/0.32 alpha against 0.04/0.05) and WIDER (12/32px
-     against 8/24px). A raised surface has to read as raised in both palettes. */
-  --cz-shadow: 0 1px 2px rgba(18, 22, 20, 0.04), 0 8px 24px rgba(18, 22, 20, 0.05);
+  /* Errors are Alert Red, never Signal Red (a seat colour): 5.65:1 on white.
+     Always paired with words. */
+  --cz-error: var(--color-alert-red);
 
-  /* The layer a dialog or the shortcut overlay lays over the page. TRANSLUCENT
-     by design — the board must stay visible behind it — and DARKER than the
-     surface it covers in BOTH palettes, so it deepens the page rather than
-     hazing it grey. Being translucent it also carries no text: D-05's opaque
-     rule applies to whatever floats ON it, never to the scrim itself. */
-  --cz-scrim: rgba(18, 22, 20, 0.45);
+  /* Graphite is the dark dialog surface; silver the inactive mark. */
+  --cz-graphite: var(--color-graphite);
+  --cz-silver: var(--color-silver);
+
+  /* The layer a dialog or the shortcut overlay lays over the page. Translucent
+     by design — the board stays visible behind it — and it carries no text.
+     There is no shadow token: the brand has one shadow, under an image resting
+     on a tile, and nothing in this app is that. */
+  --cz-scrim: color-mix(in srgb, var(--color-primary) 45%, transparent);
 
   /* Geometry — `:root` owns these SOLELY (component-boundaries.md C1), which
-     is why S2 is scoped to the colour-token subset and does not ask the dark
-     regions to redeclare them. */
-  --radius: 6px;
+     is why S2 is scoped to the colour-token subset. The radii are the brand's
+     (DESIGN.md § Shapes): sm for utility controls, md for inputs and chips, lg
+     for cards, pill for action buttons. Do not invent values in between. */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 9999px;
   --gap: 12px;
   --cz-gutter: clamp(20px, 5vw, 40px);
-  /* The three type tokens. They REPLACE three ad-hoc stacks foundry had
-     accumulated — `--font`, `.dash`'s duplicate system stack, and the bare
-     `ui-monospace` at `.card__key` and the keyboard-help keycap — so a face is
-     named in one place and applied by role, not restated per surface.
-
-     Every stack keeps a SYSTEM FALLBACK behind the canzan face. That is not
-     politeness: the blobs are latin-only, so a Cyrillic workspace name or a CJK
-     issue title falls through to the system stack for those glyphs, and with
-     `font-display: swap` the fallback is also what paints the first frame.
-     `--cz-display` falls back to `--cz-body`'s face first, which is canzan.net's
-     own degradation and keeps the headings on a related grotesque. */
-  --cz-display: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --cz-body: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --cz-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
-    monospace;
+  /* The two brand faces (DESIGN.md § Typography), each with a SYSTEM FALLBACK:
+     the blobs are latin-only, so a Cyrillic workspace name or a CJK issue title
+     falls through to the system stack, and with `font-display: swap` the
+     fallback is also what paints the first frame. `--cz-display` is the same
+     face as `--cz-body`; the role is kept so headings are named by role. */
+  --cz-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --cz-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --cz-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 /* ── REGION 2 of 3 — dark BY DEVICE (the default nobody has to ask for) ───────
@@ -161,39 +179,60 @@
    light choice overrules a dark device" is the only thing that catches its
    removal. Do not simplify it away.
 
-   Measured against `--cz-bg` = #0a0c0b:
-       --cz-text   16.33:1   (DISCUSS recorded 16.32 — same tier, last-decimal
-                              rounding; this is the re-measured figure)
-       --cz-muted   6.38:1
-       --cz-faint   4.83:1   (canzan's #626a66 measures 3.52:1 — rebound, D-04)
-   The accent measures 17.19:1 on ink. */
+   The dark page is Canzan Black; lanes and cards are Graphite (DESIGN.md
+   `tile-graphite`, `card-on-dark`), a card set off from its lane by the dark
+   hairline. On dark (DESIGN.md § Text):
+       --cz-text   white    21:1 on black, 16.9:1 on graphite
+       --cz-muted  silver    5.8:1 on black, 4.65:1 on graphite
+       --cz-link   Partner Blue Light 6.96:1 on black, 5.58:1 on graphite
+   The primary button keeps Partner Blue with white text (5.57:1); the fill
+   against black is 3.77:1, past 1.4.11's 3:1. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    --cz-bg: #0a0c0b;
-    --cz-bg-2: #0f1312;
-    --cz-surface: #131817;
+    --color-primary: #000000;
+    --color-white: #ffffff;
+    --color-signal-red: #e5332a;
+    --color-beacon-yellow: #ffc800;
+    --color-partner-blue: #0066cc;
+    --color-graphite: #1d1d1f;
+    --color-silver: #86868b;
+    --color-lift-aubergine: #3b1749;
+    --color-lore-forest: #0b2e23;
+    --color-partner-blue-light: #2997ff;
+    --color-paper: #f5f5f7;
+    --color-slate: #6e6e73;
+    --color-hairline: #d2d2d7;
+    --color-hairline-dark: #424245;
+    --color-alert-red: #c42b23;
+    --color-alert-red-light: #ff6b61;
 
-    --cz-line: #1f2523;
-    --cz-line-strong: #2e3733;
+    --cz-bg: var(--color-primary);
+    --cz-bg-2: var(--color-graphite);
+    --cz-surface: var(--color-graphite);
 
-    --cz-text: #e8ebe8;
-    --cz-muted: #8d958f;
-    --cz-faint: #78807b;
+    --cz-line: var(--color-hairline-dark);
+    --cz-line-strong: var(--color-silver);
 
-    --cz-black: #ffffff;
-    --cz-on-black: #0a0c0b;
-    --cz-black-line: rgba(255, 255, 255, 0.34);
-    --cz-brand-blue: #0066cc;
-    --cz-brand-yellow: #ffc800;
-    --cz-brand-red: #e5332a;
-    --cz-on-brand-yellow: #000000;
-    --cz-graphite: #1d1d1f;
-    --cz-silver: #86868b;
+    --cz-text: var(--color-white);
+    --cz-muted: var(--color-silver);
+    --cz-faint: var(--color-silver);
 
-    --cz-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.32);
-    --cz-scrim: rgba(0, 0, 0, 0.62);
+    --cz-black: var(--color-white);
+    --cz-on-black: var(--color-primary);
+    --cz-black-line: color-mix(in srgb, var(--color-white) 34%, transparent);
+
+    --cz-action: var(--color-partner-blue);
+    --cz-on-action: var(--color-white);
+    --cz-link: var(--color-partner-blue-light);
+
+    --cz-error: var(--color-alert-red-light);
+
+    --cz-graphite: var(--color-graphite);
+    --cz-silver: var(--color-silver);
+
+    --cz-scrim: color-mix(in srgb, var(--color-primary) 62%, transparent);
   }
 }
 
@@ -207,29 +246,48 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --cz-bg: #0a0c0b;
-  --cz-bg-2: #0f1312;
-  --cz-surface: #131817;
+  --color-primary: #000000;
+  --color-white: #ffffff;
+  --color-signal-red: #e5332a;
+  --color-beacon-yellow: #ffc800;
+  --color-partner-blue: #0066cc;
+  --color-graphite: #1d1d1f;
+  --color-silver: #86868b;
+  --color-lift-aubergine: #3b1749;
+  --color-lore-forest: #0b2e23;
+  --color-partner-blue-light: #2997ff;
+  --color-paper: #f5f5f7;
+  --color-slate: #6e6e73;
+  --color-hairline: #d2d2d7;
+  --color-hairline-dark: #424245;
+  --color-alert-red: #c42b23;
+  --color-alert-red-light: #ff6b61;
 
-  --cz-line: #1f2523;
-  --cz-line-strong: #2e3733;
+  --cz-bg: var(--color-primary);
+  --cz-bg-2: var(--color-graphite);
+  --cz-surface: var(--color-graphite);
 
-  --cz-text: #e8ebe8;
-  --cz-muted: #8d958f;
-  --cz-faint: #78807b;
+  --cz-line: var(--color-hairline-dark);
+  --cz-line-strong: var(--color-silver);
 
-  --cz-black: #ffffff;
-  --cz-on-black: #0a0c0b;
-  --cz-black-line: rgba(255, 255, 255, 0.34);
-  --cz-brand-blue: #0066cc;
-  --cz-brand-yellow: #ffc800;
-  --cz-brand-red: #e5332a;
-  --cz-on-brand-yellow: #000000;
-  --cz-graphite: #1d1d1f;
-  --cz-silver: #86868b;
+  --cz-text: var(--color-white);
+  --cz-muted: var(--color-silver);
+  --cz-faint: var(--color-silver);
 
-  --cz-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.32);
-  --cz-scrim: rgba(0, 0, 0, 0.62);
+  --cz-black: var(--color-white);
+  --cz-on-black: var(--color-primary);
+  --cz-black-line: color-mix(in srgb, var(--color-white) 34%, transparent);
+
+  --cz-action: var(--color-partner-blue);
+  --cz-on-action: var(--color-white);
+  --cz-link: var(--color-partner-blue-light);
+
+  --cz-error: var(--color-alert-red-light);
+
+  --cz-graphite: var(--color-graphite);
+  --cz-silver: var(--color-silver);
+
+  --cz-scrim: color-mix(in srgb, var(--color-primary) 62%, transparent);
 }
 
 * {
@@ -247,48 +305,38 @@ body {
   background: var(--cz-bg);
 }
 
+/* Body is the brand's `body` token: Inter 400 at 17 px, line height 1.44,
+   -0.2 px tracking (DESIGN.md § Typography). */
 body {
   font-family: var(--cz-body);
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: 17px;
+  line-height: 1.44;
+  letter-spacing: -0.2px;
 }
 
-/* Headings take the display face. `font-weight: 700` is stated rather than left
-   to the UA default because the display blob ships `wght` 600:700 and nothing
-   else — the default happens to be 700 today, and an unstated dependency on a
-   UA default is how a future reset silently lands on a synthesised weight.
-
-   The two LABEL headings — the lane header and the dashboard section header —
-   are not display type at all; they are the mono eyebrow, and they override
-   this rule from their own class selectors below. */
+/* Headings are Inter 600 with tight tracking and a tight line (DESIGN.md:
+   headlines are 600; 700 is for the wordmark only). The weight is stated rather
+   than left to the UA default, which is 700. */
 h1,
 h2,
 h3 {
   font-family: var(--cz-display);
-  font-weight: 700;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
 }
 
 a {
-  color: var(--cz-brand-blue);
+  color: var(--cz-link);
 }
 
-/* Visible focus for keyboard users (a11y). Partner Blue on paper (5.57:1 on white). On the
-   dark page the ring is ink instead: the brand kit (093abfa) keeps blue out of the dark
-   palette, since Partner Blue as text fails 4.5:1 there. Ink clears the 3:1 a non-text
-   focus indicator needs. */
+/* Visible focus for keyboard users (DESIGN.md `focus-ring` / `focus-ring-on-dark`):
+   2 px, offset 2 px, in the accent for the surface — Partner Blue on light (5.57:1 on
+   white), Partner Blue Light on dark (6.96:1 on black). `--cz-link` takes the right
+   one per palette, so one rule serves both. Never remove it. */
 :focus-visible {
-  outline: 2px solid var(--cz-brand-blue);
+  outline: 2px solid var(--cz-link);
   outline-offset: 2px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) :focus-visible {
-    outline-color: var(--cz-black);
-  }
-}
-
-:root[data-theme="dark"] :focus-visible {
-  outline-color: var(--cz-black);
 }
 
 /* A page with no frame pads itself. A framed page is padded by the frame,
@@ -305,41 +353,43 @@ body > main {
   margin-top: 0;
 }
 
-/* Interactive targets >= 24x24px.
- *
- * The FILL is the control's boundary here: `--cz-black` against the page
- * measures 14.70:1 light and 17.19:1 dark, both far past 1.4.11's 3:1, so the
- * control is identifiable without relying on its hairline. The accent INVERTS
- * (ink on paper, paper on ink), which is what keeps that second figure honest:
- * a literal black held in both palettes measures 1.07:1 on the dark page and
- * would leave this button with no visible edge at all. `--cz-on-black` is its
- * paired label, bound explicitly so a later move of the page background cannot
- * silently drag every control label with it. */
+/* The primary button (DESIGN.md `button-primary`): a Partner Blue pill with
+ * white `body` text. The pill means "this does something". The FILL is the
+ * control's boundary: Partner Blue against the page measures 5.57:1 on white
+ * and 3.77:1 on black, both past 1.4.11's 3:1, and white on it is 5.57:1 in
+ * both palettes. Interactive targets stay >= 24x24px. */
 button,
 .button,
 input[type="submit"] {
   min-height: 32px;
   min-width: 24px;
-  padding: 6px 12px;
-  border: 1px solid var(--cz-black);
-  border-radius: var(--radius);
-  background: var(--cz-black);
-  color: var(--cz-on-black);
+  padding: 11px 22px;
+  border: 1px solid var(--cz-action);
+  border-radius: var(--radius-pill);
+  background: var(--cz-action);
+  color: var(--cz-on-action);
   font: inherit;
+  line-height: 1;
   cursor: pointer;
 }
 
-/* A secondary control has no fill to identify it, so its BORDER carries the
-   1.4.11 obligation — which is why it takes `--cz-muted` (5.89:1 light,
-   6.38:1 dark against the page) and not the `--cz-line-strong` hairline
-   canzan.net uses for its ghost button (1.49:1 — a divider, not a boundary).
-   The dashboard's `.actions a` / `.actions button` are the same shape and take
-   the same binding for the same reason. */
+/* The brand press state. */
+button:active,
+.button:active,
+input[type="submit"]:active {
+  transform: scale(0.97);
+}
+
+/* The secondary button (DESIGN.md `button-secondary` / `-on-dark`): a
+   transparent pill with a 1 px outline and text in the accent for the surface.
+   `--cz-link` is Partner Blue on light and Partner Blue Light on dark, so the
+   outline clears 1.4.11's 3:1 and the label 4.5:1 in both palettes. The
+   dashboard's `.actions a` / `.actions button` take the same binding. */
 button.secondary,
 .button.secondary {
-  background: var(--cz-surface);
-  color: var(--cz-text);
-  border-color: var(--cz-muted);
+  background: transparent;
+  color: var(--cz-link);
+  border-color: var(--cz-link);
 }
 
 label {
@@ -359,10 +409,10 @@ textarea {
      sign-in field off the card it has to fill. The cap below is still
      max-inline-size. */
   width: 100%;
-  min-height: 32px;
-  padding: 6px 10px;
+  min-height: 44px;
+  padding: 9px 16px;
   border: 1px solid var(--cz-muted);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--cz-surface);
   color: var(--cz-text);
   font: inherit;
@@ -445,7 +495,7 @@ fieldset.choice-group legend {
   margin-bottom: 0.5rem;
   color: var(--cz-text);
   font-family: var(--cz-display);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 1rem;
 }
 
@@ -512,6 +562,20 @@ fieldset.choice-group legend {
   text-decoration: none;
 }
 
+/* The bulk-move target: its words and its list share one line, so the row is
+   one control high. A block label would stack the brand's 44 px field under
+   its words and push the board a whole field further down a phone screen. */
+.board-move__target {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.app-shell__content .board-move__target select {
+  width: auto;
+}
+
 button[data-action="new-issue"],
 button[data-action="search"] {
   margin-bottom: 16px;
@@ -530,7 +594,7 @@ button[data-action="new-issue"] + button[data-action="search"] {
   padding: 12px;
   background: var(--cz-bg-2);
   border: 1px solid var(--cz-line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
 }
 
 /* The lane under a dragged card (card-drag-drop-feedback, ADR-BOARD-CARD-002).
@@ -567,7 +631,6 @@ button[data-action="new-issue"] + button[data-action="search"] {
   height: 2px;
   margin-top: -1px;
   background: var(--cz-black);
-  border-radius: 1px;
   pointer-events: none;
 }
 
@@ -578,7 +641,8 @@ button[data-action="new-issue"] + button[data-action="search"] {
    under the pointer and offset up-left of the grab. `pointer-events: none` is
    load-bearing: the lane and slot are read with `elementFromPoint` (DDD-3), so
    the ghost must never be what the point hits. It wears the card's own face,
-   raised by the palette's shadow; every value is an existing token. */
+   edged by the strong hairline (the brand puts no shadow on a card); every
+   value is an existing token. */
 .issue-card[data-card-lifted] {
   opacity: 0.4;
 }
@@ -614,9 +678,8 @@ button[data-action="new-issue"] + button[data-action="search"] {
   padding: 10px 56px 10px 12px;
   background: var(--cz-surface);
   border: 1px solid var(--cz-line-strong);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   color: var(--cz-text);
-  box-shadow: var(--cz-shadow);
   pointer-events: none;
 }
 
@@ -644,9 +707,11 @@ html[data-card-dragging] * {
   display: block;
 }
 
-/* THE EYEBROW IDIOM — canzan.net's label voice: mono, small, widely tracked,
-   uppercase. It is what a lane header and a dashboard section header ARE, so
-   both take it (`.dash__section h2` below carries the identical block).
+/* THE LABEL HEADING — the brand's `caption-strong` (Inter 600, 14 px, -0.1 px).
+   It is what a lane header and a dashboard section header ARE, so both take it
+   (`.dash__section h2` below carries the identical block). Sentence case: the
+   brand bars all caps with wide tracking for labels, so the old mono uppercase
+   eyebrow is retired.
 
    THE SELECTOR IS `h3`, AND THAT IS A CORRECTION, NOT A CHOICE. The board
    renders `section.column > h3` (partials/board_columns.html), so the
@@ -664,17 +729,14 @@ html[data-card-dragging] * {
    correct where the surface is `--cz-bg` (its recorded 4.57 / 4.83 pair) and is
    taken there by `.dash__section h2`. S01's design note put BOTH headers on
    faint; the computed ratio overruled it for the lane only, which is exactly
-   what the acceptance suite's contrast oracle is for.
-
-   Mono at 500 — a shipped weight. 600 would be silently synthesised (ADR-001 §
-   Weight discipline), the mono blob carrying 400:500 and nothing else. */
+   what the acceptance suite's contrast oracle is for. */
 .column h3 {
   margin: 0 0 8px;
-  font-family: var(--cz-mono);
-  font-weight: 500;
-  font-size: 0.6875rem;
-  text-transform: uppercase;
-  letter-spacing: 0.18em;
+  font-family: var(--cz-body);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.29;
+  letter-spacing: -0.1px;
   color: var(--cz-muted);
 }
 
@@ -704,7 +766,7 @@ kbd {
   padding: 10px 56px 10px 12px;
   background: var(--cz-surface);
   border: 1px solid var(--cz-line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   color: var(--cz-text);
   text-decoration: none;
   /* A 500 ms hold on the text lifts the card on touch (DDD-4): no selection,
@@ -800,7 +862,7 @@ kbd {
    the pair the recorded 4.57:1 / 4.83:1 ratios were measured against. */
 .comment-edited-marker {
   color: var(--cz-faint);
-  font-size: 0.85em;
+  font-size: 14px;
 }
 
 .comment-body {
@@ -856,7 +918,7 @@ kbd {
   margin-bottom: 2.5rem;
 }
 
-/* The eyebrow idiom's other home — identical typography to `.column h3`.
+/* The label heading's other home — identical typography to `.column h3`.
 
    THE COLOUR STAYS `--cz-muted`, and the reason is worth recording because the
    design note asked for `--cz-faint` on both headers and NEITHER can take it.
@@ -868,11 +930,11 @@ kbd {
    and typography does not get to quietly repaint a surface a colour slice
    asserted. The faint tier keeps its live use at `.comment-edited-marker`. */
 .dash__section h2 {
-  font-family: var(--cz-mono);
-  font-weight: 500;
-  font-size: 0.6875rem;
-  text-transform: uppercase;
-  letter-spacing: 0.18em;
+  font-family: var(--cz-body);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.29;
+  letter-spacing: -0.1px;
   color: var(--cz-muted);
   margin: 0 0 0.9rem;
 }
@@ -894,20 +956,18 @@ kbd {
   gap: 0.75rem;
   padding: 0.9rem 1rem;
   border: 1px solid var(--cz-line);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   text-decoration: none;
   color: inherit;
   background: var(--cz-surface);
-  transition: border-color 0.12s, box-shadow 0.12s, transform 0.12s;
+  transition: border-color 0.12s, transform 0.12s;
 }
 
-/* Hover reaches for the ACCENT, not a darker hairline: `--cz-line-strong` is
-   the 1.49:1 divider the token comments already disqualify as a boundary, and
-   an affordance that only an operator with good contrast perception can see is
-   not an affordance. `--cz-black` measures 13.79:1 light and 16.40:1 dark. */
+/* Hover reaches for the ACCENT, not a darker hairline: the card is a link, and
+   the brand marks what can be clicked in `--cz-link`. No shadow: the brand puts
+   none on a card. */
 .card a:hover {
-  border-color: var(--cz-black);
-  box-shadow: var(--cz-shadow);
+  border-color: var(--cz-link);
   transform: translateY(-1px);
 }
 
@@ -921,17 +981,13 @@ kbd {
    The rejection still stands on its own reasoning, which was never about the
    hue — no translucent accent token remains in the seam to retry it with. */
 .card__key {
-  /* 500, not 600: the mono blob ships `wght` 400:500 and a browser SYNTHESISES
-     anything outside it into a smeared faux-bold that looks like a rendering
-     bug and has no test (ADR-001 § Weight discipline). 500 is also canzan.net's
-     own mono weight, so this is a correction toward the reference, not a
-     concession to the subset. */
-  font: 500 0.72rem/1 var(--cz-mono);
+  /* The brand `code` token: JetBrains Mono 400 at 14 px. The brand weights are
+     400, 600 and 700, so mono stays at 400. */
+  font: 400 14px/1 var(--cz-mono);
   color: var(--cz-black);
   background-color: var(--cz-bg-2);
   padding: 0.35rem 0.5rem;
-  border-radius: 6px;
-  letter-spacing: 0.02em;
+  border-radius: var(--radius-md);
 }
 
 .card__title {
@@ -951,44 +1007,40 @@ kbd {
   gap: 0.6rem;
 }
 
-/* Quick actions are SECONDARY controls: no fill identifies them, so the border
-   carries 1.4.11 and takes `--cz-muted` (5.89:1 light, 6.38:1 dark on the page)
-   — the same binding, and the same measured argument, as `button.secondary`.
-   `.actions button` must also OVERRIDE the primary `button` rule above, which
-   would otherwise fill it `--cz-black`; that is why the three are restated
-   here rather than inherited. */
+/* Quick actions are SECONDARY buttons (DESIGN.md `button-secondary`): a
+   transparent pill outlined and labelled in `--cz-link` — the same binding as
+   `button.secondary`. `.actions button` must also OVERRIDE the primary `button`
+   rule above, which would otherwise fill it Partner Blue; that is why the
+   properties are restated here rather than inherited. */
 .actions a {
   display: inline-block;
-  padding: 0.55rem 0.95rem;
-  border: 1px solid var(--cz-muted);
-  border-radius: 8px;
+  padding: 11px 22px;
+  border: 1px solid var(--cz-link);
+  border-radius: var(--radius-pill);
   text-decoration: none;
-  color: var(--cz-text);
-  background: var(--cz-surface);
-  font-size: 0.92rem;
-  transition: border-color 0.12s, background 0.12s;
+  color: var(--cz-link);
+  background: transparent;
+  line-height: 1;
+  transition: background 0.12s;
 }
 
 .actions a:hover {
-  border-color: var(--cz-black);
   background: var(--cz-bg-2);
 }
 
 .actions button {
   display: inline-block;
-  padding: 0.55rem 0.95rem;
-  border: 1px solid var(--cz-muted);
-  border-radius: 8px;
-  color: var(--cz-text);
-  background: var(--cz-surface);
-  font-size: 0.92rem;
+  padding: 11px 22px;
+  border: 1px solid var(--cz-link);
+  border-radius: var(--radius-pill);
+  color: var(--cz-link);
+  background: transparent;
   cursor: pointer;
   font-family: inherit;
-  transition: border-color 0.12s, background 0.12s;
+  transition: background 0.12s;
 }
 
 .actions button:hover {
-  border-color: var(--cz-black);
   background: var(--cz-bg-2);
 }
 
@@ -997,7 +1049,7 @@ kbd {
 }
 
 /* The modal's own colour LITERALS — the backdrop scrim and the dialog's
-   box-shadow — retire HERE, onto `--cz-scrim` and `--cz-shadow`. Its token
+   box-shadow — retired onto tokens; the shadow is gone with the brand. Its token
    REFERENCES moved at 02-01, and the lesson recorded there still governs any
    edit below: retiring the eight foundry tokens rather than aliasing them
    (D-02) left every reference to them dangling, and a dangling `var()` in a
@@ -1027,8 +1079,7 @@ kbd {
   padding: 1.5rem;
   background: var(--cz-surface);
   border: 1px solid var(--cz-line);
-  border-radius: 10px;
-  box-shadow: var(--cz-shadow);
+  border-radius: var(--radius-lg);
 }
 
 /* issue-edit-modal-close-icon D-13: the header becomes a flex row —
@@ -1066,7 +1117,7 @@ kbd {
   justify-content: center;
   background: none;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   color: var(--cz-muted);
   font-size: 1.35rem;
   line-height: 1;
@@ -1079,7 +1130,7 @@ kbd {
 }
 
 .modal-close:focus-visible {
-  outline: 2px solid var(--cz-brand-blue);
+  outline: 2px solid var(--cz-link);
   outline-offset: 2px;
 }
 
@@ -1132,7 +1183,7 @@ kbd {
    short documents and take it in normal flow. */
 .site-footer {
   padding: 0 16px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 16px;
   text-align: right;
   color: var(--cz-muted);
@@ -1297,7 +1348,7 @@ kbd {
   min-width: 40px;
   height: 40px;
   padding: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 /* THE GLYPH BELONGS TO THE NARROW RAIL ALONE (K15): the expanded nav stays the
    text nav it has always been, so the icon is out of the layout there and only
@@ -1327,7 +1378,7 @@ kbd {
   padding: 0;
   border: 0;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.3;
 }
 /* THE REVEAL, FOR THE POINTER AND THE KEYBOARD FROM ONE DECLARATION (D4). An
@@ -1346,7 +1397,7 @@ kbd {
   clip-path: none;
   padding: 4px 8px;
   border: 1px solid var(--cz-line);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--cz-surface);
   color: var(--cz-text);
   z-index: 30;
@@ -1360,9 +1411,9 @@ kbd {
 /* The control itself — a SECONDARY control, exactly like `.theme-toggle` and
    for the same reason: its fill is the rail's own `--cz-bg-2`, so the fill
    cannot identify it and the BORDER carries WCAG 1.4.11 in `--cz-muted`.
-   Without these rules the global `button` fill would paint a black slab in the
+   Without these rules the global `button` fill would paint a blue pill in the
    brand row. NO FOCUS RULE OF ITS OWN: it mounts inside `.sidebar`, which
-   already outlines its focused descendants in `--cz-black` in both palettes.
+   already outlines its focused descendants in `--cz-link` in both palettes.
    `flex-shrink: 0` because the brand row is a flex row at the shipped width —
    the workspace name beside it shrinks to an ellipsis, the control never does. */
 .nav-collapse {
@@ -1374,10 +1425,11 @@ kbd {
   min-width: 32px;
   padding: 6px 8px;
   border: 1px solid var(--cz-muted);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   background: var(--cz-bg-2);
   color: var(--cz-text);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1;
 }
 .nav-collapse__glyph {
   color: var(--cz-black);
@@ -1397,11 +1449,11 @@ kbd {
   justify-content: center;
   width: 26px;
   height: 26px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--cz-black);
   color: var(--cz-on-black);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   /* The workspace name beside it may shrink to nothing; the monogram never does. */
   flex-shrink: 0;
 }
@@ -1427,7 +1479,7 @@ kbd {
    (`background: transparent`, so what the operator sees painted is `.sidebar`),
    no border, the same muted text at the same weight. `border: 0`,
    `background: transparent` and `font: inherit` are what the global `button`
-   rule would otherwise impose — a filled black slab in `--cz-on-black` at the
+   rule would otherwise impose — a filled blue pill in `--cz-on-action` at the
    foot of the nav, the heaviest thing in it and the thing she uses least. They
    are declared HERE rather than in a rule of the submit's own because the
    promise is "as quietly as the links beside them", and this is the rule those
@@ -1438,13 +1490,18 @@ kbd {
   gap: 8px;
   padding: 7px 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--cz-muted);
   text-decoration: none;
   font: inherit;
   font-size: 14px;
   text-align: left;
+  line-height: 1.43;
+  letter-spacing: -0.1px;
+}
+.sidebar__item:active {
+  transform: none;
 }
 .sidebar__item:hover {
   background: var(--cz-line);
@@ -1482,13 +1539,13 @@ kbd {
   gap: 4px;
   padding: 8px;
   border-top: 1px solid var(--cz-line);
-  font-size: 13px;
+  font-size: 14px;
 }
 .sidebar__user a {
   color: var(--cz-muted);
   text-decoration: none;
   padding: 4px 6px;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
 }
 .sidebar__user a:hover {
   background: var(--cz-line);
@@ -1496,7 +1553,7 @@ kbd {
 }
 .sidebar :focus-visible,
 .sidebar__user :focus-visible {
-  outline: 2px solid var(--cz-brand-blue);
+  outline: 2px solid var(--cz-link);
   outline-offset: 2px;
 }
 
@@ -1517,12 +1574,12 @@ kbd {
  * along with everything else — which is what the cycle scenario measures.
  *
  * NO FOCUS RULE OF ITS OWN. The control mounts inside `.sidebar__user`, which
- * already outlines its focused descendants in `--cz-black` — the accent resolves
+ * already outlines its focused descendants in `--cz-link` — the accent resolves
  * per palette, so the indicator is visible on paper and on ink from one
  * declaration.
  *
  * Its fill is the rail's own `--cz-bg-2`, so the fill cannot identify it.
- * Without these rules the global `button` fill would paint a black slab at the
+ * Without these rules the global `button` fill would paint a blue pill at the
  * foot of the rail.
  *
  * ui-nav-polish P5 — AND NO BORDER EITHER. The control is text-plus-glyph like
@@ -1540,12 +1597,17 @@ kbd {
   min-width: 24px;
   padding: 4px 6px;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: var(--cz-bg-2);
   color: var(--cz-muted);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.43;
   text-align: left;
+}
+.theme-toggle:active,
+.nav-collapse:active {
+  transform: none;
 }
 .theme-toggle__glyph {
   color: var(--cz-black);
@@ -1576,16 +1638,15 @@ kbd {
   background: var(--cz-surface);
   color: var(--cz-text);
   border: 1px solid var(--cz-line);
-  border-radius: 8px;
-  box-shadow: var(--cz-shadow);
-  padding: 20px 24px;
+  border-radius: var(--radius-lg);
+  padding: 24px;
   min-width: 320px;
   max-height: 80vh;
   overflow-y: auto;
 }
 #kb-overlay-root .keyboard-help h2 {
   margin: 0 0 12px;
-  font-size: 15px;
+  font-size: 20px;
 }
 /* ui-bare-pages — THE ROWS ARE STYLED ONCE, FOR BOTH ARMS. These three rules
    carried the `#kb-overlay-root .keyboard-help` prefix, and the DECLARATIONS
@@ -1606,7 +1667,7 @@ kbd {
   grid-template-columns: auto 1fr;
   gap: 6px 16px;
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
 }
 /* The keycap sits ON the raised card, so it is the RECESSED tier — the same
    inversion `.card__key` uses. Its glyph inherits `--cz-text` from the card:
@@ -1615,7 +1676,7 @@ kbd {
   font-family: var(--cz-mono);
   background: var(--cz-bg-2);
   border: 1px solid var(--cz-line);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   padding: 1px 6px;
   justify-self: start;
 }
@@ -1655,7 +1716,7 @@ kbd {
   margin: 0 0 1rem;
   padding: 0.6rem 0.9rem;
   border: 1px solid var(--cz-black-line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--cz-surface);
   color: var(--cz-text);
 }
@@ -1800,7 +1861,7 @@ kbd {
     padding: 0;
     border: 0;
     white-space: nowrap;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.3;
   }
   /* The word, revealed UNDER its glyph for the pointer and the keyboard from one
@@ -1814,7 +1875,7 @@ kbd {
     clip-path: none;
     padding: 4px 8px;
     border: 1px solid var(--cz-line);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--cz-surface);
     color: var(--cz-text);
     z-index: 30;
@@ -1948,9 +2009,9 @@ kbd {
       tapped. It was also 27x32, under the 44px thumb target this stylesheet
       gives every other control, and it overlapped the first card.
 
-   THE TRIGGER JOINS THE HEADER'S VOICE. It takes `.column h3`'s exact eyebrow
-   treatment — mono, tracked, small — so it reads as punctuation belonging to
-   the lane label rather than a control bolted beside it. What makes it legible
+   THE TRIGGER JOINS THE HEADER'S VOICE. It takes `.column h3`'s caption size,
+   so it reads as punctuation belonging to the lane label rather than a control
+   bolted beside it, with the brand's small `sm` utility corner. What makes it legible
    at rest is ELEVATION, not weight or colour: this stylesheet's ladder is page
    `--cz-bg` / lane `--cz-bg-2` (recessed) / card `--cz-surface` (raised), and a
    thing you can press belongs to the raised tier. So the chip carries the card's
@@ -1992,17 +2053,11 @@ kbd {
      rule the palette states at `--cz-line-strong`'s own definition: a divider
      is never a control boundary; controls take `--cz-muted`. */
   border: 1px solid var(--cz-muted);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   background: var(--cz-surface);
   color: var(--cz-muted);
-  /* The eyebrow idiom, same as `.column h3` above. The tracking is what makes
-     three dots read as a considered mark rather than an ellipsis typo. */
-  font-family: var(--cz-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.18em;
-  /* The tracking adds a trailing gap after the last dot; pull it back so the
-     mark sits optically centred in the chip. */
-  text-indent: 0.18em;
+  font-family: var(--cz-body);
+  font-size: 14px;
   line-height: 1;
   cursor: pointer;
 }
@@ -2031,8 +2086,7 @@ kbd {
   padding: 4px;
   background: var(--cz-surface);
   border: 1px solid var(--cz-line);
-  border-radius: var(--radius);
-  box-shadow: var(--cz-shadow);
+  border-radius: var(--radius-md);
 }
 
 .lane-menu[hidden] {
@@ -2047,11 +2101,12 @@ kbd {
   width: 100%;
   padding: 8px 10px;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--cz-text);
   font-family: var(--cz-body);
-  font-size: 0.8125rem;
+  font-size: 14px;
+  line-height: 1.43;
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
@@ -2065,13 +2120,17 @@ kbd {
 .lane-menu [role="menuitem"]:last-child {
   margin-top: 4px;
   border-top: 1px solid var(--cz-line);
-  border-radius: 0 0 var(--radius) var(--radius);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
   padding-top: 8px;
 }
 
 .lane-menu [role="menuitem"]:hover,
 .lane-menu [role="menuitem"]:focus-visible {
   background: var(--cz-bg-2);
+}
+
+.lane-menu [role="menuitem"]:active {
+  transform: none;
 }
 
 /* THE LANE CHIP ON A PHONE — and this block sits HERE, at the end, on purpose.
@@ -2126,7 +2185,6 @@ kbd {
   opacity: 0.72;
   cursor: grabbing;
   z-index: 2;
-  box-shadow: var(--cz-shadow);
   pointer-events: none;
 }
 
@@ -2135,14 +2193,16 @@ kbd {
 .lane-drop-indicator {
   flex: 0 0 3px;
   align-self: stretch;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   background: var(--cz-line-strong);
 }
 
 /* A Move item at the board's end is rendered, not omitted (D5) — so it must
-   READ as unavailable rather than merely be inert. */
+   READ as unavailable rather than merely be inert. The faint tier at half
+   opacity: the brand bars silver text on a light surface. */
 .lane-menu [role="menuitem"][disabled] {
-  color: var(--cz-silver);
+  color: var(--cz-faint);
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -2176,19 +2236,18 @@ kbd {
   padding: 1.75rem;
   background: var(--cz-surface);
   border: 1px solid var(--cz-line);
-  border-radius: 10px;
-  box-shadow: var(--cz-shadow);
+  border-radius: var(--radius-lg);
 }
 
 /* The product name is a LINE above the page's own heading, never a second
    heading: each card page keeps exactly one `<h1>`, which is its own subject.
-   The mono eyebrow idiom the lane and dashboard headers already use. */
+   The `caption-strong` label the lane and dashboard headers already use. */
 .page-card__brand {
-  font-family: var(--cz-mono);
-  font-weight: 500;
-  font-size: 0.6875rem;
-  text-transform: uppercase;
-  letter-spacing: 0.18em;
+  font-family: var(--cz-body);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.29;
+  letter-spacing: -0.1px;
   color: var(--cz-muted);
   margin: 0 0 0.75rem;
 }
@@ -2275,10 +2334,10 @@ input[type="file"] {
   display: inline-block;
   padding: 1px 8px;
   border: 1px solid var(--cz-line);
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: var(--cz-bg-2);
   color: var(--cz-text);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   white-space: nowrap;
 }
@@ -2289,54 +2348,42 @@ input[type="file"] {
    pseudo-element, which is why the earlier `font: inherit` on the input left
    the button untouched.
 
-   It is the SECONDARY control, bound exactly as `button.secondary` is: no fill
-   of its own on the raised surface, and the BORDER carrying the 1.4.11
-   obligation at `--cz-muted` (5.89:1 light, 6.38:1 dark against the page) —
-   never `--cz-line-strong`, which measures 1.49:1 and is a divider, not a
-   boundary. The global black `button` fill would shout louder here than Upload
-   itself. */
+   It is the SECONDARY button, bound exactly as `button.secondary` is: a
+   transparent pill outlined and labelled in `--cz-link`. The primary `button`
+   fill would shout louder here than Upload itself. */
 input[type="file"]::file-selector-button {
   min-height: 32px;
   margin-inline-end: 10px;
-  padding: 6px 12px;
-  border: 1px solid var(--cz-muted);
-  border-radius: var(--radius);
-  background: var(--cz-surface);
-  color: var(--cz-text);
+  padding: 11px 22px;
+  border: 1px solid var(--cz-link);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--cz-link);
   font: inherit;
+  line-height: 1;
   cursor: pointer;
 }
 
-/* ── Brand accents: one job per colour (see the token block above) ─────────── */
-
-/* Signal Red marks an error with an edge. Red TEXT measures 4.19:1 on paper, so
-   the words stay ink. */
+/* ── Errors and warnings (DESIGN.md § Text: errors) ───────────────────────────
+   Alert Red, never Signal Red (a seat colour) and never Beacon Yellow: the seat
+   colours belong to the logo. The colour always comes WITH words — every
+   `.error` and `.warning` in the templates is a sentence — and with an edge, so
+   colour is never the only signal. `--cz-error` is 5.65:1 on white and Alert Red
+   Light 6.03:1 on graphite. */
 .error,
 .danger {
   padding-inline-start: 0.6rem;
-  border-inline-start: 3px solid var(--cz-brand-red);
+  border-inline-start: 3px solid var(--cz-error);
+  color: var(--cz-error);
 }
 
-/* Beacon Yellow is the warning band, with its paired black text. */
+/* A warning is a recessed band with the error edge and ink text. */
 .warning {
   padding: 0.6rem 0.9rem;
-  border-radius: var(--radius);
-  background: var(--cz-brand-yellow);
-  color: var(--cz-on-brand-yellow);
-}
-
-/* Partner Blue text measures 3.52:1 on the dark page, below 4.5:1. So links stay
-   ink on dark, and the blue ring is the only blue there. The `:where()` keeps this
-   rule at the specificity of the bare `a` it replaces, so a component that sets its
-   own colour (the nav items, the card links) keeps it. */
-@media (prefers-color-scheme: dark) {
-  :where(:root:not([data-theme="light"])) a:where(:not(.button)) {
-    color: var(--cz-black);
-  }
-}
-
-:where(:root[data-theme="dark"]) a:where(:not(.button)) {
-  color: var(--cz-black);
+  border-inline-start: 3px solid var(--cz-error);
+  border-radius: var(--radius-md);
+  background: var(--cz-bg-2);
+  color: var(--cz-text);
 }
 
 /* Graphite is the raised dialog on the dark page. */
@@ -2385,20 +2432,23 @@ input[type="file"]::file-selector-button {
   fill: var(--cz-line);
 }
 
+/* The progress buckets are steps of the one accent, not the seat colours: the
+   brand keeps red, yellow and blue inside the logo. Each step is mixed from a
+   token, so it follows the palette. */
 .work-map__arc--dropped {
   fill: var(--cz-faint);
 }
 
 .work-map__arc--not-started {
-  fill: var(--cz-silver);
+  fill: color-mix(in srgb, var(--cz-action) 20%, var(--cz-surface));
 }
 
 .work-map__arc--in-progress {
-  fill: var(--cz-brand-yellow);
+  fill: color-mix(in srgb, var(--cz-action) 55%, var(--cz-surface));
 }
 
 .work-map__arc--complete {
-  fill: var(--cz-brand-blue);
+  fill: var(--cz-action);
 }
 
 .work-map__centre {
@@ -2423,7 +2473,7 @@ input[type="file"]::file-selector-button {
   width: 0.75rem;
   height: 0.75rem;
   margin-right: 0.35rem;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   vertical-align: -0.1rem;
 }
 

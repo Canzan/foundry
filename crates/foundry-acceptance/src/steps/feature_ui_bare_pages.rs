@@ -2180,7 +2180,8 @@ return {
   hairline: resolved('--cz-line'),
   ink: resolved('--cz-text'),
   surface: resolved('--cz-surface'),
-  muted: resolved('--cz-muted')
+  muted: resolved('--cz-muted'),
+  link: resolved('--cz-link')
 };
 "#;
 
@@ -2315,31 +2316,32 @@ async fn then_the_file_button_is_a_quiet_control(world: &mut FoundryWorld) {
          WHY: with none resolved there is nothing for this reading to hold of. FIX: keep the \
          upload control on the page. Reading: {reading}"
     );
-    let (fill, _) = colour_at(&reading, &["button", "fill"]);
-    let (surface, _) = colour_at(&reading, &["surface"]);
+    let (fill, fill_alpha) = colour_at(&reading, &["button", "fill"]);
     let edge = number_at(&reading, &["button", "borderWidth"]);
     let (edge_colour, _) = colour_at(&reading, &["button", "borderColour"]);
-    let (muted, _) = colour_at(&reading, &["muted"]);
+    let (link, _) = colour_at(&reading, &["link"]);
     assert!(
-        fill == surface && edge > 0.0 && edge_colour == muted,
-        "WHAT: on the {palette} palette the button that chooses a file is filled {fill:?} with a \
-         {edge} px {edge_colour:?} edge, while the application's own raised surface is \
-         {surface:?} and its own quiet boundary is {muted:?}. WHY: beside her own attachments \
-         sits the one control the browser draws in its own grey, and a loud black fill there \
-         would shout louder than Upload itself. FIX: give it the quiet control the rest of the \
-         application already uses: the raised surface, the muted boundary, no fill of its own. \
-         Reading: {reading}"
+        fill_alpha == 0.0 && edge > 0.0 && edge_colour == link,
+        "WHAT: on the {palette} palette the button that chooses a file is filled {fill:?} \
+         (alpha {fill_alpha}) with a {edge} px {edge_colour:?} edge, while the brand's secondary \
+         button has no fill and an edge in the link accent {link:?}. WHY: beside her own \
+         attachments sits the one control the browser draws in its own grey, and a loud fill \
+         there would shout louder than Upload itself. FIX: give it the secondary button the rest \
+         of the application already uses (DESIGN.md `button-secondary`). Reading: {reading}"
     );
 }
 
 #[then(regex = r"^that button's word reads clearly, and its edge is visible against the page$")]
 async fn then_the_file_button_reads_clearly(world: &mut FoundryWorld) {
     let (palette, reading) = palette_reading(world);
-    let (fill, _) = colour_at(&reading, &["button", "fill"]);
+    let (fill, fill_alpha) = colour_at(&reading, &["button", "fill"]);
     let ink = colour_at(&reading, &["button", "ink"]);
-    let (wanted_ink, _) = colour_at(&reading, &["ink"]);
+    // The secondary button's word is the link accent (DESIGN.md `button-secondary`).
+    let (wanted_ink, _) = colour_at(&reading, &["link"]);
     let (edge_colour, _) = colour_at(&reading, &["button", "borderColour"]);
     let (behind, _) = colour_at(&reading, &["button", "behind"]);
+    // No fill of its own: the word is read against what is behind the button.
+    let fill = if fill_alpha == 0.0 { behind } else { fill };
     let word = contrast_ratio(painted(ink, fill), fill);
     let boundary = contrast_ratio(edge_colour, behind);
     assert!(
