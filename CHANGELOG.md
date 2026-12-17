@@ -7,6 +7,25 @@ minor-version breaking changes, flagged with a `BREAKING` heading.
 
 ## [Unreleased]
 
+## [v0.26.0] - 2026-12-17
+
+### Changed
+
+- **The web UI uses the Canzan brand.** Colours, type and shapes now come
+  from the Canzan design tokens, in light, dark and system themes. Primary
+  buttons are Partner Blue pills, and secondary buttons have a blue outline.
+  Links and the keyboard focus ring are Partner Blue (lighter blue in dark
+  mode). Text is Inter 17px, and headings are semibold. Cards and dialogs
+  have rounded corners and no shadows. The browser address-bar and
+  installed-app colours are brand white and black.
+- **The bulk-move bar is one line.** "Move to" and its list now sit side by
+  side, which keeps the board higher on a phone.
+
+### Security
+
+- Updated `serde_json` to 1.0.157 (RUSTSEC-2026-0649, -0650, -0659) and
+  `lettre` to 0.11.26 (RUSTSEC-2026-0665 to -0669).
+
 ## [v0.25.1] - 2026-12-02
 
 ### Fixed
