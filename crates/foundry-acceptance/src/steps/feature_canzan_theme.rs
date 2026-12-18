@@ -566,7 +566,7 @@ async fn then_every_semantic_surface_the_board_is_built_from_is(world: &mut Foun
         ".app-shell__content",
         ".sidebar",
         ".sidebar__brand",
-        ".sidebar__monogram",
+        ".sidebar__mark",
         ".sidebar__workspace",
         ".sidebar__nav",
         ".sidebar__item",

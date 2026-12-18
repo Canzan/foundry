@@ -221,7 +221,7 @@ Feature: The operator folds the left nav away and the app remembers
     Given the operator has folded the left nav away on the dashboard
     When she walks the whole page with the Tab key
     Then no nav item ever takes the keyboard focus while it is invisible
-    And the monogram, the nav control and the theme control are still there, and the theme control still carries its name
+    And the Foundry mark, the nav control and the theme control are still there, and the theme control still carries its name
 
   # ==========================================================================
   # When the mechanism is taken away

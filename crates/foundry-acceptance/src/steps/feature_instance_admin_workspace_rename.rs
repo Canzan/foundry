@@ -333,22 +333,16 @@ async fn member_page(world: &mut FoundryWorld, first_name: &str) -> String {
     outcome.body
 }
 
-/// `(name text, monogram text, title attribute)` of the sidebar brand.
-fn sidebar_brand(page: &str) -> (String, String, Option<String>) {
+/// `(name text, title attribute)` of the sidebar brand.
+fn sidebar_brand(page: &str) -> (String, Option<String>) {
     let doc = Html::parse_document(page);
     let name_sel = Selector::parse(".sidebar__workspace").expect("selector");
-    let mono_sel = Selector::parse(".sidebar__monogram").expect("selector");
     let name = doc
         .select(&name_sel)
         .next()
         .expect("every app-shell page renders the sidebar brand");
-    let mono = doc
-        .select(&mono_sel)
-        .next()
-        .expect("the sidebar brand carries a monogram");
     (
         name.text().collect::<String>().trim().to_string(),
-        mono.text().collect::<String>().trim().to_string(),
         name.value().attr("title").map(str::to_string),
     )
 }
@@ -853,12 +847,11 @@ async fn refused_before_any_change(world: &mut FoundryWorld) {
 // Then — members' sidebar (D6, D8)
 // ===========================================================================
 
-#[then(regex = r#"^(\w+)'s sidebar shows the workspace "([^"]+)" with monogram "([^"]+)"$"#)]
-async fn sidebar_shows(world: &mut FoundryWorld, first_name: String, name: String, mono: String) {
+#[then(regex = r#"^(\w+)'s sidebar shows the workspace "([^"]+)"$"#)]
+async fn sidebar_shows(world: &mut FoundryWorld, first_name: String, name: String) {
     let page = member_page(world, &first_name).await;
-    let (shown, monogram, _) = sidebar_brand(&page);
+    let (shown, _) = sidebar_brand(&page);
     assert_eq!(shown, name, "{first_name}'s sidebar must read {name:?}");
-    assert_eq!(monogram, mono, "the monogram follows the name (D8)");
 }
 
 #[then(regex = r#"^the workspace name's hover title reads "([^"]+)"$"#)]
@@ -867,7 +860,7 @@ async fn hover_title_reads(world: &mut FoundryWorld, name: String) {
         .iawr_member_page
         .clone()
         .expect("a member opened a page");
-    let (_, _, title) = sidebar_brand(&page);
+    let (_, title) = sidebar_brand(&page);
     assert_eq!(
         title.as_deref(),
         Some(name.as_str()),

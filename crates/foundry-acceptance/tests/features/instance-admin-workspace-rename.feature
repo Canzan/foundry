@@ -9,7 +9,7 @@
 # docs/feature/instance-admin-workspace-rename/feature-delta.md (## Wave: DISTILL).
 #
 # Display name only (D8): the workspace id, its memberships and every URL are
-# unchanged by a rename; the sidebar monogram follows the name. No uniqueness rule
+# unchanged by a rename; the sidebar shows the new name. No uniqueness rule
 # (D7). The rule is: trim, non-empty, at most 24 Unicode scalars (D3); a trimmed
 # value equal to the stored name is a quiet success that records nothing (D4) —
 # and that no-op check runs BEFORE the length rule (DDD-3), so an over-long legacy
@@ -63,7 +63,7 @@ Feature: Correcting a stale workspace name from the instance dashboard, with the
   Scenario: Members read the new name in their sidebar on their next page
     Given Priya has renamed workspace "Bailey Family" to "Household"
     When Dana opens a page in her workspace
-    Then Dana's sidebar shows the workspace "Household" with monogram "H"
+    Then Dana's sidebar shows the workspace "Household"
     And the workspace name's hover title reads "Household"
     And Dana is still a member of the same workspace
 
@@ -148,7 +148,7 @@ Feature: Correcting a stale workspace name from the instance dashboard, with the
   Scenario: A name with markup characters is shown exactly as typed
     When Priya renames workspace "Bailey Family" to "<b>Ops</b> & 'Co'"
     Then the workspace row she gets back shows "<b>Ops</b> & 'Co'"
-    And Dana's sidebar shows the workspace "<b>Ops</b> & 'Co'" with monogram "<"
+    And Dana's sidebar shows the workspace "<b>Ops</b> & 'Co'"
     And the workspace name's hover title reads "<b>Ops</b> & 'Co'"
 
   # --------------------------------------------------------- who may rename (D1)

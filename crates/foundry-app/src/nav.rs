@@ -298,16 +298,6 @@ impl NavContext {
         )
     }
 
-    /// Uppercased first character of the workspace name, for the brand monogram.
-    /// `"?"` when the workspace name is empty.
-    pub fn monogram(&self) -> String {
-        self.workspace_name
-            .chars()
-            .next()
-            .map(|first| first.to_uppercase().to_string())
-            .unwrap_or_else(|| "?".to_string())
-    }
-
     /// Whether the Home primary item is the current page.
     pub fn is_home(&self) -> bool {
         self.active == NavSection::Home
@@ -442,23 +432,6 @@ mod tests {
             active,
             "/".to_string(),
         )
-    }
-
-    /// Behaviour 1 — the brand monogram is the uppercased first grapheme of the
-    /// workspace name, and a safe `"?"` placeholder when the name is empty.
-    /// Table-driven over the equivalence classes (already-upper, lower-cased,
-    /// non-ASCII, empty).
-    #[test]
-    fn monogram_is_the_uppercased_first_character_or_placeholder_when_empty() {
-        let cases = [("Acme", "A"), ("acme", "A"), ("ålborg", "Å"), ("", "?")];
-        for (workspace_name, expected) in cases {
-            let nav = nav_with(workspace_name, NavSection::Home);
-            assert_eq!(
-                nav.monogram(),
-                expected,
-                "monogram of {workspace_name:?} must be {expected:?}"
-            );
-        }
     }
 
     /// Behaviour 2 — the active-section predicates are total and mutually

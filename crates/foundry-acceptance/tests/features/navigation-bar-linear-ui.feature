@@ -4,7 +4,7 @@
 # Source SSOT for docs/feature/navigation-bar-linear-ui/distill/test-scenarios.md.
 # A shared `app_shell.html` layout injects a `partials/sidebar.html` rail on every
 # AUTHENTICATED full-page surface (dashboard, board, report, tokens, invites,
-# instance admin, …). The rail carries workspace identity + monogram (top), the two
+# instance admin, …). The rail carries the Foundry mark + workspace name (top), the two
 # primary items Home (`/`) and Board (deep-link to the first project board, active on
 # the `/team/*/project/*` family), and a footer user menu (identity anchor, Keyboard
 # shortcuts, Sign out, and an Instance-admin item gated on `is_instance_admin`).

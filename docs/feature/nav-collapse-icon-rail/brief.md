@@ -183,7 +183,7 @@ The collapsed left nav shows an icon for every destination the expanded nav show
 ```
 
 ```text
-The monogram, the collapse control and the theme control stay in the collapsed rail as they are today.
+The Foundry mark, the collapse control and the theme control stay in the collapsed rail as they are today.
 ```
 
 ```text

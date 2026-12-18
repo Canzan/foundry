@@ -294,7 +294,7 @@ return {
   navDisplay: display(nav),
   workspaceDisplay: display(document.querySelector('.sidebar__workspace')),
   identityDisplay: display(document.querySelector('.sidebar__identity')),
-  monogramDisplay: display(document.querySelector('.sidebar__monogram')),
+  markDisplay: display(document.querySelector('.sidebar__mark')),
   railBox: box(rail),
   railCentreHit: railCentreHit,
   railCentreHitsTheRail: railCentreHitsTheRail,

@@ -123,7 +123,7 @@
   /* The ink, and it INVERTS: Canzan Black on the light page, white on the dark
      page — the logo's "fullcolour-on-light" / "on-dark" pairing. It marks what
      is SELECTED or CURRENT (the active rail item, the keyboard selection ring,
-     the workspace monogram, the card drop slot), never what can be clicked. */
+     the card drop slot), never what can be clicked. */
   --cz-black: var(--color-primary);
   --cz-on-black: var(--color-white);
   --cz-black-line: color-mix(in srgb, var(--color-primary) 32%, transparent);
@@ -1156,7 +1156,7 @@ kbd {
    Front-loads the COMPLETE rail stylesheet in one atomic re-hash so no later
    nav slice needs to touch the content hash again. Classes match the DESIGN
    contract asserted by feature_navigation_bar (scraper selectors):
-   .app-shell, .sidebar + brand/monogram/nav/item/item--active/user. */
+   .app-shell, .sidebar + brand/mark/nav/item/item--active/user. */
 .app-shell {
   display: flex;
   align-items: stretch;
@@ -1443,18 +1443,14 @@ kbd {
   padding: 6px 8px 12px;
   font-weight: 600;
 }
-.sidebar__monogram {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+/* The Foundry app icon (canzan-core brand/logos/07-product-icons), the same
+   picture the browser tab shows. It replaced the workspace monogram, which
+   repeated the first letter of the name beside it. */
+.sidebar__mark {
+  display: block;
   width: 26px;
   height: 26px;
-  border-radius: var(--radius-sm);
-  background: var(--cz-black);
-  color: var(--cz-on-black);
-  font-size: 14px;
-  font-weight: 600;
-  /* The workspace name beside it may shrink to nothing; the monogram never does. */
+  /* The workspace name beside it may shrink to nothing; the mark never does. */
   flex-shrink: 0;
 }
 /* instance-admin-workspace-rename (D6): a legacy name of any length stays on ONE

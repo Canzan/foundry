@@ -972,15 +972,15 @@ async fn then_no_invisible_item_takes_focus(world: &mut FoundryWorld) {
 }
 
 #[then(
-    regex = r"^the monogram, the nav control and the theme control are still there, and the theme control still carries its name$"
+    regex = r"^the Foundry mark, the nav control and the theme control are still there, and the theme control still carries its name$"
 )]
 async fn then_strip_keeps_its_controls(world: &mut FoundryWorld) {
     let reading = read_nav(browser_of(world)).await;
     assert_ne!(
-        reading["monogramDisplay"].as_str(),
+        reading["markDisplay"].as_str(),
         Some("none"),
-        "the monogram is gone from the folded strip, so the operator has no sign of which \
-         workspace she is in"
+        "the Foundry mark is gone from the folded strip, so the operator has no sign of which \
+         app she is in"
     );
     assert!(
         reading["control"]["shown"].as_bool().unwrap_or(false),

@@ -1135,7 +1135,7 @@ An asset spelling var s = window.localStorage; var root = document.documentEleme
 ```
 
 ```text
-The collapsed rail may hide its destinations, because the monogram, the collapse control and the theme control are enough to work with.
+The collapsed rail may hide its destinations, because the Foundry mark, the collapse control and the theme control are enough to work with.
 ```
 
 ```text
@@ -1563,7 +1563,7 @@ With scripting off the stored choice is kept and ignored.
 ```
 
 ```text
-The monogram, the collapse control and the theme control are always visible in the rail.
+The Foundry mark, the collapse control and the theme control are always visible in the rail.
 ```
 
 ```text
