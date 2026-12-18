@@ -41,6 +41,12 @@ hash, re-run the acceptance suite. For a derived asset, re-run the recipe.
 | `fonts/jetbrains-mono.4e194fb3.woff2` | **derived** — `JetBrains/JetBrainsMono@v2.304` | github.com/JetBrains/JetBrainsMono (OFL-1.1) | 2026-08-29 | `4e194fb3b563af1df4eac36952711cd30ad491e2c6122df81a370f6fc5d6266f` |
 | `fonts/OFL-inter.txt` | licence text, upstream-verbatim | github.com/rsms/inter `LICENSE.txt` | 2026-11-27 | `262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a` |
 | `fonts/OFL-jetbrains-mono.txt` | licence text, upstream-verbatim | github.com/JetBrains/JetBrainsMono `OFL.txt` | 2026-08-29 | `30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad` |
+| `icons/foundry-favicon.f142caf1.svg` | brand SVG, byte-identical to canzan-core `brand/logos/07-product-icons/canzan-foundry-app-icon.svg` | — (Canzan brand kit, not a public release) | 2026-12-18 | `f142caf1faf3b131ebc3532ae71ea9ddbfacddcaf504681a7c4f3ecaeddbceb1` |
+| `icons/foundry-favicon-32.c3e647c0.png` | **derived** — `rsvg-convert -w 32` of canzan-core `brand/logos/07-product-icons/canzan-foundry-app-icon.svg` | — (Canzan brand kit, not a public release) | 2026-12-18 | `c3e647c05951757abd52e05b8ecf483bbb2a98b2281fdb185c5ef925c3abb893` |
+| `icons/foundry-icon-192.31ba3428.png` | **derived** — `rsvg-convert -w 192` of canzan-core `brand/logos/07-product-icons/canzan-foundry-app-icon.svg` | — (Canzan brand kit, not a public release) | 2026-12-18 | `31ba34282c985cace4ed7c70aabd50ded4f250822975b4063a694eb304eca1bc` |
+| `icons/foundry-icon-512.6e7b6eeb.png` | **derived** — `rsvg-convert -w 512` of canzan-core `brand/logos/07-product-icons/canzan-foundry-app-icon.svg` | — (Canzan brand kit, not a public release) | 2026-12-18 | `6e7b6eeb991e4f991ead9e161effa16c85ad059870ac7b32fe50d8578bee49fe` |
+| `icons/foundry-icon-maskable-512.442db50c.png` | **derived** — `rsvg-convert -w 512` of canzan-core `brand/logos/07-product-icons/canzan-foundry-app-icon-maskable.svg` | — (Canzan brand kit, not a public release) | 2026-12-18 | `442db50c706e7af3e99f5977763c92f57981396b97575f817d44742a110bde95` |
+| `icons/apple-touch-icon-180.dc035ee0.png` | **derived** — `rsvg-convert -w 180` of canzan-core `brand/logos/07-product-icons/canzan-foundry-app-icon.svg` with `rx` removed (iOS adds its own corner) | — (Canzan brand kit, not a public release) | 2026-12-18 | `dc035ee095a4bdc02aee6e3ae8a48871af94f30d66756ed673dfe8e1c4f21b57` |
 
 ## Notes
 

@@ -1,0 +1,32 @@
+<!-- The Canzan Foundry app icon (product app icon rule in DESIGN.md, the same
+     shape as the Canzan Lift and OpenLore icons). Three parts, in this order:
+
+     1. THE TILE. Foundry Bronze #3D1C0A (brand token `foundry-bronze`) at the
+        brand app-icon corner, rx 115.2 of 512. A deep forge brown is what
+        separates this icon from the black company icon, Lift's aubergine and
+        OpenLore's green at a glance; every seat keeps 2.5:1 or more against it
+        (blue 2.76, red 3.53, yellow 9.87).
+     2. THE BRAND MARK GROUP, COPIED UNCHANGED from the brand kit's own app icon
+        (`04-app-icon/app-icon-web.svg`): the ring path, then the three seats,
+        Signal Red at the greatest cy. The group is seated by an even scale and
+        a move and nothing else: no recolour, no stretch, no rotation, no
+        re-seat. It is identical to the group in the Lift and OpenLore icons.
+     3. THE ANVIL, white, in the ring's open centre: a flat face with the horn
+        to the left, a waist and a foot, 108 x 76 around the ring centre
+        (255.992, 248.61). Its furthest point sits 62.5 from that centre against
+        the opening's 84.893, and it keeps 16.5 or more from every seat. Its
+        solid, one-piece shape with a pointed horn is what tells it apart from
+        Lift's chevron and OpenLore's split book.
+
+     The PNG is derived from THIS file with
+     `rsvg-convert -w 512 -h 512 canzan-foundry-app-icon.svg -o canzan-foundry-app-icon-512.png`. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="115.2" fill="#3D1C0A"/>
+  <g transform="translate(71.442 64.06) scale(3.691)">
+    <path d="M34.634 88.012A41 41 0 0 1 9.398 44.301A16.5 16.5 0 0 0 27.001 49.812A23 23 0 0 0 38.663 70.012A16.5 16.5 0 0 0 34.634 88.012ZM24.764 17.687A41 41 0 0 1 75.236 17.687A16.5 16.5 0 0 0 61.662 30.176A23 23 0 0 0 38.338 30.176A16.5 16.5 0 0 0 24.764 17.687ZM90.602 44.301A41 41 0 0 1 65.366 88.012A16.5 16.5 0 0 0 61.337 70.012A23 23 0 0 0 72.999 49.812A16.5 16.5 0 0 0 90.602 44.301Z" fill="#FFFFFF"/>
+    <circle cx="50" cy="82" r="13" fill="#E5332A"/>
+    <circle cx="22.287" cy="34" r="13" fill="#FFC800"/>
+    <circle cx="77.713" cy="34" r="13" fill="#0066CC"/>
+  </g>
+  <path d="M193.992 240.610Q209.992 222.610 231.992 222.610L301.992 222.610L301.992 242.610L283.992 242.610Q273.992 244.610 273.992 256.610L273.992 268.610Q273.992 278.610 291.992 282.610L291.992 298.610L219.992 298.610L219.992 282.610Q237.992 278.610 237.992 268.610L237.992 256.610Q235.992 246.610 221.992 244.610Q205.992 242.610 193.992 240.610Z" fill="#FFFFFF"/>
+</svg>

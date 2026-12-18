@@ -8,19 +8,19 @@
   "background_color": "#ffffff",
   "icons": [
     {
-      "src": "/static/icons/icon-192.png",
+      "src": "/static/icons/foundry-icon-192.31ba3428.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/static/icons/icon-512.png",
+      "src": "/static/icons/foundry-icon-512.6e7b6eeb.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/static/icons/icon-maskable-512.png",
+      "src": "/static/icons/foundry-icon-maskable-512.442db50c.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
