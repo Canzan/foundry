@@ -38,7 +38,7 @@ jobs:
     name: lint + format
     runs-on: docker
     container:
-      image: rust:1.85-slim
+      image: rust:1.91.1-slim-bookworm
     steps:
       - uses: actions/checkout@v4
       - name: Install components
@@ -52,7 +52,7 @@ jobs:
     name: build + test
     runs-on: docker
     container:
-      image: rust:1.85-slim
+      image: rust:1.91.1-slim-bookworm
     services:
       postgres:
         image: postgres:16-alpine
@@ -86,7 +86,7 @@ jobs:
     name: acceptance (all tags)
     runs-on: docker
     container:
-      image: rust:1.85-slim
+      image: rust:1.91.1-slim-bookworm
       volumes:
         - /var/run/docker.sock:/var/run/docker.sock
     steps:
@@ -100,7 +100,7 @@ jobs:
     name: cargo deny
     runs-on: docker
     container:
-      image: rust:1.85-slim
+      image: rust:1.91.1-slim-bookworm
     steps:
       - uses: actions/checkout@v4
       - name: Install cargo-deny

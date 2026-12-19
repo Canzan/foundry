@@ -14,7 +14,7 @@
 # `xtask::run_ci` so they also run locally. The only job-level work below is
 # installing the toolchain/tools `cargo xtask ci` expects on PATH.
 #
-# Rust toolchain is pinned via rust-toolchain.toml (1.91); rustup auto-selects
+# Rust toolchain is pinned via rust-toolchain.toml (1.91.1); rustup auto-selects
 # it when cargo runs. The Swatinem/rust-cache layer is keyed on Cargo.lock.
 
 name: ci

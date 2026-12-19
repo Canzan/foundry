@@ -17,8 +17,8 @@ sudo apt-get update -qq
 sudo apt-get install -y -qq build-essential pkg-config libssl-dev rsync git curl jq lld >/dev/null
 [ -x ~/.cargo/bin/rustup ] || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
 . ~/.cargo/env
-rustup toolchain install 1.91 --profile minimal -c rustfmt -c clippy
-cargo +1.91 install --locked cargo-deny
+rustup toolchain install 1.91.1 --profile minimal -c rustfmt -c clippy
+cargo +1.91.1 install --locked cargo-deny
 cat >~/foundry-test-env <<'ENV'
 . ~/.cargo/env
 export DOCKER_HOST=unix:///var/run/docker.sock

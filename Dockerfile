@@ -1,18 +1,21 @@
 # syntax=docker/dockerfile:1.7
 #
 # Foundry multi-stage build — CROSS-COMPILING.
-#   builder: rust:1.85-slim pinned to the NATIVE build host ($BUILDPLATFORM).
+#   builder: rust:1.91.1-slim-bookworm pinned to the NATIVE build host ($BUILDPLATFORM).
+#            Keep it on bookworm: the runtime is distroless/cc-debian12, and
+#            a newer builder OS (trixie) links against a glibc that the
+#            runtime does not have (GLIBC_2.39 not found at start-up).
 #            It cross-compiles the release binary to the requested target
 #            arch, so an arm64 image is built at native amd64 speed instead
 #            of emulating the whole Rust compile under QEMU. The actual
-#            toolchain (1.91) is pinned by rust-toolchain.toml; rustup
+#            toolchain (1.91.1) is pinned by rust-toolchain.toml; rustup
 #            auto-installs it and the cross std target.
 #   runtime: distroless/cc-debian12 for $TARGETPLATFORM — minimal, glibc,
 #            non-root. buildx selects the matching-arch base automatically;
 #            the stage only copies the pre-cross-compiled binary (no compile),
 #            so it's a fast file-copy even when emulated.
 
-FROM --platform=$BUILDPLATFORM rust:1.85-slim AS builder
+FROM --platform=$BUILDPLATFORM rust:1.91.1-slim-bookworm AS builder
 WORKDIR /work
 
 # buildx provides TARGETARCH (amd64 | arm64). Pick the Rust target triple
@@ -68,7 +71,7 @@ ARG FOUNDRY_STAMP_SHA=
 ARG FOUNDRY_STAMP_DATE=
 
 # Cross-compile for the target triple. rustup installs the pinned toolchain
-# (1.91) + the cross std. Caches are scoped per-arch so concurrent amd64 /
+# (1.91.1) + the cross std. Caches are scoped per-arch so concurrent amd64 /
 # arm64 builds don't contend on the same cache mount.
 #
 # First, refuse a stale API description (api-openapi-document DEVOPS R2):
@@ -86,8 +89,11 @@ ARG FOUNDRY_STAMP_DATE=
 # DEVOPS task 1), however features resolved; check-arch `integrations-test-seam`
 # keeps the build line exactly `-p foundry-app --bin foundry` and these lines
 # naming the claimant and generated-key seams' markers.
+# The target cache id names the builder OS: cargo does not track the system
+# glibc, so a target/ built on another Debian release would hand back a binary
+# the distroless runtime cannot load. Change the suffix with the builder image.
 RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-${TARGETARCH} \
-    --mount=type=cache,target=/work/target,id=cargo-target-${TARGETARCH} \
+    --mount=type=cache,target=/work/target,id=cargo-target-${TARGETARCH}-bookworm \
     triple="$(cat /rust-target)" \
     && cargo run --locked --release -q -p xtask -- openapi --check \
     && rustup target add "$triple" \

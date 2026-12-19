@@ -29,7 +29,7 @@ implementation across a small set of strongly-isolated crates
 A new contributor needs exactly two things on the host before the first
 command runs:
 
-- **Rust 1.91** or newer, managed by [`rustup`](https://rustup.rs).
+- **Rust 1.91.1** or newer, managed by [`rustup`](https://rustup.rs).
   The workspace pins the toolchain in `rust-toolchain.toml`, so `rustup`
   auto-installs the exact version on your first `cargo` invocation — no
   manual step required.
