@@ -7,6 +7,20 @@ minor-version breaking changes, flagged with a `BREAKING` heading.
 
 ## [Unreleased]
 
+## [v0.27.0] - 2026-12-20
+
+### Changed
+
+- **Foundry has its own app icon.** The browser tab, bookmarks and the
+  installed app now show the Canzan Foundry icon (a white anvil on a bronze
+  tile) in place of the placeholder icons.
+- **The sidebar shows the Foundry mark.** The tile beside the workspace name
+  is now the Foundry mark, not the first letter of the workspace name, which
+  looked like an app icon.
+- **Building from source needs Rust 1.91.1.** The toolchain is pinned to
+  1.91.1 in `rust-toolchain.toml`, the container image and CI. The image
+  builder stays on Debian bookworm, to match the distroless runtime.
+
 ## [v0.26.0] - 2026-12-17
 
 ### Changed
