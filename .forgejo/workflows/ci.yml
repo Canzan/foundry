@@ -18,6 +18,9 @@
 #   4. Forgejo's default token name is `${{ secrets.GITHUB_TOKEN }}`
 #      for compatibility, but `${{ secrets.FORGEJO_TOKEN }}` also
 #      works on runner versions >= 6.
+#   5. No `container: rust:*` job image: those images have no node, so
+#      every node action (actions/checkout) fails at once. Jobs run on the
+#      runner's default image and rustup installs the pinned toolchain.
 
 name: ci
 
@@ -37,10 +40,16 @@ jobs:
   lint-format:
     name: lint + format
     runs-on: docker
-    container:
-      image: rust:1.91.1-slim-bookworm
     steps:
       - uses: actions/checkout@v4
+      # The runner's default image has node (for actions), git and docker but
+      # no Rust; rustup installs the toolchain pinned in rust-toolchain.toml.
+      - name: Install Rust toolchain (rustup honours rust-toolchain.toml)
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+            | sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          "$HOME/.cargo/bin/rustup" toolchain install
       - name: Install components
         run: rustup component add rustfmt clippy
       - name: cargo fmt --all -- --check
@@ -51,8 +60,6 @@ jobs:
   build-and-test:
     name: build + test
     runs-on: docker
-    container:
-      image: rust:1.91.1-slim-bookworm
     services:
       postgres:
         image: postgres:16-alpine
@@ -64,6 +71,14 @@ jobs:
       DATABASE_URL: postgres://foundry:foundry@postgres:5432/foundry
     steps:
       - uses: actions/checkout@v4
+      # The runner's default image has node (for actions), git and docker but
+      # no Rust; rustup installs the toolchain pinned in rust-toolchain.toml.
+      - name: Install Rust toolchain (rustup honours rust-toolchain.toml)
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+            | sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          "$HOME/.cargo/bin/rustup" toolchain install
       - name: cargo build --all --release
         run: cargo build --all --release
       - name: cargo test --workspace --release (default tag set)
@@ -85,12 +100,16 @@ jobs:
   acceptance:
     name: acceptance (all tags)
     runs-on: docker
-    container:
-      image: rust:1.91.1-slim-bookworm
-      volumes:
-        - /var/run/docker.sock:/var/run/docker.sock
     steps:
       - uses: actions/checkout@v4
+      # The runner's default image has node (for actions), git and docker but
+      # no Rust; rustup installs the toolchain pinned in rust-toolchain.toml.
+      - name: Install Rust toolchain (rustup honours rust-toolchain.toml)
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+            | sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          "$HOME/.cargo/bin/rustup" toolchain install
       - name: cargo test -p foundry-acceptance (all tags)
         env:
           FOUNDRY_ACCEPTANCE_TAGS: all
@@ -99,11 +118,18 @@ jobs:
   deny:
     name: cargo deny
     runs-on: docker
-    container:
-      image: rust:1.91.1-slim-bookworm
     steps:
       - uses: actions/checkout@v4
+      # The runner's default image has node (for actions), git and docker but
+      # no Rust; rustup installs the toolchain pinned in rust-toolchain.toml.
+      - name: Install Rust toolchain (rustup honours rust-toolchain.toml)
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+            | sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          "$HOME/.cargo/bin/rustup" toolchain install
+      # Pinned: cargo-deny 0.22 needs rustc 1.95, newer than the pinned toolchain.
       - name: Install cargo-deny
-        run: cargo install --locked cargo-deny
+        run: cargo install --locked cargo-deny --version 0.21.0
       - name: cargo deny check
         run: cargo deny check

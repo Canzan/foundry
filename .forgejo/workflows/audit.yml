@@ -9,8 +9,8 @@
 # which Forgejo does not implement, so `cargo audit` is invoked
 # directly here.
 #
-# Conventions follow ci.yml: `runs-on: docker` with a pinned
-# rust:1.91.1-slim-bookworm container rather than a toolchain action.
+# Conventions follow ci.yml: `runs-on: docker` on the runner's default
+# image, with rustup installing the toolchain from rust-toolchain.toml.
 
 name: audit
 
@@ -39,10 +39,16 @@ jobs:
   cargo-audit:
     name: cargo-audit (RustSec advisories)
     runs-on: docker
-    container:
-      image: rust:1.91.1-slim-bookworm
     steps:
       - uses: actions/checkout@v4
+      # The runner's default image has node (for actions), git and docker but
+      # no Rust; rustup installs the toolchain pinned in rust-toolchain.toml.
+      - name: Install Rust toolchain (rustup honours rust-toolchain.toml)
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+            | sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          "$HOME/.cargo/bin/rustup" toolchain install
       - name: Install cargo-audit
         run: cargo install --locked cargo-audit
       - name: cargo audit

@@ -74,7 +74,7 @@ FOUNDRY_XTASK_INCLUDE_DOCKER=1 cargo xtask ci
 `cargo xtask ci` checks for the tools it needs and prints an install hint if one
 is missing. Install these once:
 
-- **`cargo-deny`** — `cargo install --locked cargo-deny`.
+- **`cargo-deny`** — `cargo install --locked cargo-deny --version 0.21.0` (0.22 needs rustc 1.95, newer than the pinned toolchain).
 - **No host PostgreSQL client.** The US-03 backup lane runs `pg_dump` /
   `pg_restore` from a `postgres:16-alpine` container, and `backup-verify`
   counts rows in-binary (no `psql`).
