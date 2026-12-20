@@ -79,6 +79,11 @@ jobs:
             | sh -s -- -y --profile minimal --default-toolchain none
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           "$HOME/.cargo/bin/rustup" toolchain install
+      # check-arch (in the workspace and acceptance tests) runs cargo-deny and
+      # reports a missing binary as a forbidden dependency edge.
+      # Pinned: cargo-deny 0.22 needs rustc 1.95, newer than the pinned toolchain.
+      - name: Install cargo-deny
+        run: cargo install --locked cargo-deny --version 0.21.0
       - name: cargo build --all --release
         run: cargo build --all --release
       - name: cargo test --workspace --release (default tag set)
@@ -110,6 +115,11 @@ jobs:
             | sh -s -- -y --profile minimal --default-toolchain none
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           "$HOME/.cargo/bin/rustup" toolchain install
+      # check-arch (in the workspace and acceptance tests) runs cargo-deny and
+      # reports a missing binary as a forbidden dependency edge.
+      # Pinned: cargo-deny 0.22 needs rustc 1.95, newer than the pinned toolchain.
+      - name: Install cargo-deny
+        run: cargo install --locked cargo-deny --version 0.21.0
       - name: cargo test -p foundry-acceptance (all tags)
         env:
           FOUNDRY_ACCEPTANCE_TAGS: all
