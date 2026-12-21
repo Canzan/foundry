@@ -1,0 +1,15 @@
+# cargo-audit config (the Forgejo audit job). cargo audit scans every entry in
+# Cargo.lock, including crates for features that nothing enables; cargo deny
+# (deny.toml) checks only the crates the build uses. Keep the shared ignores in
+# step with deny.toml [advisories] and revisit them on every dependency bump.
+[advisories]
+ignore = [
+    # Test-only, ignored with the same reason in deny.toml.
+    "RUSTSEC-2025-0111", # tokio-tar via testcontainers; no safe upgrade upstream
+    "RUSTSEC-2026-0594", # cookie 0.16 via fantoccini/webdriver in foundry-acceptance
+    # Lock-only: sqlx 0.8 lists its MySQL and SQLite drivers in Cargo.lock, but
+    # Foundry enables only Postgres, so these crates are never compiled
+    # (`cargo tree --target all -i <crate>` prints nothing). sqlx 0.8 pins them.
+    "RUSTSEC-2023-0071", # rsa via sqlx-mysql; no patched 0.9 release
+    "RUSTSEC-2026-0459", # libsqlite3-sys via sqlx-sqlite; fix needs 0.39
+]

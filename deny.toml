@@ -12,6 +12,7 @@ db-urls = ["https://github.com/rustsec/advisory-db"]
 yanked = "warn"
 # Each ignore MUST have a comment justifying why we accept the risk and
 # pointing at the upstream tracking issue. Revisit on every dep bump.
+# cargo audit (Forgejo audit job) reads .cargo/audit.toml: keep shared ignores in step.
 ignore = [
     # tokio-tar: pulled in transitively by testcontainers (dev/test
     # only, never reaches the production foundry binary). The CVE is
