@@ -10,7 +10,7 @@
 //!
 //! Shipped (slice 03): `remove_team_member` (below) and the guarded workspace
 //! removal `Store::remove_workspace_member` (in `lib.rs`, DDD-11), whose outcome
-//! type lives here.
+//! type lives in `workspace_member_removal` and is re-exported here.
 //!
 //! Shipped (slice 05): the default team for new members, `default_team` and
 //! `set_default_team`: `workspaces.default_team_id` behind the 0022 composite
@@ -112,23 +112,11 @@ pub enum RemoveTeamMemberOutcome {
     LastLead,
 }
 
-/// The outcome of [`Store::remove_workspace_member`] (OQ-9, DDD-11).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum RemoveWorkspaceMemberOutcome {
-    /// Their workspace membership and their rows on its teams were deleted.
-    Removed,
-    /// They are not a member of the workspace; nothing was written.
-    NotMember,
-    /// They are the workspace's only admin; nothing was written. Checked
-    /// before `LastLead`. `person` is them, as the refusal copy names them.
-    LastAdmin { person: TeamPerson },
-    /// They are the last lead of `team_name` (the first such team by name);
-    /// nothing was written. `person` is them, as the refusal copy names them.
-    LastLead {
-        team_name: String,
-        person: TeamPerson,
-    },
-}
+/// The outcome of [`Store::remove_workspace_member`] (OQ-9, DDD-11). It now
+/// lives in [`crate::workspace_member_removal`] — a fact about WORKSPACE
+/// membership, not about teams — and is re-exported here, at the path its
+/// callers already use.
+pub use crate::workspace_member_removal::RemoveWorkspaceMemberOutcome;
 
 type PersonTuple = (uuid::Uuid, String, String);
 
