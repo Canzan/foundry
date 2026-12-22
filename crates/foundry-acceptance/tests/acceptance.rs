@@ -163,6 +163,8 @@ use foundry_acceptance::steps::feature_ui_page_frame as _feature_ui_page_frame;
 #[allow(unused_imports)]
 use foundry_acceptance::steps::feature_web_provisioning_flow as _feature_web_provisioning;
 #[allow(unused_imports)]
+use foundry_acceptance::steps::feature_workspace_owner as _feature_workspace_owner;
+#[allow(unused_imports)]
 use foundry_acceptance::steps::handler_instrumentation as _slice6;
 #[allow(unused_imports)]
 use foundry_acceptance::steps::keyboard_fragments_templating as _keyboard_fragments;

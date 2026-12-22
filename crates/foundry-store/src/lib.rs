@@ -23,6 +23,7 @@ pub mod verify_export;
 pub mod work_graph;
 pub mod work_progress;
 pub mod workspace_member_removal;
+pub mod workspace_owner;
 pub mod workspace_roles;
 
 pub use attachments::{AttachmentInsertError, AttachmentRow, AttachmentSummary};
@@ -42,6 +43,7 @@ pub use upgrade_warnings::{
     upgrade_warnings, UPGRADE_WARNING_0023, UPGRADE_WARNING_0025, UPGRADE_WARNING_0026,
 };
 pub use verify_export::{verify_workspace_export, ArchiveContents, ArchivedTable, VerifyReport};
+pub use workspace_owner::SetWorkspaceOwnerOutcome;
 pub use workspace_roles::SetWorkspaceRoleOutcome;
 
 use sqlx::postgres::PgPoolOptions;
@@ -2929,8 +2931,9 @@ impl Store {
         .execute(&mut *tx)
         .await?;
         sqlx::query(
-            "INSERT INTO workspace_memberships (workspace_id, user_id, role)
-                  VALUES ($1, $2, $3)",
+            // The first admin owns the workspace (ADR-WO-001 decision 2).
+            "INSERT INTO workspace_memberships (workspace_id, user_id, role, is_owner)
+                  VALUES ($1, $2, $3, true)",
         )
         .bind(workspace_id)
         .bind(admin_user_id)
@@ -3289,8 +3292,8 @@ impl Store {
             .bind(workspace_id)
             .execute(&mut *tx)
             .await?;
-        let member: Option<(String, String, String)> = sqlx::query_as(
-            "SELECT m.role, u.display_name, u.email_display
+        let member: Option<(String, String, String, bool)> = sqlx::query_as(
+            "SELECT m.role, u.display_name, u.email_display, m.is_owner
                FROM workspace_memberships m
                JOIN users u ON u.id = m.user_id
               WHERE m.workspace_id = $1 AND m.user_id = $2
@@ -3300,7 +3303,7 @@ impl Store {
         .bind(user_id)
         .fetch_optional(&mut *tx)
         .await?;
-        let Some((role, display_name, email)) = member else {
+        let Some((role, display_name, email, is_owner)) = member else {
             tx.rollback().await?;
             return Ok(Outcome::NotMember);
         };
@@ -3324,6 +3327,20 @@ impl Store {
                     },
                 });
             }
+        }
+        // The owner is never removed (ADR-WO-001 decision 3): after `NotMember`
+        // and `LastAdmin`, before `LastLead`. When the owner is the only admin
+        // the answer stays `LastAdmin`, because adding another admin is the step
+        // that unblocks either change.
+        if is_owner {
+            tx.rollback().await?;
+            return Ok(Outcome::IsOwner {
+                person: teams::TeamPerson {
+                    user_id,
+                    display_name,
+                    email,
+                },
+            });
         }
         sqlx::query(
             "SELECT t.id FROM teams t
@@ -3934,8 +3951,10 @@ async fn seed_initial_workspace(
         .execute(&mut **tx)
         .await?;
     sqlx::query(
-        "INSERT INTO workspace_memberships (workspace_id, user_id, role)
-              VALUES ($1, $2, $3)",
+        // The first admin owns the workspace (ADR-WO-001 decision 2). Both web
+        // creation paths seed through this helper, so both set the owner.
+        "INSERT INTO workspace_memberships (workspace_id, user_id, role, is_owner)
+              VALUES ($1, $2, $3, true)",
     )
     .bind(workspace_id)
     .bind(user_id)

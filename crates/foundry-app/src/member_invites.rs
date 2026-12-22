@@ -298,6 +298,13 @@ pub async fn submit_remove_member(
             let notice = last_admin_notice(&person.display_name, &person.email, &workspace_name);
             return (StatusCode::CONFLICT, notice).into_response();
         }
+        // workspace-owner (WO d3/d7): they own the workspace, and the owner stays
+        // a member. Answered after `LastAdmin` and before `LastLead`. Nothing
+        // changed: a 409, and no notification.
+        RemoveWorkspaceMemberOutcome::IsOwner { person } => {
+            let notice = owner_notice(&person.display_name);
+            return (StatusCode::CONFLICT, notice).into_response();
+        }
         // OQ-9 (DDD-8, DDD-11): they are a team's last lead. Nothing changed: a
         // 409 in this route's plain-text family, and no notification.
         RemoveWorkspaceMemberOutcome::LastLead { team_name, person } => {
@@ -332,6 +339,12 @@ pub async fn submit_remove_member(
 /// last-lead refusal (`TeamNotice::LastLeadOf`).
 fn last_admin_notice(name: &str, email: &str, workspace: &str) -> String {
     format!("{name} ({email}) is the only admin of {workspace}. Make someone else an admin first.")
+}
+
+/// The refusal for demoting or removing the workspace's owner, in the shape of
+/// the last-admin refusal. Copy ratified by the user (ADR-WO-001 d7), verbatim.
+fn owner_notice(name: &str) -> String {
+    format!("{name} owns this workspace. Make another admin the owner first.")
 }
 
 /// Resolve the signed-in WORKSPACE ADMIN from the session (the issuance authz gate).

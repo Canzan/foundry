@@ -50,6 +50,7 @@ pub mod work_project_map;
 pub mod work_projects;
 pub mod work_sunburst;
 pub mod work_view;
+pub mod workspace_owner;
 
 // release-version-footer US-RVF-02 — AC-5/AC-6/DDD-5 unit examples (DISTILL
 // scaffold; DELIVER wires the `include!` seam over build.rs, DDD-12).
@@ -917,6 +918,16 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             integrations::handlers::WORKSPACE_PATH,
             get(integrations::handlers::show_workspace),
+        )
+        // workspace-owner (ADR-WO-001 d6): the owner page and its change door,
+        // beside the workspace integrations page that links to it. Same shared
+        // layer (UNDER `csrf_middleware` + `session_layer`): a real signed-in
+        // cookie + double-submit `_csrf` apply. Gated INSIDE the handler on the
+        // SHIPPED `is_workspace_admin` — a signed-in non-admin gets the uniform
+        // 404, a signed-out visitor the sign-in redirect.
+        .route(
+            workspace_owner::OWNER_PATH,
+            get(workspace_owner::show_owner).post(workspace_owner::submit_owner),
         )
         .route(
             integrations::handlers::SETUP_PATH,

@@ -1400,6 +1400,19 @@ pub fn run_list_users(workspace: Option<&str>) -> i32 {
                     return 3;
                 }
             };
+            // workspace-owner (WO d6): one read for the whole listing. `None` is
+            // reachable for a workspace written past the store (WO d5): then no
+            // one is the owner, and every line reads `false`.
+            let owner = match store.workspace_owner(*workspace_id).await {
+                Ok(o) => o,
+                Err(err) => {
+                    eprintln!(
+                        "foundry doctor list-users: failed to read the workspace's \
+                         owner against live DB: {err}"
+                    );
+                    return 3;
+                }
+            };
             println!("workspace-id: {workspace_id}");
             println!("workspace-name: {workspace_name}");
             for (id, email, name, super_admin, role) in &users {
@@ -1408,6 +1421,10 @@ pub fn run_list_users(workspace: Option<&str>) -> i32 {
                 println!("user-name: {name}");
                 println!("super-admin: {super_admin}");
                 println!("workspace-role: {role}");
+                println!(
+                    "workspace-owner: {}",
+                    owner.as_ref().is_some_and(|o| o.user_id == *id)
+                );
             }
             println!("status: OK");
             0
@@ -1556,6 +1573,16 @@ pub fn run_set_role(selector: &str, email: &str, role: &str) -> i32 {
                     );
                     return 4;
                 }
+                // workspace-owner (WO d3/d6): the owner stays an admin. Checked
+                // AFTER `LastAdmin`, so the only admin is told to make another
+                // admin first — the useful answer there.
+                Ok(foundry_store::SetWorkspaceRoleOutcome::IsOwner) => {
+                    eprintln!(
+                        "foundry doctor set-role: {email} owns {workspace_name:?}; \
+                         make another admin the owner first — status: owner"
+                    );
+                    return 4;
+                }
                 Err(err) => {
                     eprintln!(
                         "foundry doctor set-role: role change against live DB \
@@ -1576,6 +1603,143 @@ pub fn run_set_role(selector: &str, email: &str, role: &str) -> i32 {
     .unwrap_or_else(|_| {
         eprintln!(
             "foundry doctor set-role: worker thread panicked; \
+             see stderr above"
+        );
+        3
+    })
+}
+
+/// workspace-owner (ADR-WO-001 d6) — entry point invoked from `main.rs` when the
+/// CLI sees `foundry doctor set-owner --workspace <id|name> --email <addr>`.
+///
+/// Hands one workspace to another of its admins: the operator door beside
+/// `set-role`, in its shape (LIVE DB via `DATABASE_URL`, thread-isolated tokio
+/// runtime, structured `key: value` + `status:` stdout, the same selector and
+/// email resolution). Ownership is a label, not a permission (WO, consequences):
+/// it grants nothing beyond admin, so any admin may be made the owner.
+///
+/// Output shape: `workspace-id:` / `workspace-name:` / `owner:` lines, then
+/// `status: owner-changed` or `status: owner-unchanged`.
+///
+/// Exit codes:
+///
+/// - `0` the admin now owns the workspace (`owner-changed`, or
+///   `owner-unchanged` when they already owned it).
+/// - `2` invalid args: no workspace matches the selector, or no user matches
+///   the email.
+/// - `3` DB unreachable / DB-side failure.
+/// - `4` refused, nothing written: the target is not an admin of the workspace
+///   (`status: not-an-admin`), a non-member included.
+pub fn run_set_owner(selector: &str, email: &str) -> i32 {
+    let database_url = match std::env::var("DATABASE_URL") {
+        Ok(v) if !v.is_empty() => v,
+        _ => {
+            eprintln!(
+                "foundry doctor set-owner: DATABASE_URL is required \
+                 to reach the live database. Set it to the same value the \
+                 foundry server uses."
+            );
+            return 3;
+        }
+    };
+
+    let selector = selector.to_string();
+    let email = email.to_string();
+
+    // Thread-isolated runtime (see `run_set_role`): dispatched from inside the
+    // outer `#[tokio::main]` runtime, so a nested `block_on` would panic.
+    std::thread::spawn(move || {
+        let runtime = match tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        {
+            Ok(rt) => rt,
+            Err(err) => {
+                eprintln!("foundry doctor set-owner: could not build tokio runtime: {err}");
+                return 3;
+            }
+        };
+
+        runtime.block_on(async move {
+            let store = match foundry_store::Store::connect(&database_url).await {
+                Ok(s) => s,
+                Err(err) => {
+                    eprintln!(
+                        "foundry doctor set-owner: could not connect to \
+                         DATABASE_URL: {err}"
+                    );
+                    return 3;
+                }
+            };
+
+            let workspaces = match store.list_workspaces().await {
+                Ok(w) => w,
+                Err(err) => {
+                    eprintln!(
+                        "foundry doctor set-owner: failed to list workspaces \
+                         against live DB: {err}"
+                    );
+                    return 3;
+                }
+            };
+            let Some((workspace_id, workspace_name)) =
+                resolve_workspace_selector(&workspaces, &selector)
+            else {
+                eprintln!(
+                    "foundry doctor set-owner: no workspace matches {selector:?}; \
+                     run `foundry doctor list-workspaces` to see each workspace's id and name."
+                );
+                return 2;
+            };
+
+            let user_id = match store.user_id_by_email(&email.to_ascii_lowercase()).await {
+                Ok(Some(id)) => id,
+                Ok(None) => {
+                    eprintln!(
+                        "foundry doctor set-owner: no user matches {email:?}; \
+                         run `foundry doctor list-users` to see every user."
+                    );
+                    return 2;
+                }
+                Err(err) => {
+                    eprintln!(
+                        "foundry doctor set-owner: failed to resolve user \
+                         against live DB: {err}"
+                    );
+                    return 3;
+                }
+            };
+
+            let status = match store.set_workspace_owner(*workspace_id, user_id).await {
+                Ok(foundry_store::SetWorkspaceOwnerOutcome::Changed { .. }) => "owner-changed",
+                Ok(foundry_store::SetWorkspaceOwnerOutcome::Unchanged) => "owner-unchanged",
+                Ok(foundry_store::SetWorkspaceOwnerOutcome::NotAdmin) => {
+                    eprintln!(
+                        "foundry doctor set-owner: {email} is not an admin of \
+                         {workspace_name:?}; only a workspace admin can own the \
+                         workspace — status: not-an-admin"
+                    );
+                    return 4;
+                }
+                Err(err) => {
+                    eprintln!(
+                        "foundry doctor set-owner: owner change against live DB \
+                         failed: {err}"
+                    );
+                    return 3;
+                }
+            };
+            println!("workspace-id: {workspace_id}");
+            println!("workspace-name: {workspace_name}");
+            println!("owner: {email}");
+            println!("status: {status}");
+            0
+        })
+    })
+    .join()
+    .unwrap_or_else(|_| {
+        eprintln!(
+            "foundry doctor set-owner: worker thread panicked; \
              see stderr above"
         );
         3

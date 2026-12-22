@@ -1105,6 +1105,29 @@ fn dispatch_subcommand() -> Option<i32> {
                     let code = foundry_app::admin_cli::run_set_role(&workspace, &email, &role);
                     Some(code)
                 }
+                // workspace-owner (WO d6): operator door for a workspace's owner,
+                // beside `set-role` and parsed the same way. Any admin of the
+                // workspace may be made its owner; a non-admin is refused.
+                "set-owner" => {
+                    let opt = |flag: &str| -> Option<String> {
+                        args.iter()
+                            .position(|a| a == flag)
+                            .and_then(|i| args.get(i + 1))
+                            .filter(|v| !v.is_empty())
+                            .cloned()
+                    };
+                    let (Some(workspace), Some(email)) = (opt("--workspace"), opt("--email"))
+                    else {
+                        eprintln!(
+                            "foundry doctor set-owner: missing required flags. \
+                             Usage: foundry doctor set-owner --workspace <id|name> \
+                             --email <addr>"
+                        );
+                        return Some(2);
+                    };
+                    let code = foundry_app::admin_cli::run_set_owner(&workspace, &email);
+                    Some(code)
+                }
                 "export-workspace" => {
                     let Some(selector) = args.get(3) else {
                         eprintln!(
@@ -1191,6 +1214,7 @@ fn dispatch_subcommand() -> Option<i32> {
                          grant-super-admin --email <addr>, \
                          list-workspaces, list-users, \
                          set-role --workspace <id|name> --email <addr> --role admin|member, \
+                         set-owner --workspace <id|name> --email <addr>, \
                          export-workspace <id|name> <out-path>, \
                          verify-export <archive-path>, \
                          reset-password --email <addr> [--password <new>], \
@@ -1208,6 +1232,7 @@ fn dispatch_subcommand() -> Option<i32> {
                          grant-super-admin --email <addr>, \
                          list-workspaces, list-users, \
                          set-role --workspace <id|name> --email <addr> --role admin|member, \
+                         set-owner --workspace <id|name> --email <addr>, \
                          export-workspace <id|name> <out-path>, \
                          verify-export <archive-path>, \
                          reset-password --email <addr> [--password <new>], \

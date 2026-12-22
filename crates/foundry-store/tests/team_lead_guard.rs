@@ -292,6 +292,9 @@ async fn remove_from_workspace(
         RemoveWorkspaceMemberOutcome::Removed => WorkspaceRemoval::Removed,
         RemoveWorkspaceMemberOutcome::NotMember => WorkspaceRemoval::NotMember,
         RemoveWorkspaceMemberOutcome::LastAdmin { .. } => WorkspaceRemoval::LastAdmin,
+        RemoveWorkspaceMemberOutcome::IsOwner { person } => {
+            panic!("this guard's fixtures own no workspace: {person:?}")
+        }
         RemoveWorkspaceMemberOutcome::LastLead { team_name, .. } => {
             WorkspaceRemoval::LastLead(team_name)
         }

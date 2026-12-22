@@ -17,6 +17,10 @@ pub enum RemoveWorkspaceMemberOutcome {
     /// They are the workspace's only admin; nothing was written. Checked
     /// before `LastLead`. `person` is them, as the refusal copy names them.
     LastAdmin { person: TeamPerson },
+    /// They own the workspace; removing them was refused; nothing was written
+    /// (ADR-WO-001 decision 3). Checked after `LastAdmin` and before
+    /// `LastLead`. `person` is them, as the refusal copy names them.
+    IsOwner { person: TeamPerson },
     /// They are the last lead of `team_name` (the first such team by name);
     /// nothing was written. `person` is them, as the refusal copy names them.
     LastLead {

@@ -3,6 +3,7 @@
 {% block app_content %}
 <h1>Integrations</h1>
 {% if let Some(notice) = notice %}<p class="notice" role="status" data-integration-notice>{{ notice }}</p>{% endif %}
+{% if let Some(owner) = owner %}<p data-workspace-owner>{{ owner }} owns {{ nav.workspace_name }}. <a href="/workspace/owner">Change</a></p>{% endif %}
 <section data-integration="slack">
   <h2>Slack</h2>
   {% if unavailable %}

@@ -2,8 +2,9 @@
 //! Matrix's (K-1, K-2, K-20, R-4, US-EIP-07).
 
 use super::{
-    refusal, render, sign_in, unavailable_words, Caller, CANNOT_REMOVE_ACCESS, DISCONNECT_PATH,
-    LOG_TARGET, MATRIX_CONNECT_PATH, MATRIX_DISCONNECT_PATH, MATRIX_TEST_PATH, WORKSPACE_PATH,
+    internal_error, refusal, render, sign_in, unavailable_words, Caller, CANNOT_REMOVE_ACCESS,
+    DISCONNECT_PATH, LOG_TARGET, MATRIX_CONNECT_PATH, MATRIX_DISCONNECT_PATH, MATRIX_TEST_PATH,
+    WORKSPACE_PATH,
 };
 use crate::csrf::ensure_csrf_cookie;
 use crate::integrations::no_connection::{ConnectionWords, NoConnectionCause, Viewer};
@@ -23,6 +24,10 @@ use tower_sessions::Session;
 struct WorkspacePage {
     nav: crate::nav::NavContext,
     notice: Option<String>,
+    /// workspace-owner WO d6: the owner's display name, beside the way in to
+    /// the owner page. `None` for a workspace nobody owns, which shows nothing
+    /// in the owner's place (WO d5).
+    owner: Option<String>,
     slack_line: Option<String>,
     /// K-10: the connection was lost; offer to reconnect it.
     reconnect: bool,
@@ -259,6 +264,16 @@ pub(super) async fn workspace_page(
     let matrix_offer = integrations.matrix_offer(unreadable);
     let reconnect = slack_lost.is_some();
     let slack = slack.or_else(|| slack_lost.map(|lost| lost_words(ChannelKind::Slack, &lost)));
+    // WO d6: who owns this workspace, read for the owner line and its Change
+    // link. The acting workspace is the session's, as every read here is.
+    let owner = match state.store.workspace_owner(caller.user.workspace_id).await {
+        Ok(owner) => owner,
+        Err(err) => {
+            tracing::error!(%err, "workspace_owner read failed for the integrations page");
+            return internal_error();
+        }
+    };
+    let owner = owner.map(|person| person.display_name);
     let (csrf, set_cookie) = ensure_csrf_cookie(state, headers);
     let nav = caller.nav(state, csrf.clone()).await;
     // The services view above answers only a workspace admin, so the
@@ -278,6 +293,7 @@ pub(super) async fn workspace_page(
     let page = WorkspacePage {
         nav,
         csrf,
+        owner,
         matrix_offered: integrations.sealing_box().is_some(),
         matrix_no_connection,
         matrix_unavailable: matrix_offer == MatrixOffer::Unavailable,

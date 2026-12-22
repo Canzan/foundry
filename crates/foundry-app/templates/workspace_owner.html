@@ -1,0 +1,13 @@
+{% extends "app_shell.html" %}
+{% block title %}Workspace owner{% endblock %}
+{% block app_content %}
+<h1>Workspace owner</h1>
+{% if let Some(owner) = owner %}<p data-workspace-owner>{{ owner }} owns {{ nav.workspace_name }}.</p>{% endif %}
+{% for candidate in candidates %}
+<form method="post" action="{{ owner_path }}" data-make-owner>
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <input type="hidden" name="user_id" value="{{ candidate.user_id }}">
+  <p>{{ candidate.display_name }} <button type="submit">Make owner</button></p>
+</form>
+{% endfor %}
+{% endblock %}

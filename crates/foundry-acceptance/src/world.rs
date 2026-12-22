@@ -381,6 +381,12 @@ pub struct FoundryWorld {
     pub aod: crate::support::api_openapi_document::AodState,
     /// external-integration-plugins (DISTILL 2026-10-21): the driver's state.
     pub eip: crate::support::external_integration_plugins::EipState,
+
+    // ---- workspace-owner (wo) ----
+    /// workspace-owner (DISTILL 2026-12-22): the operator's commands, the
+    /// owner a Given set, and the staged pre-release install. Boxed: an
+    /// inline field overflows the main thread's stack.
+    pub wo: Box<crate::steps::feature_workspace_owner::WoState>,
     /// instance-integration-setup (DISTILL 2026-11-06): the driver's state.
     pub iis: crate::support::instance_integration_setup::IisState,
 
