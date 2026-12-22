@@ -87,6 +87,19 @@ jobs:
       # Pinned: cargo-deny 0.22 needs rustc 1.95, newer than the pinned toolchain.
       - name: Install cargo-deny
         run: cargo install --locked cargo-deny --version 0.21.0
+      # Same bridge join as the acceptance job: the Matrix tests in the workspace
+      # run start a homeserver on the host Docker socket.
+      - name: Join the Docker bridge network and point the harness at it
+        run: |
+          self=$(hostname)
+          docker network connect bridge "$self"
+          ip=$(docker inspect -f '{{.NetworkSettings.Networks.bridge.IPAddress}}' "$self")
+          gw=$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}')
+          echo "job bridge ip=$ip gateway=$gw"
+          {
+            echo "FOUNDRY_BROWSER_HOST_GATEWAY=$ip"
+            echo "FOUNDRY_TEST_DOCKER_HOST=$gw"
+          } >> "$GITHUB_ENV"
       - name: cargo build --all --release
         run: cargo build --all --release
       - name: cargo test --workspace --release (default tag set)
