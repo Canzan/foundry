@@ -35,6 +35,9 @@ env:
   CARGO_INCREMENTAL: 0
   RUST_BACKTRACE: 1
   SQLX_OFFLINE: "true"
+  # The runner runs up to 3 jobs at once in 24 GiB; with one rustc per CPU the
+  # concurrent release LTO compiles get OOM-killed (signal 9).
+  CARGO_BUILD_JOBS: 3
 
 jobs:
   lint-format:
