@@ -108,6 +108,9 @@ jobs:
   acceptance:
     name: acceptance (all tags)
     runs-on: docker
+    # One release LTO rustc for foundry-acceptance peaks at ~8 GB; run after
+    # build + test so the two compiles do not OOM the 24 GiB runner together.
+    needs: build-and-test
     steps:
       - uses: actions/checkout@v4
       # The runner's default image has node (for actions), git and docker but
