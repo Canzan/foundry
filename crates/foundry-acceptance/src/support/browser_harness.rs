@@ -238,8 +238,9 @@ fn browser_host_gateway() -> String {
 /// Desktop's host network a published port is reached through the bridge
 /// gateway instead (`FOUNDRY_BROWSER_DRIVER_HOST=172.17.0.1`), the same address
 /// testcontainers picks for Postgres when it finds itself in a container.
+/// Unset, it falls back to [`super::docker_published_host`].
 fn driver_host() -> String {
-    std::env::var("FOUNDRY_BROWSER_DRIVER_HOST").unwrap_or_else(|_| "127.0.0.1".to_string())
+    std::env::var("FOUNDRY_BROWSER_DRIVER_HOST").unwrap_or_else(|_| super::docker_published_host())
 }
 
 /// Start the browser container once for this lane and return the host port its

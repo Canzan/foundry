@@ -152,7 +152,7 @@ impl ComposeStack {
             .build()?;
         while Instant::now() < deadline {
             if let Ok(port @ 1..) = self.host_port_for("foundry", 3000) {
-                let url = format!("http://127.0.0.1:{port}/healthz");
+                let url = format!("http://{}:{port}/healthz", super::docker_published_host());
                 if let Ok(resp) = client.get(&url).send().await {
                     if resp.status().is_success() {
                         return Ok(());

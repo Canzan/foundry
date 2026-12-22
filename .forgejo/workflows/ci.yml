@@ -120,6 +120,30 @@ jobs:
       # Pinned: cargo-deny 0.22 needs rustc 1.95, newer than the pinned toolchain.
       - name: Install cargo-deny
         run: cargo install --locked cargo-deny --version 0.21.0
+      # The tests start browser and Postgres containers through the host Docker
+      # socket on the default bridge network. The runner puts this job on its own
+      # WORKFLOW-* network (it ignores --network in job options), where 127.0.0.1
+      # is the job container and the bridge is unreachable. Join the bridge, then
+      # reach published ports through its gateway (testcontainers does this by
+      # itself in a container), and let Chrome reach the app
+      # (listening in this container) at this container's bridge address.
+      - name: Join the Docker bridge network and point the harness at it
+        run: |
+          self=$(hostname)
+          docker network connect bridge "$self"
+          ip=$(docker inspect -f '{{.NetworkSettings.Networks.bridge.IPAddress}}' "$self")
+          gw=$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}')
+          echo "job bridge ip=$ip gateway=$gw"
+          {
+            echo "FOUNDRY_BROWSER_HOST_GATEWAY=$ip"
+            echo "FOUNDRY_TEST_DOCKER_HOST=$gw"
+          } >> "$GITHUB_ENV"
+      # The CLI scenarios run the prebuilt `foundry` binary from target/release;
+      # `cargo test -p foundry-acceptance` does not build another crate's binary.
+      - name: Build the foundry binary
+        env:
+          CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP: "false"
+        run: cargo build --release -p foundry-app --bin foundry
       - name: cargo test -p foundry-acceptance (all tags)
         env:
           FOUNDRY_ACCEPTANCE_TAGS: all

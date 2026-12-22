@@ -55,46 +55,19 @@ fn url_for_client_container(url: &str) -> String {
         .replace("@localhost:", "@host.docker.internal:")
 }
 
-/// `uid:gid` of the invoking user, resolved once. Without `--user` the
-/// container writes ROOT-OWNED dump files, which the host-side
-/// [`truncate_dump`] then cannot open — the corrupt-archive scenario would
-/// fail for a permissions reason that looks nothing like its subject. No
-/// `libc` dependency is added for this: `id` is on PATH anywhere Docker is.
-fn host_uid_gid() -> String {
-    static IDS: OnceCell<String> = OnceCell::new();
-    IDS.get_or_init(|| {
-        let read = |flag: &str| -> String {
-            Command::new("id")
-                .arg(flag)
-                .output()
-                .ok()
-                .filter(|o| o.status.success())
-                .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-                .unwrap_or_default()
-        };
-        let (u, g) = (read("-u"), read("-g"));
-        if u.is_empty() || g.is_empty() {
-            "0:0".to_string()
-        } else {
-            format!("{u}:{g}")
-        }
-    })
-    .clone()
-}
-
-/// A `docker run` of the pinned client image with `dir` mounted at
-/// `/backup`, so dump files land on the HOST filesystem where the scenario
-/// — and the `foundry doctor backup-verify` subprocess — can read them.
-fn pg_client_command(dir: &Path) -> Command {
+/// A `docker run -i` of the pinned client image. No folder is mounted: the
+/// dump travels through the client's stdin and stdout, so the scenario — and
+/// the `foundry doctor backup-verify` subprocess — read and write it on the
+/// filesystem of THIS process. A bind mount would name a path on the Docker
+/// host, which is a different filesystem when the suite itself runs in a
+/// container (a CI job container that reaches the host's Docker socket).
+fn pg_client_command() -> Command {
     let mut cmd = Command::new("docker");
     cmd.arg("run")
         .arg("--rm")
+        .arg("-i")
         // Reach the host's published testcontainer ports from inside.
         .arg("--add-host=host.docker.internal:host-gateway")
-        .arg("--user")
-        .arg(host_uid_gid())
-        .arg("-v")
-        .arg(format!("{}:/backup", dir.display()))
         // Fail-fast guards, carried INTO the container. A `Command::env` here
         // would only reach the `docker` CLI, not the client: `lock_timeout`
         // makes a blocked `--clean` DROP error in 30s instead of hanging at
@@ -105,21 +78,6 @@ fn pg_client_command(dir: &Path) -> Command {
         .arg("PGCONNECT_TIMEOUT=30")
         .arg(PG_CLIENT_IMAGE);
     cmd
-}
-
-/// The in-container path of a dump file whose parent is mounted at `/backup`.
-fn in_container_path(path: &Path) -> String {
-    let name = path
-        .file_name()
-        .expect("dump path has a file name")
-        .to_string_lossy();
-    format!("/backup/{name}")
-}
-
-fn dump_dir_of(path: &Path) -> PathBuf {
-    path.parent()
-        .expect("dump path has a parent directory")
-        .to_path_buf()
 }
 
 /// Probe that Docker is usable and the client image is present, once per
@@ -290,22 +248,22 @@ pub async fn dump_schema_to_file(
     let owned_schema = schema.to_string();
     let owned_out = out_path.to_path_buf();
     tokio::task::spawn_blocking(move || {
-        let dir = dump_dir_of(&owned_out);
-        let out = pg_client_command(&dir)
+        // The archive arrives on the client's stdout, written here.
+        let dump = std::fs::File::create(&owned_out)
+            .map_err(|err| anyhow::anyhow!("create {}: {err}", owned_out.display()))?;
+        let out = pg_client_command()
             .arg("pg_dump")
             .arg("-Fc")
             .arg("--schema")
             .arg(&owned_schema)
             .arg("--no-owner")
             .arg("--no-privileges")
-            .arg("-f")
-            .arg(in_container_path(&owned_out))
             .arg(url_for_client_container(&owned_source))
             // Defensive: a future password/tty prompt must not block on
             // an inherited stdin. The password is in the URL today, so
             // this is permanent hardening, not the current fix.
             .stdin(Stdio::null())
-            .stdout(Stdio::piped())
+            .stdout(Stdio::from(dump))
             .stderr(Stdio::piped())
             .output()
             .map_err(|err| anyhow::anyhow!("spawn pg_dump: {err}"))?;
@@ -338,8 +296,11 @@ pub async fn restore_file_to_schema(target_url: &str, dump_file: &Path) -> anyho
     let owned_target = target_url.to_string();
     let owned_file = dump_file.to_path_buf();
     tokio::task::spawn_blocking(move || {
-        let dir = dump_dir_of(&owned_file);
-        let out = pg_client_command(&dir)
+        // The archive goes in on the client's stdin (pg_restore reads stdin
+        // when no file is named), which also means it never blocks on one.
+        let dump = std::fs::File::open(&owned_file)
+            .map_err(|err| anyhow::anyhow!("open {}: {err}", owned_file.display()))?;
+        let out = pg_client_command()
             .arg("pg_restore")
             .arg("--clean")
             .arg("--if-exists")
@@ -347,7 +308,6 @@ pub async fn restore_file_to_schema(target_url: &str, dump_file: &Path) -> anyho
             .arg("--no-privileges")
             .arg("-d")
             .arg(url_for_client_container(&owned_target))
-            .arg(in_container_path(&owned_file))
             // Fail-fast lock guard: if a sibling scenario still holds a
             // connection (relation lock) against the shared restore
             // target, the `--clean` DROP TABLE would otherwise block
@@ -357,8 +317,7 @@ pub async fn restore_file_to_schema(target_url: &str, dump_file: &Path) -> anyho
             // calling step panics fast and the lane FAILS VISIBLY in
             // ≤30s instead of hanging at 0% CPU. `PGCONNECT_TIMEOUT`
             // bounds a stuck TCP connect for the same fail-fast reason.
-            // Defensive: never block on an inherited stdin (see pg_dump).
-            .stdin(Stdio::null())
+            .stdin(Stdio::from(dump))
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .output()
@@ -410,8 +369,9 @@ pub fn truncate_dump(path: &Path, keep_bytes: u64) -> anyhow::Result<()> {
 /// this shim.
 ///
 /// The shim does the two translations a container needs and nothing else:
-/// a host dump path under the scratch dir becomes `/backup/<name>`, and a
-/// loopback connection URL becomes `host.docker.internal`. Every other
+/// the dump path under the scratch dir becomes the client's stdin (no folder
+/// is mounted, see [`pg_client_command`]), and a loopback connection URL
+/// becomes `host.docker.internal`. Every other
 /// argument is forwarded untouched, so the CLI's real flags still decide
 /// what `pg_restore` does.
 pub fn pg_restore_shim() -> PathBuf {
@@ -427,19 +387,24 @@ pub fn pg_restore_shim() -> PathBuf {
 # client is never older than the server it reads.
 set -eu
 args=""
+input=""
 for a in "$@"; do
   case "$a" in
-    {dir}/*) a="/backup/$(basename "$a")" ;;
+    {dir}/*) input="$a"; continue ;;
     *@127.0.0.1:*) a=$(printf '%s' "$a" | sed 's|@127\.0\.0\.1:|@host.docker.internal:|') ;;
     *@localhost:*) a=$(printf '%s' "$a" | sed 's|@localhost:|@host.docker.internal:|') ;;
   esac
   args="$args '$a'"
 done
-eval exec docker run --rm   --add-host=host.docker.internal:host-gateway   --user {uid}   -v '{dir}':/backup   -e PGCONNECT_TIMEOUT=30   {image} pg_restore $args
+if [ -z "$input" ]; then
+  echo "pg_restore shim: no dump file under {dir} in: $*" >&2
+  exit 2
+fi
+exec <"$input"
+eval exec docker run --rm -i   --add-host=host.docker.internal:host-gateway   -e PGCONNECT_TIMEOUT=30   {image} pg_restore $args
 "#,
             image = PG_CLIENT_IMAGE,
             dir = dir.display(),
-            uid = host_uid_gid(),
         );
         std::fs::write(&path, script).expect("write pg_restore shim");
         #[cfg(unix)]

@@ -1696,9 +1696,11 @@ async fn failure_before_any_db_read(world: &mut FoundryWorld) {
 
 /// `Given an export of "<selector>" fails mid-write because the disk fills` — drive
 /// the REAL export CLI against the live per-scenario DB (so the DB read succeeds and
-/// the write stage is genuinely reached), but with the output's parent directory made
-/// READ-ONLY so the archive write fails like a disk-full. The atomic `.partial` →
-/// rename discipline must leave NO complete-looking file at the final `<out>` path.
+/// the write stage is genuinely reached), but under a 1-block file-size limit
+/// (`ulimit -f 1`) so the archive write fails part-way through, like a full disk.
+/// The atomic `.partial` → rename discipline must leave NO complete-looking file at
+/// the final `<out>` path. A read-only parent directory was used before; root
+/// ignores directory permissions, so that did not fail at all in a root CI job.
 #[given(regex = r#"^an export of "([^"]+)" fails mid-write because the disk fills$"#)]
 async fn export_fails_mid_write_disk_full(world: &mut FoundryWorld, selector: String) {
     ensure_harness(world).await;
@@ -1711,18 +1713,14 @@ async fn export_fails_mid_write_disk_full(world: &mut FoundryWorld, selector: St
         .clone();
     let database_url = format!("{base}?options=-csearch_path%3D{schema}");
 
-    // A real, EXISTING parent directory the pre-flight path check accepts — then made
-    // read-only so the actual archive write (which the DB read precedes) fails like a
-    // full disk. This reaches the write stage, unlike scenario 12's missing-parent path.
+    // A real, EXISTING parent directory the pre-flight path check accepts. The
+    // file-size limit below then fails the archive write (which the DB read
+    // precedes) part-way through. This reaches the write stage, unlike scenario 12's
+    // missing-parent path.
     let tempdir = tempfile::TempDir::new().expect("create export tempdir");
-    let parent = tempdir.path().join("readonly");
-    std::fs::create_dir(&parent).expect("create read-only parent dir");
+    let parent = tempdir.path().join("export");
+    std::fs::create_dir(&parent).expect("create export parent dir");
     let out_path = parent.join("export.dump");
-    let mut perms = std::fs::metadata(&parent)
-        .expect("read parent perms")
-        .permissions();
-    perms.set_readonly(true);
-    std::fs::set_permissions(&parent, perms).expect("make parent read-only");
 
     world.pwb_tempdir = Some(tempdir);
     world.pwb_out_path = Some(out_path.clone());
@@ -1731,8 +1729,12 @@ async fn export_fails_mid_write_disk_full(world: &mut FoundryWorld, selector: St
         token_to_workspace_name(&selector).map_or_else(|| selector.clone(), str::to_string);
     let out = out_path.clone();
     let output = tokio::task::spawn_blocking(move || {
-        AssertCommand::cargo_bin("foundry")
-            .expect("cargo-bin foundry")
+        // `ulimit -f` applies to root too. The write past the limit raises SIGXFSZ
+        // (or EFBIG when ignored), so the process fails before any rename.
+        std::process::Command::new("sh")
+            .arg("-c")
+            .arg(r#"ulimit -f 1 && exec "$0" "$@""#)
+            .arg(assert_cmd::cargo::cargo_bin("foundry"))
             .env("DATABASE_URL", database_url)
             .args(["doctor", "export-workspace"])
             .arg(&cli_selector)

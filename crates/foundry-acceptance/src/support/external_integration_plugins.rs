@@ -4983,11 +4983,20 @@ pub async fn given_smtp_relay(world: &mut FoundryWorld) {
     // The shipped SmtpProvider REQUIRES STARTTLS (`starttls_relay`, notify.rs):
     // mailpit offers it with the committed test certificate (verification is
     // off through SMTP_TLS_VERIFY=false, the encryption is not).
+    // Copied in, not bind-mounted: a bind mount names a path on the Docker
+    // host, which is not this filesystem when the suite runs in a container.
     let tls = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/tls");
+    let read_tls = |name: &str| {
+        std::fs::read(format!("{tls}/{name}")).expect("read the committed mailpit test TLS file")
+    };
     let container = GenericImage::new(mx::MAILPIT_IMAGE, mx::MAILPIT_TAG)
         .with_exposed_port(1025.tcp())
         .with_exposed_port(8025.tcp())
-        .with_mount(testcontainers::core::Mount::bind_mount(tls, "/tls"))
+        .with_copy_to("/tls/mailpit-test.crt", read_tls("mailpit-test.crt"))
+        .with_copy_to(
+            "/tls/mailpit-test.private-key",
+            read_tls("mailpit-test.private-key"),
+        )
         .with_env_var("MP_SMTP_TLS_CERT", "/tls/mailpit-test.crt")
         .with_env_var("MP_SMTP_TLS_KEY", "/tls/mailpit-test.private-key")
         .with_env_var("MP_SMTP_REQUIRE_STARTTLS", "true")
@@ -5003,12 +5012,13 @@ pub async fn given_smtp_relay(world: &mut FoundryWorld) {
         .get_host_port_ipv4(8025.tcp())
         .await
         .expect("api port");
+    let relay_host = crate::support::docker_published_host();
     world.eip.spec.email = EmailSetup::SmtpRelay {
-        host: "127.0.0.1".into(),
+        host: relay_host.clone(),
         smtp_port: smtp,
         http_port: api,
     };
-    world.eip.mailpit = Some(("127.0.0.1".into(), api));
+    world.eip.mailpit = Some((relay_host, api));
     // Kept until the end of the run and removed beside the homeserver
     // (`matrix_homeserver::shutdown_mailpit`); an interrupted run's leftover
     // carries the label for `docker rm`.

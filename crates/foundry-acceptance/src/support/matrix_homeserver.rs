@@ -98,7 +98,7 @@ static SYNAPSE_CONTAINER: std::sync::Mutex<Option<ContainerAsync<GenericImage>>>
     std::sync::Mutex::new(None);
 static SYNAPSE_INIT: tokio::sync::OnceCell<String> = tokio::sync::OnceCell::const_new();
 
-/// The run's homeserver base URL (`http://127.0.0.1:<port>`), started once.
+/// The run's homeserver base URL (`http://<docker_published_host>:<port>`), started once.
 pub async fn ensure_synapse() -> String {
     SYNAPSE_INIT
         .get_or_init(|| async {
@@ -122,7 +122,7 @@ pub async fn ensure_synapse() -> String {
                 .get_host_port_ipv4(8008.tcp())
                 .await
                 .expect("the homeserver's published port");
-            let url = format!("http://127.0.0.1:{port}");
+            let url = format!("http://{}:{port}", super::docker_published_host());
             *SYNAPSE_CONTAINER.lock().expect("synapse slot") = Some(container);
             wait_ready(&url).await;
             url

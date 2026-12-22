@@ -12,6 +12,16 @@
 /// `chromedriver` this container replaced having served any number of sessions.
 pub const MAX_CONCURRENT_SCENARIOS: usize = 6;
 
+/// Where this process reaches a port that a test container publishes on the
+/// Docker host: `127.0.0.1` (the default). When the suite itself runs in a
+/// container on another Docker network (a CI job container), the host's
+/// published ports are reached through that network's gateway instead
+/// (`FOUNDRY_TEST_DOCKER_HOST=172.17.0.1`). Postgres needs no setting:
+/// testcontainers picks the bridge gateway itself when it runs in a container.
+pub fn docker_published_host() -> String {
+    std::env::var("FOUNDRY_TEST_DOCKER_HOST").unwrap_or_else(|_| "127.0.0.1".to_string())
+}
+
 pub mod api_openapi_document;
 pub mod browser_harness;
 pub mod compose_harness;
