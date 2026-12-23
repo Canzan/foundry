@@ -26,7 +26,6 @@
 
 use crate::bootstrap::{resource_not_found_page, SessionUser};
 use crate::csrf::{build_csrf_cookie, generate_token};
-use crate::session::SESSION_KEY_USER_ID;
 use crate::AppState;
 use askama::Template;
 use axum::extract::{Form, Path, Query, State};
@@ -69,8 +68,9 @@ pub async fn show_create_form(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return redirect_to("/sign-in");
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let team = match state
         .store
@@ -112,8 +112,9 @@ pub async fn submit_create(
     headers: HeaderMap,
     Form(form): Form<CreateProjectForm>,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return redirect_to("/sign-in");
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let team = match state
         .store
@@ -242,8 +243,9 @@ pub async fn show_board(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return redirect_to("/sign-in");
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     board_response(
         &state,
@@ -520,8 +522,9 @@ pub async fn show_report(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return redirect_to("/sign-in");
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let acting = user.acting_workspace();
     let team = match state
@@ -733,14 +736,6 @@ fn csv_escape(field: &str) -> String {
 }
 
 // ----------------------------------------------------------------- internals
-
-async fn signed_in_user(session: &Session) -> Option<SessionUser> {
-    session
-        .get::<SessionUser>(SESSION_KEY_USER_ID)
-        .await
-        .ok()
-        .flatten()
-}
 
 fn ensure_csrf_cookie(state: &AppState, headers: &HeaderMap) -> (String, Option<String>) {
     let existing = headers

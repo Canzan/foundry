@@ -21,7 +21,6 @@
 
 use crate::attachments::humanize_size;
 use crate::bootstrap::{html_escape, resource_not_found_page, SessionUser};
-use crate::session::SESSION_KEY_USER_ID;
 use crate::views;
 use crate::AppState;
 use askama::Template;
@@ -61,8 +60,9 @@ pub async fn show_issue(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return redirect_to("/sign-in");
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     // Scope by the RESOLVED acting workspace (ADR-002), never a path-parsed id.
     // A FOREIGN team/project/issue resolves to `None` exactly as a never-existed
@@ -195,8 +195,9 @@ pub async fn submit_comment(
     headers: HeaderMap,
     Form(form): Form<CreateCommentForm>,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return redirect_to("/sign-in");
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
 
     // Delegate to the shared seam: membership authz -> validate -> render
@@ -280,8 +281,9 @@ pub async fn show_edit_form(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return redirect_to("/sign-in");
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     // Authorise via the team-membership chain and resolve the URL's issue
     // (same as the issue-page GET). Non-members never see anyone else's edit
@@ -352,8 +354,9 @@ pub async fn submit_edit_comment(
     session: Session,
     Form(form): Form<EditCommentForm>,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return redirect_to("/sign-in");
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
 
     // An address that does not resolve an issue the caller may see (unknown
@@ -434,8 +437,9 @@ pub async fn submit_delete_comment(
     )>,
     session: Session,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return redirect_to("/sign-in");
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let team = match resolve_team(&state, &user, &team_slug).await {
         Ok(t) => t,
@@ -513,8 +517,9 @@ pub async fn show_single_comment(
     )>,
     session: Session,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return redirect_to("/sign-in");
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let issue_id =
         match resolve_member_issue(&state, &user, &team_slug, &project_slug, issue_number).await {
@@ -712,14 +717,6 @@ async fn resolve_team_issue(
         Ok(None) => Err(resource_not_found_page()),
         Err(err) => Err(internal_error("find_issue_by_team_project_number", err)),
     }
-}
-
-async fn signed_in_user(session: &Session) -> Option<SessionUser> {
-    session
-        .get::<SessionUser>(SESSION_KEY_USER_ID)
-        .await
-        .ok()
-        .flatten()
 }
 
 fn redirect_to(location: &str) -> Response {

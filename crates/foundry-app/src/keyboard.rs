@@ -53,7 +53,7 @@ use crate::session::SESSION_KEY_USER_ID;
 use crate::AppState;
 use askama::Template;
 use axum::extract::{Path, Query, State};
-use axum::http::header::{HeaderMap, HeaderValue, CACHE_CONTROL, LOCATION, VARY};
+use axum::http::header::{HeaderMap, HeaderValue, CACHE_CONTROL, VARY};
 use axum::http::StatusCode;
 use axum::response::{Html, IntoResponse, Response};
 use foundry_core::ProjectKey;
@@ -119,8 +119,9 @@ pub async fn show_new_issue_modal(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return redirect_to("/sign-in");
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let team = match state
         .store
@@ -221,8 +222,9 @@ pub async fn search_issues(
     session: Session,
     Query(query): Query<SearchQuery>,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return redirect_to("/sign-in");
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let team = match state
         .store
@@ -596,14 +598,6 @@ fn is_htmx(headers: &HeaderMap) -> bool {
         .and_then(|v| v.to_str().ok())
         .map(|v| v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
-}
-
-fn redirect_to(location: &str) -> Response {
-    let mut hdrs = HeaderMap::new();
-    if let Ok(v) = HeaderValue::from_str(location) {
-        hdrs.insert(LOCATION, v);
-    }
-    (StatusCode::SEE_OTHER, hdrs, "").into_response()
 }
 
 fn internal_error<E: std::fmt::Display>(label: &str, err: E) -> Response {

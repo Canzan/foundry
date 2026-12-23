@@ -26,8 +26,7 @@
 //! | addressing refusal (`NotFound`) | the ONE uniform not-found page, naming neither board |
 //! | validation refusal | her OWN board, re-rendered `422` with the reason in the house `.error` element |
 
-use crate::bootstrap::{resource_not_found_page, SessionUser};
-use crate::session::SESSION_KEY_USER_ID;
+use crate::bootstrap::resource_not_found_page;
 use crate::AppState;
 use axum::extract::{Path, State};
 use axum::http::header::{HeaderMap, HeaderValue, LOCATION};
@@ -92,8 +91,9 @@ pub async fn move_issues(
     headers: HeaderMap,
     body: String,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return redirect_to("/sign-in");
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let form = parse_move_form(&body);
     // An unparseable or absent target names no board: the uniform refusal, so
@@ -143,16 +143,6 @@ pub async fn move_issues(
             (StatusCode::INTERNAL_SERVER_ERROR, "internal error").into_response()
         }
     }
-}
-
-/// The signed-in viewer, or `None`. Mirrors the other board handlers' read of
-/// the session (one key, never a request-supplied id).
-async fn signed_in_user(session: &Session) -> Option<SessionUser> {
-    session
-        .get::<SessionUser>(SESSION_KEY_USER_ID)
-        .await
-        .ok()
-        .flatten()
 }
 
 fn redirect_to(location: &str) -> Response {

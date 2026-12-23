@@ -127,10 +127,9 @@ pub use workspace::{
 use crate::bootstrap::{resource_not_found_page, SessionUser};
 use crate::csrf::response_with_optional_cookie;
 use crate::integrations::slack;
-use crate::session::SESSION_KEY_USER_ID;
 use crate::AppState;
 use axum::http::StatusCode;
-use axum::response::{Html, IntoResponse, Redirect, Response};
+use axum::response::{Html, IntoResponse, Response};
 use foundry_integrations::ChannelKind;
 use foundry_services::integrations::{IntegrationError, UnreadableConnections};
 use foundry_services::{Principal, Services};
@@ -209,13 +208,12 @@ pub(super) struct Caller {
 }
 
 impl Caller {
-    async fn of(state: &AppState, session: &Session) -> Option<Self> {
-        let user = session
-            .get::<SessionUser>(SESSION_KEY_USER_ID)
-            .await
-            .ok()
-            .flatten()?;
-        Some(Self {
+    /// The signed-in caller, or the answer to give instead: a signed-out
+    /// visitor is sent to sign in; a session store error is the uniform 404
+    /// (ADR-002 as amended 2026-12-22).
+    async fn of(state: &AppState, session: &Session) -> Result<Self, Response> {
+        let user = crate::session::require_signed_in(session).await?;
+        Ok(Self {
             user,
             services: Services::new(state.store.clone()),
         })
@@ -224,7 +222,7 @@ impl Caller {
     /// The caller when they are an admin of their workspace; else signing in,
     /// or the uniform not-found page.
     async fn admin(state: &AppState, session: &Session) -> Result<Self, Response> {
-        let caller = Self::of(state, session).await.ok_or_else(sign_in)?;
+        let caller = Self::of(state, session).await?;
         caller
             .services
             .require_workspace_admin(&caller.principal())
@@ -286,10 +284,6 @@ async fn reinstall(state: &AppState, integrations: &crate::integrations::Integra
     state
         .integrations
         .install(integrations.reboot(&*store).await);
-}
-
-pub(super) fn sign_in() -> Response {
-    Redirect::to("/sign-in").into_response()
 }
 
 pub(super) fn refusal(err: IntegrationError) -> Response {

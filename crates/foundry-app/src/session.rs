@@ -166,14 +166,9 @@ pub async fn submit_switch(
     session: Session,
     Form(form): Form<SwitchForm>,
 ) -> Response {
-    let Some(user) = session
-        .get::<SessionUser>(SESSION_KEY_USER_ID)
-        .await
-        .ok()
-        .flatten()
-    else {
-        // Not signed in — same redirect-to-sign-in shape the other web surfaces use.
-        return sign_in_redirect();
+    let user = match require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
 
     // Membership-guarded, fail-closed: a non-member write returns false (no row

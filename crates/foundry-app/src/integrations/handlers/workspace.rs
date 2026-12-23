@@ -2,7 +2,7 @@
 //! Matrix's (K-1, K-2, K-20, R-4, US-EIP-07).
 
 use super::{
-    internal_error, refusal, render, sign_in, unavailable_words, Caller, CANNOT_REMOVE_ACCESS,
+    internal_error, refusal, render, unavailable_words, Caller, CANNOT_REMOVE_ACCESS,
     DISCONNECT_PATH, LOG_TARGET, MATRIX_CONNECT_PATH, MATRIX_DISCONNECT_PATH, MATRIX_TEST_PATH,
     WORKSPACE_PATH,
 };
@@ -75,8 +75,9 @@ pub async fn show_workspace(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some(caller) = Caller::of(&state, &session).await else {
-        return sign_in();
+    let caller = match Caller::of(&state, &session).await {
+        Ok(caller) => caller,
+        Err(refusal) => return refusal,
     };
     workspace_page(&state, &caller, &headers, None).await
 }
@@ -105,8 +106,9 @@ async fn show_disconnect(
     headers: &HeaderMap,
     kind: ChannelKind,
 ) -> Response {
-    let Some(caller) = Caller::of(state, session).await else {
-        return sign_in();
+    let caller = match Caller::of(state, session).await {
+        Ok(caller) => caller,
+        Err(refusal) => return refusal,
     };
     let preview = match caller
         .services
@@ -148,7 +150,7 @@ async fn disconnect(
     session: &Session,
     kind: ChannelKind,
 ) -> Result<DisconnectOutcome, Response> {
-    let caller = Caller::of(state, session).await.ok_or_else(sign_in)?;
+    let caller = Caller::of(state, session).await?;
     caller
         .services
         .disconnect(&caller.principal(), kind.wire_name(), state.clock.now())

@@ -6,7 +6,7 @@ use super::matrix_setup::{create_matrix_route, leave_unrouted_room, send_matrix_
 use super::route_form::{FormAnswer, RouteDoor, RouteForm};
 use super::slack::SlackBot;
 use super::{
-    refusal, render, render_with, sign_in, unavailable_words, Caller, DELETE_QUESTION, TEST_SENT,
+    refusal, render, render_with, unavailable_words, Caller, DELETE_QUESTION, TEST_SENT,
     TOO_MANY_TESTS,
 };
 use crate::bootstrap::resource_not_found_page;
@@ -100,8 +100,9 @@ pub async fn show_project(
     headers: HeaderMap,
     Path((team_slug, project_slug)): Path<(String, String)>,
 ) -> Response {
-    let Some(caller) = Caller::of(&state, &session).await else {
-        return sign_in();
+    let caller = match Caller::of(&state, &session).await {
+        Ok(caller) => caller,
+        Err(refusal) => return refusal,
     };
     project_page(&state, &caller, &headers, &team_slug, &project_slug, None).await
 }
@@ -112,8 +113,9 @@ pub async fn show_route_history(
     headers: HeaderMap,
     Path((team_slug, project_slug, route_id)): Path<(String, String, String)>,
 ) -> Response {
-    let Some(caller) = Caller::of(&state, &session).await else {
-        return sign_in();
+    let caller = match Caller::of(&state, &session).await {
+        Ok(caller) => caller,
+        Err(refusal) => return refusal,
     };
     let Ok(route_id) = uuid::Uuid::parse_str(&route_id) else {
         return resource_not_found_page();
@@ -154,8 +156,9 @@ pub async fn show_new_route(
     Path((team_slug, project_slug)): Path<(String, String)>,
     Query(query): Query<NewRouteQuery>,
 ) -> Response {
-    let Some(caller) = Caller::of(&state, &session).await else {
-        return sign_in();
+    let caller = match Caller::of(&state, &session).await {
+        Ok(caller) => caller,
+        Err(refusal) => return refusal,
     };
     let door = match RouteDoor::open(&state, &caller, &team_slug, &project_slug).await {
         Ok(door) => door,
@@ -180,8 +183,9 @@ pub async fn preview_route(
     Path((team_slug, project_slug)): Path<(String, String)>,
     Form(fields): Form<Vec<(String, String)>>,
 ) -> Response {
-    let Some(caller) = Caller::of(&state, &session).await else {
-        return sign_in();
+    let caller = match Caller::of(&state, &session).await {
+        Ok(caller) => caller,
+        Err(refusal) => return refusal,
     };
     let preview = caller
         .services
@@ -225,8 +229,9 @@ pub async fn send_test(
     Path((team_slug, project_slug)): Path<(String, String)>,
     Form(fields): Form<Vec<(String, String)>>,
 ) -> Response {
-    let Some(caller) = Caller::of(&state, &session).await else {
-        return sign_in();
+    let caller = match Caller::of(&state, &session).await {
+        Ok(caller) => caller,
+        Err(refusal) => return refusal,
     };
     let door = match RouteDoor::open(&state, &caller, &team_slug, &project_slug).await {
         Ok(door) => door,
@@ -304,8 +309,9 @@ pub async fn create_route(
     Path((team_slug, project_slug)): Path<(String, String)>,
     Form(fields): Form<Vec<(String, String)>>,
 ) -> Response {
-    let Some(caller) = Caller::of(&state, &session).await else {
-        return sign_in();
+    let caller = match Caller::of(&state, &session).await {
+        Ok(caller) => caller,
+        Err(refusal) => return refusal,
     };
     let door = match RouteDoor::open(&state, &caller, &team_slug, &project_slug).await {
         Ok(door) => door,
@@ -450,8 +456,9 @@ pub async fn delete_route(
     headers: HeaderMap,
     Path((team_slug, project_slug, route_id)): Path<(String, String, String)>,
 ) -> Response {
-    let Some(caller) = Caller::of(&state, &session).await else {
-        return sign_in();
+    let caller = match Caller::of(&state, &session).await {
+        Ok(caller) => caller,
+        Err(refusal) => return refusal,
     };
     // Without the route's settings there is no room to leave: nothing is
     // deleted, so no bot is left in a room no route uses.
@@ -493,8 +500,9 @@ async fn change_route(
     route_id: &str,
     action: RouteAction,
 ) -> Response {
-    let Some(caller) = Caller::of(state, session).await else {
-        return sign_in();
+    let caller = match Caller::of(state, session).await {
+        Ok(caller) => caller,
+        Err(refusal) => return refusal,
     };
     let Ok(route_id) = uuid::Uuid::parse_str(route_id) else {
         return resource_not_found_page();
@@ -585,8 +593,9 @@ pub async fn show_edit_route(
     headers: HeaderMap,
     Path((team_slug, project_slug, route_id)): Path<(String, String, String)>,
 ) -> Response {
-    let Some(caller) = Caller::of(&state, &session).await else {
-        return sign_in();
+    let caller = match Caller::of(&state, &session).await {
+        Ok(caller) => caller,
+        Err(refusal) => return refusal,
     };
     let ManagedRoute { target, route } =
         match managed_route(&caller, &team_slug, &project_slug, &route_id).await {
@@ -611,8 +620,9 @@ pub async fn show_delete_route(
     headers: HeaderMap,
     Path((team_slug, project_slug, route_id)): Path<(String, String, String)>,
 ) -> Response {
-    let Some(caller) = Caller::of(&state, &session).await else {
-        return sign_in();
+    let caller = match Caller::of(&state, &session).await {
+        Ok(caller) => caller,
+        Err(refusal) => return refusal,
     };
     let ManagedRoute { target, route } =
         match managed_route(&caller, &team_slug, &project_slug, &route_id).await {

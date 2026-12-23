@@ -23,8 +23,7 @@
 //! state-change chip renders from `partials/state_chip.html`. Both are
 //! BARE fragments (no `base.html` wrapper).
 
-use crate::bootstrap::{html_escape, resource_not_found_page, SessionUser};
-use crate::session::SESSION_KEY_USER_ID;
+use crate::bootstrap::{html_escape, resource_not_found_page};
 use crate::AppState;
 use askama::Template;
 use axum::extract::{Form, Path, State};
@@ -101,8 +100,9 @@ pub async fn submit_create(
     headers: HeaderMap,
     Form(form): Form<CreateIssueForm>,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return redirect_to("/sign-in");
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
 
     // The write orchestration (team -> member -> project -> validate ->
@@ -196,8 +196,9 @@ pub async fn submit_state_change(
     session: Session,
     Form(form): Form<ChangeStateForm>,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return redirect_to("/sign-in");
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
 
     // Delegate to the shared seam (same authz -> normalize_state -> update+
@@ -249,8 +250,9 @@ pub async fn show_edit_form(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return redirect_to("/sign-in");
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let principal = Principal::Human {
         user_id: user.user_id,
@@ -329,8 +331,9 @@ pub async fn show_delete_form(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return redirect_to("/sign-in");
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let principal = Principal::Human {
         user_id: user.user_id,
@@ -429,8 +432,9 @@ pub async fn submit_delete(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return redirect_to("/sign-in");
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let principal = Principal::Human {
         user_id: user.user_id,
@@ -488,8 +492,9 @@ pub async fn submit_edit(
     headers: HeaderMap,
     Form(form): Form<EditIssueForm>,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return redirect_to("/sign-in");
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let principal = Principal::Human {
         user_id: user.user_id,
@@ -618,14 +623,6 @@ pub async fn submit_edit(
 }
 
 // ----------------------------------------------------------------- internals
-
-async fn signed_in_user(session: &Session) -> Option<SessionUser> {
-    session
-        .get::<SessionUser>(SESSION_KEY_USER_ID)
-        .await
-        .ok()
-        .flatten()
-}
 
 /// Reconstruct an `IssueKey` from the service's canonical `{PREFIX}-{N}` key
 /// string so the card renderer keeps producing byte-identical markup. Falls
