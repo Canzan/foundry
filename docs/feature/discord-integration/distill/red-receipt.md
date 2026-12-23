@@ -1,0 +1,86 @@
+# RED receipt: discord-integration oracle
+
+Run on 2026-12-22 in the `local-dev` Lima VM, by the host. The source is HEAD `9afb5d1` with the
+oracle files uncommitted. No Discord production code exists.
+
+Oracle bytes (the 4 feature files, the steps file and the fake, concatenated in that order): SHA-256 `0c0433ebeb1c0d2518fe5ad9787e858bacd35eb03bdf8085e3b6e47b1b273100`.
+
+```text
+argv: scripts/test-in-lima.sh bash -c 'export CARGO_BUILD_JOBS=4;
+        cargo build -p foundry-app --bin foundry && cargo build --release -p foundry-app --bin foundry &&
+        FOUNDRY_ACCEPTANCE_TAGS=discord-integration timeout 1800 cargo test -p foundry-acceptance --test acceptance'
+profile: debug (the normal gate profile)
+exit: 101
+4 features
+45 scenarios (1 passed, 44 failed)
+304 steps (260 passed, 44 failed)
+
+thread 'main' (924732) panicked at crates/foundry-acceptance/tests/acceptance.rs:426:9:
+acceptance run failed: 44 step(s) failed, 0 parsing error(s), 0 hook error(s)
+```
+
+## Classification
+
+| Group | Cases | Failing assertion | Kind |
+|---|---|---|---|
+| Background connect (S2, S3, part of S4) | 32 | `/workspace/integrations/discord answered 404` at "Priya has connected Discord" | Semantic RED at the missing connect door. The deeper assertions of these cases are latent until S1 is GREEN (the designer's note 3). |
+| S1 connect and refusal pages | 6 | the same 404, read where each K-D1..K-D3 line is expected | Semantic RED |
+| S1 connect form offered | 1 | "the workspace integrations page carries no Discord connect form" | Semantic RED |
+| S4 CLI | 4 | `foundry integrations discord connect` exits 2 (usage text) | Semantic RED |
+| S4 instance page | 1 | "the instance integrations page does not name Discord" | Semantic RED |
+| **Passed** | 1 | "Discord is offered only where Foundry can seal a bot token", row "the instance has no secrets key" → no form | Passes on the original source by design: no form exists anywhere today. Its falsifier is the separate positive scenario "Priya is offered Connect Discord on the workspace integrations page" (feature 01), which is RED. The two only discriminate together: keep them named as a pair. |
+
+0 parsing errors, 0 hook errors, 0 undefined or skipped steps, and no stack overflow (the Box in `world.rs` holds).
+
+## Before this run
+
+- The first host run (oracle v1, debug) aborted in `main` with a stack overflow before any scenario ran. That was a setup failure, not RED.
+- Baseline: HEAD without the oracle ran `FOUNDRY_ACCEPTANCE_TAGS=pnr` in a clean VM clone: 61 scenarios passed, no overflow.
+  So the overflow came from the oracle's World field. It was fixed by boxing it.
+
+## Review
+
+The independent acceptance-test review (2026-12-22) gave REJECTED in round 1 (14 defects, all in the oracle) and
+APPROVED in round 2 (defects 1 to 7 re-checked, the 3 added cases sound). After approval the host fixed the
+review's 2 non-blocking notes (a `cargo fmt` diff, and the exact bold headline in the cut check). It also fixed
+one design gap the notes exposed. d5 escapes every line, the key included, so the steps now compare against the
+escaped text (`shows`, `defused`) and not the raw `AUTH-12`.
+
+## Completion obligation (from the review)
+
+The 32 cases that fail at the Background connect have never run their deeper assertions. When S1 is GREEN, run
+this lane again and write a second receipt here that classifies each newly reached assertion, before any S2
+production code. Owner: DELIVER (host).
+
+## Confirming run on the final oracle (after the review fixes)
+
+Oracle SHA-256 (same file order as above): `6e71f0252e877d05d4c573564770f9fe8573a2a91454f4647321c4b93174b78f`. Argv: `scripts/test-in-lima.sh bash -c 'FOUNDRY_ACCEPTANCE_TAGS=discord-integration timeout 1800 cargo test -p foundry-acceptance --test acceptance'`, exit 101.
+
+```text
+45 scenarios (1 passed, 44 failed)
+304 steps (260 passed, 44 failed)
+acceptance run failed: 44 step(s) failed, 0 parsing error(s), 0 hook error(s)
+```
+
+Failing assertions: 37 × `/workspace/integrations/discord answered 404`, 4 × CLI `answered 2` (usage), and 1 each for no connect
+form, no add-bot link, the CLI not saying the token was refused, and the instance page not naming Discord. That
+is the same classification as the first valid run. This receipt supersedes the hash above.
+
+## Copy ratification (user, 2026-12-22) and its re-run
+
+The user approved K-D1 at the CLI, K-D2, the disconnect question, the saved stamp and the activity line shape. They
+changed the connected line to `<server name> by <workspace owner>`, which needs a new workspace-owner feature. In
+feature 01, the old "Connected to …" assertion is gone. The new case "The Discord connection names the server and the
+workspace owner" is `@pending` on that feature, with Tomás Rivera connecting and Priya as owner. The "no connection"
+check now reads the `[data-connection="discord"]` seam.
+
+Oracle SHA-256: `cf86f85d66eea7953d42f85f330ab7cd68cd248c26486e0d85c0c71c6ca7fbad`. Argv: `scripts/test-in-lima.sh bash -c 'FOUNDRY_ACCEPTANCE_TAGS=di-01 … cargo test -p foundry-acceptance --test acceptance'`, exit 101.
+
+```text
+12 scenarios (1 passed, 11 failed)
+87 steps (76 passed, 11 failed)
+acceptance run failed: 11 step(s) failed, 0 parsing error(s), 0 hook error(s)
+```
+
+9 × 404 at the connect door, 1 × no connect form, 1 × no add-bot link. The 1 pass is the "no secrets key" case. The
+other slices' files did not change since the confirming run above.

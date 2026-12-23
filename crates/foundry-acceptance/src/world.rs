@@ -382,6 +382,11 @@ pub struct FoundryWorld {
     /// external-integration-plugins (DISTILL 2026-10-21): the driver's state.
     pub eip: crate::support::external_integration_plugins::EipState,
 
+    // ---- discord-integration (di) ----
+    /// The Discord double, the scenario's route and the last `foundry`
+    /// command (support::discord_api).
+    pub discord: Box<crate::support::discord_api::DiscordState>,
+
     // ---- workspace-owner (wo) ----
     /// workspace-owner (DISTILL 2026-12-22): the operator's commands, the
     /// owner a Given set, and the staged pre-release install. Boxed: an

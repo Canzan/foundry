@@ -25,6 +25,7 @@ pub fn docker_published_host() -> String {
 pub mod api_openapi_document;
 pub mod browser_harness;
 pub mod compose_harness;
+pub mod discord_api;
 pub mod external_integration_plugins;
 pub mod file_upload_env;
 pub mod harness;

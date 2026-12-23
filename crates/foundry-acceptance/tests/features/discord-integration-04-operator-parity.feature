@@ -1,0 +1,90 @@
+# Feature: discord-integration, slice S4 (value: an operator runs Discord from
+# the command line and sees it in the instance's own pages and signals) — the
+# parity ADR-EIP-001 promises for a new kind: the `integrations` CLI connects
+# Discord, checks it and creates a Discord route; the instance integrations page
+# names Discord beside Slack and Matrix; the delivery counters carry
+# kind="discord" (the brief's value graph S4 and impact closure for
+# integrations_cli.rs).
+#
+# Lane `@eip-metrics`: the command-line scenarios and the counters
+# scenario run the real, prebuilt `foundry` binary (the in-process harness
+# installs no metrics recorder and runs no CLI), so they need the warm binary
+# the EIP operations slice needs (DEVOPS C-2) and stay out of the quickstart
+# default lane, exactly as the Slack/Matrix operator scenarios do. The instance
+# page scenario needs none of that and runs in the default lane. The binary
+# must be WARM before the lane runs (`cargo build --release --bin foundry`
+# first): building it inside the scenario makes the subprocess time out.
+#
+# Obligations of this slice:
+#   - `foundry integrations discord connect` saves the connection the pages
+#     save, reading the bot token from standard input, never from an argument;
+#   - `foundry integrations discord test` checks the saved bot and posts
+#     nothing;
+#   - `foundry integrations route create --kind discord` saves a route the
+#     project's page then lists;
+#   - /admin/instance/integrations names Discord beside Slack and Matrix;
+#   - /metrics carries the foundry_integration_* series for kind="discord",
+#     over the closed sets of events and outcomes, with no new label.
+#
+# Copy: no new copy is asserted here. The CLI's "key: value" lines and the
+# trailing "status: OK" are the shipped command contract (integrations_cli.rs);
+# the instance page is read for the kind's display name only, so the sentence
+# that page will carry stays the instance-integration-setup feature's to fix.
+
+# DISTILL 2026-12-23 scaffolded this feature RED: the whole feature is @pending,
+# so every lane stays green. DELIVER removes the tag slice by slice.
+@discord-integration @di-04 @real-io @pending
+Feature: An operator runs Discord from the command line and sees it in the instance's signals
+
+  Background:
+    Given the Canzan Labs workspace with these people
+      | person       | workspace role | teams                         |
+      | Priya Raman  | admin          | Backend as lead, Ops as lead  |
+      | Lena Park    | member         | Backend as lead               |
+      | Sam Okafor   | member         | Backend as member             |
+    And Identity Platform (AUTH) belongs to Backend and Homelab Ops (OPS) belongs to Ops
+    And the next issue filed in Identity Platform becomes AUTH-12
+    And it is 14:02 on 21 Oct 2026
+    And the Discord server "Canzan Labs HQ" is reachable with the bot's token
+
+  @eip-metrics @driving_port @contract-shape:bounded-change
+  Scenario: The operator connects Discord from the command line
+    When the operator connects Discord from the command line
+    Then the command succeeds and reports the server "Canzan Labs HQ"
+    And the command's output carries no token
+    And Priya reads "Canzan Labs HQ"
+
+  @eip-metrics @error @contract-shape:unbounded-preservation
+  Scenario: The command line refuses a token Discord does not accept
+    When the operator connects Discord from the command line with a token Discord does not accept
+    Then the command fails and says the token was not accepted
+    And Canzan Labs has no Discord connection
+
+  @eip-metrics @driving_port @contract-shape:unbounded-preservation
+  Scenario: The operator checks the Discord connection from the command line
+    Given the operator has connected Discord from the command line
+    When the operator tests the Discord connection from the command line
+    Then the command succeeds and reports that nothing was posted
+    And no Discord channel holds a message
+
+  @eip-metrics @driving_port @contract-shape:bounded-change
+  Scenario: The operator creates a Discord route from the command line
+    Given the operator has connected Discord from the command line
+    When the operator creates a Discord route from Identity Platform to #dev-log from the command line
+    Then the command succeeds and reports the route to #dev-log
+    And Identity Platform's integrations page lists the Discord route to #dev-log
+
+  @driving_port @contract-shape:unbounded-preservation
+  Scenario: The instance integrations page names Discord beside Slack and Matrix
+    Given Priya Raman is this Foundry's instance admin
+    When Priya opens the instance integrations page
+    Then the instance integrations page names Slack, Matrix and Discord
+
+  @eip-metrics @kpi @contract-shape:bounded-change
+  Scenario: The operator's delivery counters count a Discord delivery
+    Given Foundry runs as the operator's process with the Foundry Slack app set up
+    And the operator has connected Discord from the command line
+    And Lena has routed New issue on Identity Platform to the Discord channel #dev-log
+    When Sam files "Rotate LLDAP bind password" in Identity Platform
+    Then the operator's delivery counters show one Discord New issue delivered
+    And the delivery counters name no channel, room, project, workspace, address or person
