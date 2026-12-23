@@ -5,10 +5,15 @@
   <h1>Workspace provisioned</h1>
   <section class="page-section">
     <p data-provisioned-workspace-id="{{ workspace_id }}">New workspace: <strong>{{ workspace_name }}</strong> (id: {{ workspace_id }})</p>
+    {% match invite_link %}
+    {% when Some with (link) %}
     <p data-first-admin-email="{{ first_admin_email }}">First admin: {{ first_admin_email }} — the invite link was emailed to them.</p>
     <p>Share this first-admin invite link (valid 7 days):
-      <a href="{{ invite_link|safe }}" data-first-admin-invite-link="{{ invite_link|safe }}">{{ invite_link|safe }}</a>
+      <a href="{{ link|safe }}" data-first-admin-invite-link="{{ link|safe }}">{{ link|safe }}</a>
     </p>
+    {% when None %}
+    <p data-first-admin-email="{{ first_admin_email }}" data-first-admin-existing-account>{{ first_admin_email }} already has an account. They are now the first admin and owner of {{ workspace_name }}. They sign in with their account and switch to {{ workspace_name }}. We sent them an email.</p>
+    {% endmatch %}
     <p><a href="/admin/instance/workspaces">Back to the instance dashboard</a></p>
   </section>
 </main>

@@ -889,6 +889,8 @@ pub fn run_restore_project(project_id: &str) -> i32 {
 /// Exit codes (mirroring `run_restore_comment`'s exit-code discipline):
 ///
 /// - `0` provisioned: workspace + first admin created; stdout reports them.
+///   An email that already has an account makes that account the first admin:
+///   stdout then has `first-admin-account: existing` and no `invite-link:`.
 /// - `2` invalid args: missing `--admin-email`/`--as`, or a name the
 ///   workspace-name rule refuses (checked before `DATABASE_URL` is read).
 /// - `3` DB / infra fail: DATABASE_URL unreachable, SESSION_SECRET unset, or a
@@ -1012,16 +1014,26 @@ pub fn run_provision_workspace(name: &str, admin_email: &str, acting_email: &str
 
             match services.provision_workspace(request).await {
                 Ok(provisioned) => {
+                    let Some(invite_id) = provisioned.invite_id else {
+                        // The email already had an account: it is the first
+                        // admin, signs in with it, and gets no invite.
+                        println!("workspace-id: {}", provisioned.workspace_id);
+                        println!("workspace-name: {name}");
+                        println!("first-admin: {admin_email}");
+                        println!("first-admin-account: existing");
+                        println!("status: provisioned");
+                        return 0;
+                    };
                     let secret = secrecy::SecretString::new(session_secret.into());
                     let invite_url = match foundry_auth::InviteToken::new(
-                        provisioned.invite_id,
+                        invite_id,
                         provisioned.invite_expires_at,
                         &secret,
                     ) {
                         Ok(token) => format!(
                             "{}/invites/accept?id={}&sig={}",
                             public_url.trim_end_matches('/'),
-                            provisioned.invite_id,
+                            invite_id,
                             urlencoding::encode(&token.signature),
                         ),
                         Err(err) => {

@@ -54,7 +54,7 @@ use super::instance::{
     START_OVER_PATH,
 };
 use super::{reinstall, render};
-use crate::bootstrap::{resource_not_found_page, SessionUser};
+use crate::bootstrap::SessionUser;
 use crate::csrf::ensure_csrf_cookie;
 use crate::integrations::keys::{plan_generate, KeyMode};
 use crate::integrations::sealed_slot;
@@ -159,7 +159,8 @@ pub fn stored_notice(moved: usize) -> String {
     }
 }
 
-/// Generate's and Move's door: the uniform 404 past the guard, else `door`
+/// Generate's and Move's door: the guard's refusal (sign in, or the uniform
+/// 404), else `door`
 /// applied and the page answered.
 pub(super) async fn key_door(
     state: &AppState,
@@ -167,8 +168,9 @@ pub(super) async fn key_door(
     headers: &HeaderMap,
     door: KeyOffer,
 ) -> Response {
-    let Some(user) = crate::instance_admin::require_instance_admin(state, session).await else {
-        return resource_not_found_page();
+    let user = match crate::instance_admin::require_instance_admin(state, session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let notice = store_secrets_key(state, user.user_id, door).await;
     answer(state, &user, headers, notice, String::new()).await
@@ -286,8 +288,9 @@ pub async fn show_secrets_key_replace(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some(user) = crate::instance_admin::require_instance_admin(&state, &session).await else {
-        return resource_not_found_page();
+    let user = match crate::instance_admin::require_instance_admin(&state, &session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     replace_page(&state, &user, &headers).await
 }
@@ -303,8 +306,9 @@ pub async fn replace_secrets_key(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some(user) = crate::instance_admin::require_instance_admin(&state, &session).await else {
-        return resource_not_found_page();
+    let user = match crate::instance_admin::require_instance_admin(&state, &session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let store = StoreCapabilities::new(state.store.clone());
     match replaced(&state, &*store, user.user_id).await {
@@ -374,8 +378,9 @@ pub async fn show_secrets_key_start_over(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some(user) = crate::instance_admin::require_instance_admin(&state, &session).await else {
-        return resource_not_found_page();
+    let user = match crate::instance_admin::require_instance_admin(&state, &session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     start_over_page(&state, &user, &headers, StartOverCost::WhereOffered).await
 }
@@ -410,8 +415,9 @@ pub async fn start_over_secrets_key(
     headers: HeaderMap,
     Form(form): Form<StartOverForm>,
 ) -> Response {
-    let Some(user) = crate::instance_admin::require_instance_admin(&state, &session).await else {
-        return resource_not_found_page();
+    let user = match crate::instance_admin::require_instance_admin(&state, &session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let Some(confirmed) =
         StartOverConfirmation::typed(form.confirmation.as_deref().unwrap_or_default())

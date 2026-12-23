@@ -109,12 +109,22 @@ Feature: A workspace admin deletes a team, told first what goes, and never loses
 
     Examples:
       | who                  | team    |
-      | a signed-out visitor | Bakcend |
       | Marco                | Bakcend |
       | Sam                  | Bakcend |
       | Lena                 | Design  |
       | Ines                 | Bakcend |
       | Hugo                 | Bakcend |
+
+  @us-tl-02 @error @kpi @contract-shape:unbounded-preservation
+  Scenario Outline: Only a workspace admin may open a team's delete page: a signed-out visitor is sent to sign in instead
+    When <who> asks for the delete page of <team>
+    Then the signed-out visitor is sent to sign in
+    And no team, project or membership changed
+    And Priya still finds <team>'s delete page
+
+    Examples:
+      | who                  | team    |
+      | a signed-out visitor | Bakcend |
 
   @us-tl-02 @error @kpi @contract-shape:unbounded-preservation
   Scenario Outline: Only a workspace admin may delete a team
@@ -125,12 +135,22 @@ Feature: A workspace admin deletes a team, told first what goes, and never loses
 
     Examples:
       | who                  | team    |
-      | a signed-out visitor | Bakcend |
       | Marco                | Bakcend |
       | Sam                  | Bakcend |
       | Lena                 | Design  |
       | Ines                 | Bakcend |
       | Hugo                 | Bakcend |
+
+  @us-tl-02 @error @kpi @contract-shape:unbounded-preservation
+  Scenario Outline: Only a workspace admin may delete a team: a signed-out visitor is sent to sign in instead
+    When <who> submits a delete of <team>
+    Then the signed-out visitor is sent to sign in
+    And no team, project or membership changed
+    And Priya still finds <team>'s delete page
+
+    Examples:
+      | who                  | team    |
+      | a signed-out visitor | Bakcend |
 
   @us-tl-02 @error @kpi @contract-shape:unbounded-preservation
   Scenario: Another workspace's team and a team that does not exist look the same from Canzan Labs

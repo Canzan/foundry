@@ -115,6 +115,32 @@ pub struct SwitchForm {
     pub _csrf: Option<String>,
 }
 
+/// The answer to a signed-out visitor at a page that needs sign-in: a 303 to
+/// the sign-in page. A signed-in user who may not see the page gets the uniform
+/// 404 instead (`resource_not_found_page`); only that answer must not tell a
+/// page from a path that never existed (ADR-002 as amended 2026-12-22).
+pub(crate) fn sign_in_redirect() -> Response {
+    let mut hdrs = HeaderMap::new();
+    hdrs.insert(LOCATION, HeaderValue::from_static("/sign-in"));
+    (StatusCode::SEE_OTHER, hdrs, "").into_response()
+}
+
+/// The signed-in user of `session`, or the answer to give instead: a signed-out
+/// visitor is sent to sign in ([`sign_in_redirect`]); a session store error
+/// fails closed to the uniform 404 and is logged, so an operator can tell a
+/// broken store from ordinary signed-out traffic (ADR-002 as amended
+/// 2026-12-22).
+pub(crate) async fn require_signed_in(session: &Session) -> Result<SessionUser, Response> {
+    match session.get::<SessionUser>(SESSION_KEY_USER_ID).await {
+        Ok(Some(user)) => Ok(user),
+        Ok(None) => Err(sign_in_redirect()),
+        Err(err) => {
+            tracing::warn!(error = %err, "session store error resolving the signed-in user; failing closed (404)");
+            Err(resource_not_found_page())
+        }
+    }
+}
+
 /// POST `/workspace/switch` — change the session's ACTIVE workspace for a
 /// multi-membership user (ADR-005, step 02-05).
 ///
@@ -147,9 +173,7 @@ pub async fn submit_switch(
         .flatten()
     else {
         // Not signed in — same redirect-to-sign-in shape the other web surfaces use.
-        let mut hdrs = HeaderMap::new();
-        hdrs.insert(LOCATION, HeaderValue::from_static("/sign-in"));
-        return (StatusCode::SEE_OTHER, hdrs, "").into_response();
+        return sign_in_redirect();
     };
 
     // Membership-guarded, fail-closed: a non-member write returns false (no row

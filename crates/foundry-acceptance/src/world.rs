@@ -1302,15 +1302,6 @@ pub struct FoundryWorld {
     /// the non-enumerability property is that an `/admin/instance/…` route refuses
     /// IDENTICALLY to a never-existed path requested with the SAME method.
     pub mwt6_admin_never_existed: HashMap<String, (StatusCode, String)>,
-    /// (route, status, body) of EACH `/admin/instance/…` route a SIGNED-OUT caller
-    /// probed, captured as the cross-cause baseline by the non-super-admin
-    /// non-enumerability scenario (web-provisioning-flow 02-03). The 02-03 scenario
-    /// drives BOTH a signed-in ordinary member AND a signed-out caller against every
-    /// route so it can assert the non-super-admin refusal is BYTE-IDENTICAL to the
-    /// signed-out refusal for the SAME route — proving the CAUSE of refusal
-    /// (not-signed-in vs not-authorized) is indistinguishable (ADR-002 response-mapping
-    /// rows 1 and 2 collapse to the same uniform 404).
-    pub mwt6_signed_out_refusals: Vec<(String, StatusCode, String)>,
     /// The email of the ordinary signed-in member driving the non-super-admin
     /// non-enumerability scenario (web-provisioning-flow 02-03). Set by the
     /// `"<email>" is signed in on the web and is not a super-admin` Given and read
@@ -1465,14 +1456,6 @@ pub struct FoundryWorld {
     /// The same-method never-existed-path controls (GET + POST) for the issuance
     /// non-enumerability comparison (scenarios 22/23). Keyed by HTTP method.
     pub mi_issuance_never_existed: std::collections::HashMap<String, (StatusCode, String)>,
-    /// The SIGNED-OUT issuance refusals captured alongside the non-admin probes
-    /// (scenario 23) so the cross-cause byte-identity (signed-out == non-admin) is
-    /// asserted route-for-route. Each `(method url, status, body)`.
-    pub mi_issuance_signed_out_refusals: Vec<(String, StatusCode, String)>,
-    /// The SIGNED-IN NON-ADMIN issuance refusals (Marco) captured in scenario 23 as
-    /// the cross-cause baseline the signed-out refusal is asserted byte-identical to,
-    /// route-for-route. Each `(method url, status, body)`.
-    pub mi_issuance_non_admin_refusals: Vec<(String, StatusCode, String)>,
 
     // ---- per-workspace-backup (US-PWB-01/02/03) ----
     /// The in-process harness for the per-workspace-backup scenarios. Its migrated

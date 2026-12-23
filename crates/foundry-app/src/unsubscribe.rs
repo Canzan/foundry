@@ -21,7 +21,6 @@
 
 use crate::bootstrap::{invalid_page, SessionUser};
 use crate::csrf::{build_csrf_cookie, extract_csrf_cookie, generate_token};
-use crate::session::SESSION_KEY_USER_ID;
 use crate::views::{
     NotificationRow, NotificationsPage, SettingsActionFragment, SettingsPage, SettingsRow,
     UnsubscribeConfirmPage, UnsubscribeResultPage,
@@ -147,12 +146,12 @@ pub async fn submit_confirm(
 /// LEAST-PRIVILEGE (NFR-6/BR-6): identity comes ONLY from `SessionUser` — never a
 /// request-supplied email or workspace parameter — so a crafted `?email=` cannot
 /// steer the page to another recipient's state, and only the caller's OWN
-/// memberships are ever listed. A signed-out caller gets the SHIPPED
-/// non-enumerable uniform 404 (mirrors `submit_change_password`).
+/// memberships are ever listed. A signed-out caller is sent to sign in; a
+/// session store error gets the SHIPPED non-enumerable uniform 404 (mirrors `submit_change_password`).
 pub async fn show_notifications(State(state): State<AppState>, session: Session) -> Response {
-    let user = match session.get::<SessionUser>(SESSION_KEY_USER_ID).await {
-        Ok(Some(user)) => user,
-        _ => return crate::bootstrap::resource_not_found_page(),
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     // The normalized key the 0014 opt-out rows live under. A valid session implies
     // the user row exists; a missing/failed lookup is a data-consistency fault (500).
@@ -213,7 +212,7 @@ pub struct ResubscribeForm {
 /// request-supplied email — and the target workspace must be one the caller actually
 /// belongs to (checked against `workspaces_for_member`), so a crafted `workspace_id`
 /// can neither clear another recipient's row nor enumerate workspace names. A
-/// signed-out caller (or a non-member / unknown workspace) gets the SHIPPED
+/// signed-out caller is sent to sign in; a non-member / unknown workspace gets the SHIPPED
 /// non-enumerable uniform 404 (mirrors `show_notifications`).
 pub async fn resubscribe_notifications(
     State(state): State<AppState>,
@@ -221,9 +220,9 @@ pub async fn resubscribe_notifications(
     headers: HeaderMap,
     Form(form): Form<ResubscribeForm>,
 ) -> Response {
-    let user = match session.get::<SessionUser>(SESSION_KEY_USER_ID).await {
-        Ok(Some(user)) => user,
-        _ => return crate::bootstrap::resource_not_found_page(),
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let Ok(workspace_id) = uuid::Uuid::parse_str(form.workspace_id.trim()) else {
         return crate::bootstrap::resource_not_found_page();
@@ -289,16 +288,16 @@ pub async fn resubscribe_notifications(
 ///
 /// LEAST-PRIVILEGE (NFR-1): identity comes ONLY from `SessionUser` — never a
 /// request-supplied email/workspace — so only the caller's OWN memberships are
-/// ever listed. A signed-out caller gets the SHIPPED non-enumerable uniform 404
+/// ever listed. A signed-out caller is sent to sign in (ADR-002 as amended)
 /// (mirrors `show_notifications`).
 pub async fn show_settings(
     State(state): State<AppState>,
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let user = match session.get::<SessionUser>(SESSION_KEY_USER_ID).await {
-        Ok(Some(user)) => user,
-        _ => return crate::bootstrap::resource_not_found_page(),
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     render_settings(&state, &user, &headers, None).await
 }
@@ -402,7 +401,7 @@ pub(crate) async fn render_settings(
 /// request-supplied email — and the target workspace must be one the caller
 /// actually belongs to (checked against `workspaces_for_member`), so a crafted
 /// `workspace_id` can neither mute another recipient nor enumerate workspace
-/// names. A signed-out caller (or a non-member / unknown workspace) gets the
+/// names. A signed-out caller is sent to sign in; a non-member / unknown workspace gets the
 /// SHIPPED non-enumerable uniform 404 (mirrors `resubscribe_notifications`).
 pub async fn mute_notifications(
     State(state): State<AppState>,
@@ -410,9 +409,9 @@ pub async fn mute_notifications(
     headers: HeaderMap,
     Form(form): Form<ResubscribeForm>,
 ) -> Response {
-    let user = match session.get::<SessionUser>(SESSION_KEY_USER_ID).await {
-        Ok(Some(user)) => user,
-        _ => return crate::bootstrap::resource_not_found_page(),
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let Ok(workspace_id) = uuid::Uuid::parse_str(form.workspace_id.trim()) else {
         return crate::bootstrap::resource_not_found_page();

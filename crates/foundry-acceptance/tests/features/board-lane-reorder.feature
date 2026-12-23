@@ -153,7 +153,7 @@ Feature: Putting a board's lanes in the order the work travels
   Scenario: A signed-out visitor cannot reorder a board
     Given "Homelab Ops" (OPS) is a board with lanes Backlog, Done, Staging and In-Progress
     When a signed-out visitor moves the Staging lane left
-    Then the refusal is byte-identical to a board that never existed
+    Then the move sends the signed-out visitor to sign in
     And the board reads Backlog, Done, Staging, In-Progress
 
   @us-blr-01 @error

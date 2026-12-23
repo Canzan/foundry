@@ -1403,6 +1403,21 @@ async fn still_six_items(world: &mut FoundryWorld, label: String) {
     );
 }
 
+/// ADR-002 as amended 2026-12-22: a signed-out visitor is sent to sign in, and
+/// the board is untouched (the scenario's next step reads it).
+#[then(regex = r"^the move sends the signed-out visitor to sign in$")]
+async fn move_sends_to_sign_in(world: &mut FoundryWorld) {
+    let (status, body) = world
+        .blr_last_move
+        .clone()
+        .expect("a move refusal was recorded");
+    assert_eq!(
+        status,
+        StatusCode::SEE_OTHER,
+        "a signed-out move is sent to sign in (303); body = {body:?}"
+    );
+}
+
 #[then(regex = r"^the refusal is byte-identical to a board that never existed$")]
 async fn refusal_is_uniform(world: &mut FoundryWorld) {
     let (status, body) = world

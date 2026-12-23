@@ -79,11 +79,22 @@ Feature: A workspace admin picks a default team, and an invited newcomer lands o
 
     Examples:
       | who                  | team                       |
-      | a signed-out visitor | Backend                    |
       | Lena                 | Backend                    |
       | Marco                | Backend                    |
       | Priya                | Payments                   |
       | Priya                | a team that does not exist |
+
+  @us-tm-06 @error @kpi @contract-shape:unbounded-preservation
+  Scenario Outline: Only a workspace admin can set the default, and only to one of Canzan Labs's teams: a signed-out visitor is sent to sign in instead
+    Given Priya has set General as the default team for new members
+    When <who> submits <team> as Canzan Labs's default team
+    Then the signed-out visitor is sent to sign in
+    And no one's membership changed
+    And the teams page shows General as the default team for new members
+
+    Examples:
+      | who                  | team                       |
+      | a signed-out visitor | Backend                    |
 
   @us-tm-06 @edge @contract-shape:unbounded-preservation
   Scenario: Only a workspace admin is offered the default team setting

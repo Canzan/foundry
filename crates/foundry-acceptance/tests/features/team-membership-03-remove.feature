@@ -80,10 +80,20 @@ Feature: A workspace admin takes someone off a team without leaving it leaderles
 
     Examples:
       | who                  |
-      | a signed-out visitor |
       | Marco                |
       | Sam                  |
       | Hugo                 |
+
+  @us-tm-04 @error @kpi @contract-shape:unbounded-preservation
+  Scenario Outline: Someone without the right cannot take anyone off a team: a signed-out visitor is sent to sign in instead
+    When <who> submits removing Sam Okafor from Backend
+    Then the signed-out visitor is sent to sign in
+    And no one's membership changed
+    And Priya still finds Backend's members page
+
+    Examples:
+      | who                  |
+      | a signed-out visitor |
 
   @us-tm-04 @error @kpi @contract-shape:unbounded-preservation
   Scenario Outline: A removal naming someone outside the workspace, or no one, is refused

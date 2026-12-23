@@ -132,12 +132,22 @@ Feature: A team's lead or a workspace admin deletes a project, told first what h
 
     Examples:
       | who                  | project           |
-      | a signed-out visitor | Auth v2 Spike     |
       | Marco                | Auth v2 Spike     |
       | Sam                  | Auth v2 Spike     |
       | Lena                 | Reading List      |
       | Ines                 | Auth v2 Spike     |
       | Hugo                 | Auth v2 Spike     |
+
+  @us-pl-02 @error @kpi @contract-shape:unbounded-preservation
+  Scenario Outline: Only the team's lead or a workspace admin may open a project's delete page: a signed-out visitor is sent to sign in instead
+    When <who> asks for the delete page of the project <project>
+    Then the signed-out visitor is sent to sign in
+    And no project, issue or record changed
+    And Priya still finds the delete page of <project>
+
+    Examples:
+      | who                  | project           |
+      | a signed-out visitor | Auth v2 Spike     |
 
   @us-pl-02 @error @kpi @contract-shape:unbounded-preservation
   Scenario Outline: Only the team's lead or a workspace admin may delete a project
@@ -148,12 +158,22 @@ Feature: A team's lead or a workspace admin deletes a project, told first what h
 
     Examples:
       | who                  | project           |
-      | a signed-out visitor | Auth v2 Spike     |
       | Marco                | Auth v2 Spike     |
       | Sam                  | Auth v2 Spike     |
       | Lena                 | Reading List      |
       | Ines                 | Auth v2 Spike     |
       | Hugo                 | Auth v2 Spike     |
+
+  @us-pl-02 @error @kpi @contract-shape:unbounded-preservation
+  Scenario Outline: Only the team's lead or a workspace admin may delete a project: a signed-out visitor is sent to sign in instead
+    When <who> submits a delete of the project <project>
+    Then the signed-out visitor is sent to sign in
+    And no project, issue or record changed
+    And Priya still finds the delete page of <project>
+
+    Examples:
+      | who                  | project           |
+      | a signed-out visitor | Auth v2 Spike     |
 
   @us-pl-02 @error @kpi @contract-shape:unbounded-preservation
   Scenario Outline: Another workspace's project and a project that does not exist look the same from Canzan Labs

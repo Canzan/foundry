@@ -286,15 +286,15 @@ pub async fn submit_forgot(
 /// structured [`crate::notify::Notification`] best-effort through the config-selected
 /// providers (`notify()` is infallible — a delivery problem is contained and never
 /// fails this request, NFR-5). CSRF is enforced by the surrounding `csrf_middleware`.
-/// A signed-out caller gets the SHIPPED non-enumerable uniform 404.
+/// A signed-out caller is sent to sign in (ADR-002 as amended 2026-12-22).
 pub async fn submit_change_password(
     State(state): State<AppState>,
     session: Session,
     Form(form): Form<ChangePasswordForm>,
 ) -> Response {
-    let user = match session.get::<SessionUser>(SESSION_KEY_USER_ID).await {
-        Ok(Some(user)) => user,
-        _ => return crate::bootstrap::resource_not_found_page(),
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
 
     // D3: enforce the SHIPPED length-first password policy (ADR-004 / NFR-4,

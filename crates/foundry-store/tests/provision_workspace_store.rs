@@ -154,7 +154,7 @@ async fn provision_workspace_atomically_creates_workspace_admin_membership_and_i
     let invite_id = uuid::Uuid::now_v7();
     let expires_at = time::OffsetDateTime::now_utc() + time::Duration::days(7);
 
-    store
+    let outcome = store
         .provision_workspace(
             workspace_id,
             "Beta Workspace",
@@ -168,6 +168,7 @@ async fn provision_workspace_atomically_creates_workspace_admin_membership_and_i
         )
         .await
         .expect("provision_workspace commits the new workspace + admin + invite");
+    assert_eq!(outcome, foundry_store::ProvisionedFirstAdmin::NewUser);
 
     // (1) the new workspace exists with the given id + name.
     let ws_name: Option<String> = sqlx::query_scalar("SELECT name FROM workspaces WHERE id = $1")
@@ -232,5 +233,88 @@ async fn provision_workspace_atomically_creates_workspace_admin_membership_and_i
         workspaces_after,
         workspaces_before + 1,
         "provision_workspace adds exactly one workspace, leaving the running instance intact"
+    );
+}
+
+/// An email that already names a user makes THAT user the first admin and owner
+/// of the new workspace: no second user, no invite (accepting one would set the
+/// account's password), and their other workspace is kept. Before the fix the
+/// user insert broke the email's unique index and the whole provision failed.
+#[tokio::test]
+async fn provision_workspace_for_an_existing_email_joins_that_user_without_an_invite() {
+    let (base, _guard) = fresh_postgres().await;
+    let store = migrated_store(&base).await;
+    let operator_id = claim_instance(&store, "ops@acme.com").await;
+
+    let workspace_id = uuid::Uuid::now_v7();
+    let unused_user_id = uuid::Uuid::now_v7();
+    let invite_id = uuid::Uuid::now_v7();
+    let outcome = store
+        .provision_workspace(
+            workspace_id,
+            "Beta Workspace",
+            unused_user_id,
+            "ops@acme.com",
+            "Ops@Acme.com",
+            "Workspace Admin",
+            "phc$other-hash",
+            invite_id,
+            time::OffsetDateTime::now_utc() + time::Duration::days(7),
+        )
+        .await
+        .expect("a provision for an existing email commits");
+    assert_eq!(
+        outcome,
+        foundry_store::ProvisionedFirstAdmin::ExistingUser {
+            user_id: operator_id
+        }
+    );
+
+    let membership: (String, bool) = sqlx::query_as(
+        "SELECT role, is_owner FROM workspace_memberships WHERE workspace_id = $1 AND user_id = $2",
+    )
+    .bind(workspace_id)
+    .bind(operator_id)
+    .fetch_one(store.pool())
+    .await
+    .expect("the existing user is a member of the new workspace");
+    assert_eq!(membership, ("admin".to_string(), true));
+
+    let users: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM users WHERE email_lower = 'ops@acme.com' OR id = $1",
+    )
+    .bind(unused_user_id)
+    .fetch_one(store.pool())
+    .await
+    .expect("count users");
+    assert_eq!(users, 1, "no second user is created");
+
+    let hash: Option<String> = sqlx::query_scalar("SELECT password_hash FROM users WHERE id = $1")
+        .bind(operator_id)
+        .fetch_one(store.pool())
+        .await
+        .expect("read the hash");
+    assert_eq!(
+        hash.as_deref(),
+        Some("phc$dummy"),
+        "the account's password is kept"
+    );
+
+    let invites: i64 = sqlx::query_scalar("SELECT count(*) FROM invites WHERE workspace_id = $1")
+        .bind(workspace_id)
+        .fetch_one(store.pool())
+        .await
+        .expect("count invites");
+    assert_eq!(invites, 0, "no invite is written for an existing account");
+
+    let memberships: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM workspace_memberships WHERE user_id = $1")
+            .bind(operator_id)
+            .fetch_one(store.pool())
+            .await
+            .expect("count memberships");
+    assert_eq!(
+        memberships, 2,
+        "the user keeps workspace 1 and joins the new one"
     );
 }

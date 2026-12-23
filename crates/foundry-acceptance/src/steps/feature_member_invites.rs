@@ -3312,10 +3312,7 @@ async fn no_one_signed_in(world: &mut FoundryWorld) {
 /// drive an ANONYMOUS caller to BOTH issuance methods (GET + token-less POST
 /// `/workspace/invites`), recording each refusal in `mi_issuance_refusals` (so the
 /// SHARED byte-identity Then asserts it against the never-existed control), AND
-/// capture the never-existed-path control per method. ALSO drive the NON-ADMIN
-/// (Marco, seeded for this scenario) to every route into
-/// `mi_issuance_signed_out_refusals`'s counterpart so the cross-cause identity Then
-/// can compare signed-out vs non-admin route-for-route.
+/// capture the never-existed-path control per method.
 #[when(regex = r#"^a signed-out caller opens the member-invite page and a never-existed path$"#)]
 async fn signed_out_probes_issuance_and_never_existed(world: &mut FoundryWorld) {
     // The signed-out refusals (recorded in the shared `mi_issuance_refusals` slot the
@@ -3327,11 +3324,6 @@ async fn signed_out_probes_issuance_and_never_existed(world: &mut FoundryWorld) 
         let (status, body) = anonymous_issuance_request(world, method, url).await;
         world
             .mi_issuance_refusals
-            .push((format!("{method} {url}"), status, body.clone()));
-        // Mirror into the signed-out baseline so the cross-cause identity Then can
-        // compare it against the non-admin refusal for the SAME route.
-        world
-            .mi_issuance_signed_out_refusals
             .push((format!("{method} {url}"), status, body));
     }
 
@@ -3342,72 +3334,6 @@ async fn signed_out_probes_issuance_and_never_existed(world: &mut FoundryWorld) 
             .mi_issuance_never_existed
             .insert(method.to_string(), (status, body));
     }
-
-    // The NON-ADMIN refusal baseline (Marco) for the SAME routes, so the cross-cause
-    // byte-identity (signed-out == non-admin) is asserted route-for-route. Seed Marco
-    // here (this scenario's Given is `no one is signed in`, so no Marco exists yet).
-    let workspace_id = *world
-        .mi_workspace_ids
-        .get("Northwind")
-        .expect("the Background seeded the Northwind workspace");
-    let pool = harness(world).app.state.store.pool().clone();
-    let marco_id = uuid::Uuid::now_v7();
-    let marco_hash =
-        foundry_auth::hash_password(&SecretString::new(MARCO_PASSWORD.to_string().into()))
-            .await
-            .expect("hash Marco's member password");
-    sqlx::query(
-        "INSERT INTO users (id, email_lower, email_display, display_name, password_hash)
-              VALUES ($1, $2, $2, 'Marco', $3) ON CONFLICT (email_lower) DO NOTHING",
-    )
-    .bind(marco_id)
-    .bind(MARCO_EMAIL)
-    .bind(&marco_hash)
-    .execute(&pool)
-    .await
-    .expect("seed Marco's plain-member user row (cross-cause baseline)");
-    let (marco_id,): (uuid::Uuid,) = sqlx::query_as("SELECT id FROM users WHERE email_lower = $1")
-        .bind(MARCO_EMAIL)
-        .fetch_one(&pool)
-        .await
-        .expect("resolve Marco's id");
-    sqlx::query(
-        "INSERT INTO workspace_memberships (workspace_id, user_id, role)
-              VALUES ($1, $2, 'member') ON CONFLICT DO NOTHING",
-    )
-    .bind(workspace_id)
-    .bind(marco_id)
-    .execute(&pool)
-    .await
-    .expect("seed Marco's member membership (cross-cause baseline)");
-
-    let client = http(world);
-    let na_get = signed_in_get(
-        harness(world),
-        &client,
-        MARCO_EMAIL,
-        MARCO_PASSWORD,
-        "/workspace/invites",
-    )
-    .await;
-    let na_get_pair = (
-        "GET /workspace/invites".to_string(),
-        na_get.status,
-        na_get.body,
-    );
-    let (na_post_status, na_post_body) =
-        session_only_member_post(world, MARCO_EMAIL, MARCO_PASSWORD, "/workspace/invites").await;
-    // The non-admin refusals live in their OWN slot (the signed-out arm already
-    // populated `mi_issuance_refusals`); the cross-cause Then compares the two
-    // dedicated vectors route-for-route.
-    world.mi_issuance_non_admin_refusals = vec![
-        na_get_pair,
-        (
-            "POST /workspace/invites".to_string(),
-            na_post_status,
-            na_post_body,
-        ),
-    ];
 }
 
 /// `Then each member-invite response is byte-identical to the never-existed path`
@@ -3461,55 +3387,6 @@ async fn each_member_invite_response_byte_identical_to_never_existed(world: &mut
             "{route} refusal body differs from the never-existed {method}-path body — a body \
              oracle that reveals the issuance surface exists. \
              issuance = {body:?}, never-existed = {control_body:?}"
-        );
-    }
-}
-
-/// `And the signed-out refusal is byte-identical to the non-admin refusal`
-/// (scenario 23) — the cross-cause non-enumerability core (NFR-1, AC-03.1). For EVERY
-/// issuance route, the signed-out caller's refusal is BYTE-IDENTICAL (status AND full
-/// body) to the SIGNED-IN NON-ADMIN's refusal for the SAME route — so an observer
-/// cannot tell WHY a request was refused (not-signed-in vs signed-in-but-not-admin).
-/// Asserting the FULL body route-for-route is what makes the litmus bite: collapsing
-/// the two refusal arms into distinct responses (a 403/401 on the not-authorized arm,
-/// a "sign in to invite" oracle on the signed-out arm) re-REDS here.
-#[then(regex = r#"^the signed-out refusal is byte-identical to the non-admin refusal$"#)]
-async fn signed_out_refusal_byte_identical_to_non_admin(world: &mut FoundryWorld) {
-    assert_eq!(
-        world.mi_issuance_signed_out_refusals.len(),
-        2,
-        "both issuance routes must have a signed-out refusal baseline; got {:?}",
-        world.mi_issuance_signed_out_refusals
-    );
-    assert_eq!(
-        world.mi_issuance_non_admin_refusals.len(),
-        2,
-        "both issuance routes must have a non-admin refusal baseline; got {:?}",
-        world.mi_issuance_non_admin_refusals
-    );
-    for (signed_out, non_admin) in world
-        .mi_issuance_signed_out_refusals
-        .iter()
-        .zip(world.mi_issuance_non_admin_refusals.iter())
-    {
-        let (so_route, so_status, so_body) = signed_out;
-        let (na_route, na_status, na_body) = non_admin;
-        assert_eq!(
-            so_route, na_route,
-            "the signed-out and non-admin refusals must be compared route-for-route; got \
-             {so_route:?} vs {na_route:?}"
-        );
-        assert_eq!(
-            so_status, na_status,
-            "{so_route} refused the signed-out caller with status {so_status} but the \
-             non-admin with {na_status} — a status oracle revealing the refusal CAUSE \
-             (NFR-1 forbids distinguishing not-signed-in from not-authorized)"
-        );
-        assert_eq!(
-            so_body, na_body,
-            "{so_route} refusal body for the signed-out caller differs from the non-admin \
-             refusal body — a body oracle that reveals the refusal CAUSE. \
-             signed-out = {so_body:?}, non-admin = {na_body:?}"
         );
     }
 }
@@ -4407,4 +4284,49 @@ async fn sam_shown_inline_error_invite_live(world: &mut FoundryWorld) {
 #[when(regex = r#"^he submits a valid password on the same invite and confirms it$"#)]
 async fn sam_submits_valid_retry_on_same_invite(world: &mut FoundryWorld) {
     member_accept_post_with_confirm(world, MEMBER_PASSWORD, MEMBER_PASSWORD).await;
+}
+
+/// ADR-002 as amended 2026-12-22: the invite page sends a signed-out caller to
+/// sign in (303); a token-less POST is still screened by the CSRF layer exactly
+/// like a POST to a path that never existed.
+#[then(regex = r#"^the member-invite page sends the signed-out caller to sign in$"#)]
+async fn member_invite_page_sends_to_sign_in(world: &mut FoundryWorld) {
+    let base = harness(world).base_url();
+    let resp = http(world)
+        .get(format!("{base}/workspace/invites"))
+        .send()
+        .await
+        .expect("signed-out GET of the invite page");
+    assert_eq!(
+        (
+            resp.status(),
+            resp.headers().get("location").and_then(|v| v.to_str().ok())
+        ),
+        (StatusCode::SEE_OTHER, Some("/sign-in")),
+        "a signed-out visitor at the invite page is sent to the sign-in page"
+    );
+    assert!(
+        !world.mi_issuance_refusals.is_empty(),
+        "the issuance surface was probed"
+    );
+    for (route, status, body) in &world.mi_issuance_refusals {
+        let method = route.split_whitespace().next().expect("METHOD /path");
+        if method == "GET" {
+            assert_eq!(
+                *status,
+                StatusCode::SEE_OTHER,
+                "{route} sends a signed-out caller to sign in"
+            );
+        } else {
+            let (control_status, control_body) = world
+                .mi_issuance_never_existed
+                .get(method)
+                .expect("a never-existed POST control was captured");
+            assert_eq!(
+                (status, body),
+                (control_status, control_body),
+                "{route} is screened like any POST"
+            );
+        }
+    }
 }

@@ -614,10 +614,11 @@ async fn settings_surface_not_shown(world: &mut FoundryWorld) {
         html::select_all(&doc, "[data-status]").is_empty(),
         "a signed-out caller must NOT see the per-workspace notification listing; body:\n{body}"
     );
+    // ADR-002 as amended 2026-12-22: a signed-out visitor is sent to sign in.
     assert_eq!(
         world.last_status,
-        Some(StatusCode::NOT_FOUND),
-        "a signed-out settings request must be the uniform non-enumerable 404, got {:?}",
+        Some(StatusCode::SEE_OTHER),
+        "a signed-out settings request is sent to sign in (303), got {:?}",
         world.last_status
     );
 }

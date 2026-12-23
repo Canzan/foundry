@@ -50,6 +50,7 @@ pub mod work_project_map;
 pub mod work_projects;
 pub mod work_sunburst;
 pub mod work_view;
+pub mod workspace_members;
 pub mod workspace_owner;
 
 // release-version-footer US-RVF-02 — AC-5/AC-6/DDD-5 unit examples (DISTILL
@@ -351,7 +352,7 @@ mod static_cache_policy_tests {
         // Content-hashed CSS + pinned vendored libs stay long-lived immutable
         // (their URLs are content-addressed / version-pinned).
         assert!(
-            static_cache_control_value("/static/css/foundry.89a91138.css").contains("immutable")
+            static_cache_control_value("/static/css/foundry.64177327.css").contains("immutable")
         );
         assert!(static_cache_control_value("/static/vendor/htmx.min.js").contains("immutable"));
     }
@@ -368,7 +369,7 @@ mod static_cache_policy_tests {
         // a year at exactly the URLs that can never change to bust the cache.
         // Repairing the origin did not clear them.
         for path in [
-            "/static/css/foundry.89a91138.css",
+            "/static/css/foundry.64177327.css",
             "/static/vendor/htmx.min.js",
             "/static/js/board-dnd.js",
         ] {
@@ -387,7 +388,7 @@ mod static_cache_policy_tests {
         // A success still gets the full path-aware policy — the fix must not
         // quietly disable immutable caching for the assets that earn it.
         assert!(
-            static_cache_control_value_for(StatusCode::OK, "/static/css/foundry.89a91138.css")
+            static_cache_control_value_for(StatusCode::OK, "/static/css/foundry.64177327.css")
                 .contains("immutable")
         );
         assert_eq!(
@@ -532,12 +533,19 @@ pub fn build_router(state: AppState) -> Router {
         // notification-delivery-providers 06-01 (US-06) — the admin-gated
         // member-removal trigger. Same shared layer (UNDER `csrf_middleware` +
         // `session_layer`): a real signed-in cookie + double-submit `_csrf` apply.
-        // Gated INSIDE the handler by the SHIPPED `is_workspace_admin` (non-admin /
-        // signed-out → uniform 404). Deletes the membership + emits ONE
-        // `member_removed` notification through `notify()` (member_invites.rs).
+        // Gated INSIDE the handler by the SHIPPED `is_workspace_admin` (signed-out →
+        // sign in; non-admin → uniform 404). Deletes the membership + emits ONE
+        // `member_removed` notification through `notify()` (member_invites.rs),
+        // then answers with the members page below and a notice.
         .route(
-            "/workspace/members/remove",
+            workspace_members::REMOVE_PATH,
             post(member_invites::submit_remove_member),
+        )
+        // The workspace members page: who belongs to the workspace, with the
+        // Remove buttons that post to the door above (workspace_members.rs).
+        .route(
+            workspace_members::MEMBERS_PATH,
+            get(workspace_members::show_members),
         )
         .route(
             "/forgot-password",

@@ -6,6 +6,10 @@ The inline `require_instance_admin` gate, the uniform non-enumerable 404 (byte-i
 signed-out and non-admin, revert-reds-it litmus bound), and the non-committal grant all shipped to
 `main`. See `docs/evolution/2026-06-13-web-provisioning-flow.md`.
 
+**AMENDED 2026-12-22** (user decision): a signed-out visitor is sent to sign in (303 to
+`/sign-in`); only a signed-in user who may not see the page gets the uniform 404. See
+"Amendment 2026-12-22" at the end. The signed-out row of the response mapping below is superseded.
+
 ## Context
 The web provisioning surface (ADR-001) is the highest-privilege browser surface in the product
 (it mints workspaces and grants instance authority). It must be reachable ONLY by an instance
@@ -97,3 +101,30 @@ Firms `multi-workspace-tenancy` ADR-004's "session + CSRF, gated by `is_instance
 concrete, grounded mechanism, and extends the shipped tenancy non-enumerability boundary
 (NFR-MWT-SEC-02) to the instance-admin surface. Inherits D6 (the LAYER-1e allow-list line, ADR-004).
 </content>
+
+## Amendment 2026-12-22 — signed-out visitors go to sign in
+
+**Context.** The pages did not follow one rule. Issues, projects, comments, the integrations
+pages and the workspace owner page sent a signed-out visitor to sign in. The instance admin
+pages, member invites and removal, teams, lanes, machine tokens and project emails answered the
+uniform 404. A signed-in admin who followed a link while signed out got a 404 and no way on.
+
+**Decision.** One rule for every HTML page and form that needs sign-in:
+
+| Caller state | HTTP response |
+|---|---|
+| No `SessionUser` in session (signed-out) | 303 to `/sign-in` (`session::sign_in_redirect`) |
+| Session store error | `resource_not_found_page()` — fail closed |
+| `SessionUser` present, not allowed | `resource_not_found_page()` — uniform 404 |
+| `SessionUser` present, allowed | the handler runs |
+
+The gates return `Result<_, Response>`, so each handler returns the gate's own refusal.
+
+**Consequences.**
+- Positive: a signed-out admin reaches the sign-in page; one rule for all pages.
+- Negative: a signed-out visitor can tell a page that needs sign-in from a path that never
+  existed. The paths are public in the source code, so this tells them nothing new.
+- Security: unchanged for signed-in users: a non-admin still cannot tell a page from a path that
+  never existed, nor one refusal cause from another. The revert-reds-it litmus now binds the
+  signed-in non-admin refusal to the never-existed path; the signed-out case asserts the redirect.
+

@@ -92,6 +92,7 @@ Feature: The left nav says where the operator is and offers only what opens
       | a member with no admin rights          | /team/backend/project/sandbox   | Board           |
       | a member with no admin rights          | /teams                          | Teams           |
       | a workspace admin                      | /team/backend/members           | Teams           |
+      | a workspace admin                      | /workspace/members              | Members         |
       | a workspace admin                      | /workspace/invites              | Invite a member |
       | a workspace admin                      | /admin/tokens                   | Machine tokens  |
 
@@ -138,6 +139,7 @@ Feature: The left nav says where the operator is and offers only what opens
       | Board           | /team/backend/project/sandbox |
       | Teams           | /teams                        |
       | Work map       | /work                        |
+      | Members         | /workspace/members            |
       | Invite a member | /workspace/invites            |
       | Machine tokens  | /admin/tokens                 |
     And every place the left nav offers her opens for her

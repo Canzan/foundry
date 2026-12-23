@@ -1793,7 +1793,7 @@ kbd {
      letterbox.
 
      IT REUSES THE FOLDED-RAIL MECHANISM, NOT A NEW ONE. `.sidebar__icon` becomes
-     visible, each member becomes a 44px thumb square, and `.sidebar__label` is
+     visible, each member becomes a thumb-high glyph square, and `.sidebar__label` is
      CLIPPED — never `display: none`, which would take the word out of the
      accessibility tree with it and leave a strip of glyphs that announce
      nothing. The two groups then take about one row each. Nothing is capped and
@@ -1836,13 +1836,26 @@ kbd {
     height: 20px;
     flex: 0 0 auto;
   }
+  /* A member is a thumb HIGH (44px) and 36px wide, so the seven places of the
+     Primary group a workspace admin holds (Members included) share the brand's
+     row on a 390px phone (7 x 36 + 6 x 2 = 264px, the width six 44px squares
+     took). The bar then keeps two rows and stays under a fifth of the screen. */
   .sidebar__item {
     position: relative;
     justify-content: center;
     gap: 0;
-    width: 44px;
-    min-width: 44px;
+    width: 36px;
+    min-width: 36px;
     padding: 0;
+  }
+  /* The narrowed nav keeps the same 36px width below the breakpoint: the
+     desk rule above draws a narrowed member 40px wide and outranks
+     `.sidebar__item` here, and seven 40px squares no longer share the brand's
+     row. */
+  [data-nav-collapsed] .sidebar__item,
+  [data-nav-collapsed] .sidebar__user form button {
+    width: 36px;
+    min-width: 36px;
   }
   .sidebar__label {
     position: absolute;

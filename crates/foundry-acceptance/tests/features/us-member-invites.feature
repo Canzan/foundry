@@ -431,11 +431,11 @@ Feature: A workspace admin invites a teammate, who joins by creating an account 
   #     refused byte-identically to the non-admin refusal AND to a never-existed path;
   #     no "sign in to invite" oracle (AC-03.1, I-E2).
   @us-03 @error @property
-  Scenario: A signed-out caller cannot tell the issuance surface exists
+  # ADR-002 as amended 2026-12-22: a signed-out visitor is sent to sign in.
+  Scenario: A signed-out caller is sent to sign in from the issuance surface
     Given no one is signed in
     When a signed-out caller opens the member-invite page and a never-existed path
-    Then each member-invite response is byte-identical to the never-existed path
-    And the signed-out refusal is byte-identical to the non-admin refusal
+    Then the member-invite page sends the signed-out caller to sign in
     And no invite is created
 
   # 24. CSRF — BOTH state-changing POSTs without a valid double-submit token are

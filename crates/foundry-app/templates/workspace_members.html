@@ -1,0 +1,24 @@
+{% extends "app_shell.html" %}
+{% block title %}Workspace members{% endblock %}
+{% block app_content %}
+<h1>Workspace members</h1>
+{% if let Some(notice) = notice %}<p role="status" data-members-notice>{{ notice }}</p>{% endif %}
+<p>These people are members of {{ workspace_name }}. <a href="/workspace/invites">Invite a member</a></p>
+<table data-workspace-members>
+  <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Actions</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr data-member="{{ row.email }}">
+      <td>{{ row.display_name }}</td>
+      <td>{{ row.email }}</td>
+      <td>{{ row.role }}{% if row.is_owner %} (owner){% endif %}</td>
+      <td>{% if row.removable %}<form method="post" action="{{ remove_path }}" data-remove-member>
+        <input type="hidden" name="_csrf" value="{{ csrf }}">
+        <input type="hidden" name="email" value="{{ row.email }}">
+        <button type="submit" aria-label="Remove {{ row.display_name }} from {{ workspace_name }}">Remove</button>
+      </form>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

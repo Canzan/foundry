@@ -69,9 +69,9 @@ pub struct ProvisionForm {
 /// `GET /admin/instance/workspaces` — the instance super-admin DASHBOARD: the
 /// full-page (no-JS) entry point of the surface (web-provisioning-flow 01-02,
 /// ADR-001 / D1). Resolves the signed-in INSTANCE super-admin from the session
-/// (`require_instance_admin`); a signed-out caller OR a signed-in non-super-admin
-/// gets the SHIPPED non-enumerable uniform 404 (`resource_not_found_page`,
-/// ADR-002) — byte-identical to a never-existed path. On a pass it renders the
+/// (`require_instance_admin`); a signed-out caller is sent to sign in, and a
+/// signed-in non-super-admin gets the SHIPPED non-enumerable uniform 404
+/// (`resource_not_found_page`, ADR-002 as amended) — byte-identical to a never-existed path. On a pass it renders the
 /// existing-workspace list (the thin `list_workspaces` read, D4) plus BOTH
 /// state-changing forms (provision + grant), each carrying the double-submit
 /// `_csrf` field the surrounding `csrf_middleware` enforces on the POST.
@@ -80,8 +80,9 @@ pub async fn show_dashboard(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some(user) = require_instance_admin(&state, &session).await else {
-        return resource_not_found_page();
+    let user = match require_instance_admin(&state, &session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     render_dashboard(&state, &user, &headers, ProvisionFormEcho::blank()).await
 }
@@ -245,9 +246,9 @@ fn html_with_optional_cookie(html: String, set_cookie: Option<String>) -> Respon
 /// CSRF is enforced by the surrounding `csrf::csrf_middleware` (a POST with no
 /// valid `_csrf` is refused BEFORE this handler runs — ADR-002 / G5). The handler
 /// resolves the signed-in INSTANCE super-admin from the session
-/// (`require_instance_admin`); a signed-out caller OR a signed-in non-super-admin
-/// gets the SHIPPED non-enumerable uniform 404 (`resource_not_found_page`,
-/// ADR-002) — byte-identical to a never-existed path, no 403/401/redirect oracle.
+/// (`require_instance_admin`); a signed-out caller is sent to sign in, and a
+/// signed-in non-super-admin gets the SHIPPED non-enumerable uniform 404
+/// (`resource_not_found_page`, ADR-002 as amended) — byte-identical to a never-existed path.
 /// On a pass it drives the SHIPPED `Services::provision_workspace` use-case (which
 /// re-checks `is_instance_admin`, defence-in-depth), emails the first-admin invite
 /// link best-effort (the member-invite idiom — a delivery problem never fails the
@@ -259,8 +260,9 @@ pub async fn submit_provision(
     headers: HeaderMap,
     axum::extract::Form(form): axum::extract::Form<ProvisionForm>,
 ) -> Response {
-    let Some(admin) = require_instance_admin(&state, &session).await else {
-        return resource_not_found_page();
+    let admin = match require_instance_admin(&state, &session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     // The name is looked at only AFTER the authz gate, so a non-admin keeps the
     // uniform 404 whatever the name (D8). A refusal never logs the raw name (DDD-11).
@@ -285,9 +287,12 @@ pub async fn submit_provision(
     let services = foundry_services::Services::new(state.store.clone());
     match services.provision_workspace(request).await {
         Ok(provisioned) => {
-            let invite_link = match build_invite_link(&state, &provisioned) {
-                Ok(link) => link,
-                Err(err) => return internal_error("sign invite link", err),
+            let invite_link = match provisioned.invite_id {
+                Some(invite_id) => match build_invite_link(&state, invite_id, &provisioned) {
+                    Ok(link) => Some(link),
+                    Err(err) => return internal_error("sign invite link", err),
+                },
+                None => None,
             };
             let first_admin_email = form.email.trim().to_string();
 
@@ -302,11 +307,19 @@ pub async fn submit_provision(
                 &first_admin_email,
                 provisioned.workspace_id,
             );
-            let body = format!(
-                "You are the first admin of the new {shown_name} Foundry workspace. \
-                 Accept the invitation here:\n\n{invite_link}\n\nThis link is valid \
-                 for {INVITE_TTL_DAYS} days.{unsubscribe_line}",
-            );
+            let body = match &invite_link {
+                Some(link) => format!(
+                    "You are the first admin of the new {shown_name} Foundry workspace. \
+                     Accept the invitation here:\n\n{link}\n\nThis link is valid \
+                     for {INVITE_TTL_DAYS} days.{unsubscribe_line}",
+                ),
+                None => format!(
+                    "You are the first admin of the new {shown_name} Foundry workspace. \
+                     Sign in with your account and switch to {shown_name}:\n\n\
+                     {}/sign-in{unsubscribe_line}",
+                    state.public_url.trim_end_matches('/'),
+                ),
+            };
             let notification = crate::notify::Notification {
                 event: crate::notify::NotificationEvent::WorkspaceInvite,
                 recipient: first_admin_email.clone(),
@@ -364,9 +377,9 @@ pub struct GrantForm {
 /// CSRF is enforced by the surrounding `csrf::csrf_middleware` (a POST with no
 /// valid `_csrf` is refused BEFORE this handler runs — ADR-002 / G5). The handler
 /// resolves the signed-in INSTANCE super-admin from the session
-/// (`require_instance_admin`); a signed-out caller OR a signed-in non-super-admin
-/// gets the SHIPPED non-enumerable uniform 404 (`resource_not_found_page`,
-/// ADR-002) — byte-identical to a never-existed path.
+/// (`require_instance_admin`); a signed-out caller is sent to sign in, and a
+/// signed-in non-super-admin gets the SHIPPED non-enumerable uniform 404
+/// (`resource_not_found_page`, ADR-002 as amended) — byte-identical to a never-existed path.
 ///
 /// On a pass it drives the SHIPPED grant path verbatim (the CLI's proven backend
 /// legs): resolve the operator by email (`user_id_by_email`), then record the
@@ -380,8 +393,8 @@ pub async fn submit_grant(
     session: Session,
     axum::extract::Form(form): axum::extract::Form<GrantForm>,
 ) -> Response {
-    if require_instance_admin(&state, &session).await.is_none() {
-        return resource_not_found_page();
+    if let Err(refusal) = require_instance_admin(&state, &session).await {
+        return refusal;
     }
 
     let email = form.email.trim().to_string();
@@ -409,35 +422,36 @@ pub async fn submit_grant(
 // ----------------------------------------------------------------- internals
 
 /// Resolve the signed-in INSTANCE super-admin from the session (the web analogue
-/// of the CLI's fail-closed `is_instance_admin` gate). Returns `None` — driving a
-/// SHIPPED non-enumerable uniform 404 — when there is no session OR the signed-in
-/// user is not an `instance_admins` row (ADR-002). A session-store ERROR fails
+/// of the CLI's fail-closed `is_instance_admin` gate). A signed-out visitor gets
+/// the redirect to sign in; a signed-in user who is not an `instance_admins` row
+/// gets the SHIPPED non-enumerable uniform 404 (ADR-002 as amended 2026-12-22). A session-store ERROR fails
 /// closed identically but is logged so an operator can tell a broken store from
 /// ordinary non-admin traffic (mirrors `admin_tokens::resolve_admin`).
 pub(crate) async fn require_instance_admin(
     state: &AppState,
     session: &Session,
-) -> Option<SessionUser> {
+) -> Result<SessionUser, Response> {
     let user = match session.get::<SessionUser>(SESSION_KEY_USER_ID).await {
-        Ok(maybe_user) => maybe_user?,
+        Ok(Some(user)) => user,
+        Ok(None) => return Err(crate::session::sign_in_redirect()),
         Err(err) => {
             tracing::warn!(
                 error = %err,
                 "session store error resolving super-admin for /admin/instance; failing closed (404)"
             );
-            return None;
+            return Err(resource_not_found_page());
         }
     };
     match state.store.is_instance_admin(user.user_id).await {
-        Ok(true) => Some(user),
+        Ok(true) => Ok(user),
         Err(err) => {
             tracing::warn!(
                 error = %err,
                 "is_instance_admin probe failed; failing closed (404)"
             );
-            None
+            Err(resource_not_found_page())
         }
-        _ => None,
+        Ok(false) => Err(resource_not_found_page()),
     }
 }
 
@@ -447,17 +461,18 @@ pub(crate) async fn require_instance_admin(
 /// is RENDERED for the operator to relay — there is NO accept route in v1.
 fn build_invite_link(
     state: &AppState,
+    invite_id: uuid::Uuid,
     provisioned: &foundry_services::provisioning::Provisioned,
 ) -> Result<String, foundry_auth::AuthError> {
     let token = foundry_auth::InviteToken::new(
-        provisioned.invite_id,
+        invite_id,
         provisioned.invite_expires_at,
         &state.session_secret,
     )?;
     Ok(format!(
         "{}/invites/accept?id={}&sig={}",
         state.public_url.trim_end_matches('/'),
-        provisioned.invite_id,
+        invite_id,
         urlencoding::encode(&token.signature),
     ))
 }
@@ -533,8 +548,9 @@ pub async fn submit_project_rename(
     headers: HeaderMap,
     axum::extract::Form(form): axum::extract::Form<RenameForm>,
 ) -> Response {
-    let Some(admin) = require_instance_admin(&state, &session).await else {
-        return resource_not_found_page();
+    let admin = match require_instance_admin(&state, &session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let Ok(project_id) = project_id.parse::<uuid::Uuid>() else {
         return resource_not_found_page();
@@ -589,8 +605,9 @@ pub async fn submit_workspace_rename(
     headers: HeaderMap,
     axum::extract::Form(form): axum::extract::Form<RenameForm>,
 ) -> Response {
-    let Some(admin) = require_instance_admin(&state, &session).await else {
-        return resource_not_found_page();
+    let admin = match require_instance_admin(&state, &session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let Ok(workspace_id) = workspace_id.parse::<uuid::Uuid>() else {
         return resource_not_found_page();

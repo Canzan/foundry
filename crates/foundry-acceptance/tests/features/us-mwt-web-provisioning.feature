@@ -206,12 +206,13 @@ Feature: An instance super-admin provisions a new workspace and grants super-adm
   #    The control is a path that never existed. (Evil-user.)
   # ----------------------------------------------------------------------------
   @us-mwt08 @error
-  Scenario: A signed-out request to the admin surface is refused like a path that never existed
+  # ADR-002 as amended 2026-12-22: a signed-out visitor is sent to sign in; a
+  # token-less POST is still screened by the CSRF layer like any unknown path.
+  Scenario: A signed-out request to the admin surface is sent to sign in
     Given no user is signed in on the web
     When a signed-out caller requests each /admin/instance route on the web
     And a signed-out caller requests a path that never existed on the web
-    Then every admin-surface response is refused identically to the never-existed path
-    And nothing reveals that the admin surface exists
+    Then every admin-surface page sends the signed-out caller to sign in
 
   # ----------------------------------------------------------------------------
   # 7. Non-enumerable refusal — SIGNED-IN NON-SUPER-ADMIN (ADR-002 response-mapping,
@@ -226,7 +227,6 @@ Feature: An instance super-admin provisions a new workspace and grants super-adm
     When the member requests each /admin/instance route on the web
     And the member requests a path that never existed on the web
     Then every admin-surface response is refused identically to the never-existed path
-    And the non-super-admin refusal is byte-identical to the signed-out refusal
     And nothing reveals that the admin surface exists
 
   # ----------------------------------------------------------------------------
@@ -283,3 +283,18 @@ Feature: An instance super-admin provisions a new workspace and grants super-adm
     When the first admin of "Globex" lists her issues through the membership seam
     Then she sees only "Globex" issues
     And no "Acme" issue appears
+
+  # ----------------------------------------------------------------------------
+  # 12. The first admin's email already has an account (defect fix: the provision
+  #     answered 500, because the email is unique to one user). The account that
+  #     exists becomes the first admin and owner of the new workspace and keeps
+  #     its other workspaces. No second account and no invite are made: accepting
+  #     an invite would set the account's password.
+  # ----------------------------------------------------------------------------
+  @us-mwt07 @provision-existing-account
+  Scenario: Provisioning for an email that already has an account makes that account the first admin
+    Given the super-admin is signed in on the web
+    When the super-admin submits the provision form for workspace "Globex" with first admin "Marco@Acme.com"
+    Then the web page tells that "marco@acme.com" already has an account and is the first admin of "Globex"
+    And "marco@acme.com" owns "Globex" and is still a member of "Acme"
+    And "marco@acme.com" has one account and no invite to "Globex"

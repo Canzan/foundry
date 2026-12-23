@@ -70,7 +70,7 @@ Feature: Correcting a stale project name from the instance dashboard
     Given Marco is a signed-in member who is not an instance admin
     When Marco requests the instance dashboard
     Then the answer is byte-identical to a never-existed address
-    And a signed-out visitor requesting the instance dashboard is answered identically
+    And a signed-out visitor requesting the instance dashboard is sent to sign in
 
   # -------------------------------------- US-IAPR-02 renaming without breaking anything
 
@@ -112,7 +112,7 @@ Feature: Correcting a stale project name from the instance dashboard
   @us-iapr-02 @error @security
   Scenario: A signed-out visitor cannot rename anything
     When a signed-out visitor sends a rename for "Auth v2"
-    Then the answer is byte-identical to a never-existed address
+    Then the answer sends the visitor to sign in
     And the project is still named "Auth v2" everywhere
 
   # -------------------------------------------- US-IAPR-03 refusals explain themselves

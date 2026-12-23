@@ -112,12 +112,22 @@ Feature: A team is renamed, and every link to it keeps working
 
     Examples:
       | who                  | team    |
-      | a signed-out visitor | Backend |
       | Marco                | Backend |
       | Sam                  | Backend |
       | Lena                 | General |
       | Ines                 | Backend |
       | Hugo                 | Backend |
+
+  @us-tl-05 @error @kpi @contract-shape:unbounded-preservation
+  Scenario Outline: Someone without the right cannot rename a team: a signed-out visitor is sent to sign in instead
+    When <who> submits a rename of <team> to "Platform"
+    Then the signed-out visitor is sent to sign in
+    And no team, project or membership changed
+    And Priya still finds <team>'s rename form
+
+    Examples:
+      | who                  | team    |
+      | a signed-out visitor | Backend |
 
   @us-tl-05 @error @kpi @contract-shape:unbounded-preservation
   Scenario: A rename aimed at another workspace's team or at a team that does not exist is refused the same way

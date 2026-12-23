@@ -89,8 +89,9 @@ pub async fn show_invite_form(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some((admin, workspace_name)) = require_workspace_admin(&state, &session).await else {
-        return resource_not_found_page();
+    let (admin, workspace_name) = match require_workspace_admin(&state, &session).await {
+        Ok(found) => found,
+        Err(refusal) => return refusal,
     };
     let (csrf_token, set_cookie) = ensure_csrf_cookie(&state, &headers);
     // The rail footer reuses the SAME `csrf_token` minted for the invite form (so the
@@ -123,8 +124,9 @@ pub async fn submit_invite(
     headers: HeaderMap,
     Form(form): Form<IssueForm>,
 ) -> Response {
-    let Some((admin, workspace_name)) = require_workspace_admin(&state, &session).await else {
-        return resource_not_found_page();
+    let (admin, workspace_name) = match require_workspace_admin(&state, &session).await {
+        Ok(found) => found,
+        Err(refusal) => return refusal,
     };
 
     // Mint (or reuse) the double-submit CSRF cookie ONCE for the whole surface so the
@@ -240,9 +242,11 @@ pub async fn submit_invite(
 // ------------------------------------------------ POST /workspace/members/remove
 
 /// Remove a member from the acting workspace (notification-delivery-providers
-/// US-06 — the `member_removed` trigger). Admin-gated by the SHIPPED
-/// `is_workspace_admin` (a non-admin / signed-out caller gets the non-enumerable
-/// uniform 404, NFR-1). CSRF is enforced by the surrounding `csrf_middleware`.
+/// US-06 — the `member_removed` trigger), from the Remove buttons of the
+/// workspace members page. Admin-gated by the SHIPPED `is_workspace_admin` (a
+/// signed-out visitor is sent to sign in; a non-admin gets the non-enumerable
+/// uniform 404, NFR-1). The answer is the members page again with a notice:
+/// 200 when the member was removed, 409 with the refusal when nothing changed. CSRF is enforced by the surrounding `csrf_middleware`.
 /// Performs the real state change (deletes the workspace membership and their
 /// rows on its teams, team-membership OQ-9; a team's last lead is refused with a
 /// 409 and no notification, DDD-8/DDD-11), then emits
@@ -252,10 +256,12 @@ pub async fn submit_invite(
 pub async fn submit_remove_member(
     State(state): State<AppState>,
     session: Session,
+    headers: HeaderMap,
     Form(form): Form<RemoveMemberForm>,
 ) -> Response {
-    let Some((admin, workspace_name)) = require_workspace_admin(&state, &session).await else {
-        return resource_not_found_page();
+    let (admin, workspace_name) = match require_workspace_admin(&state, &session).await {
+        Ok(found) => found,
+        Err(refusal) => return refusal,
     };
 
     let email = form.email.as_deref().map(str::trim).unwrap_or("");
@@ -296,14 +302,14 @@ pub async fn submit_remove_member(
         // to administer it. Nothing changed: a 409, and no notification.
         RemoveWorkspaceMemberOutcome::LastAdmin { person } => {
             let notice = last_admin_notice(&person.display_name, &person.email, &workspace_name);
-            return (StatusCode::CONFLICT, notice).into_response();
+            return refused(&state, &admin, &workspace_name, &headers, notice).await;
         }
         // workspace-owner (WO d3/d7): they own the workspace, and the owner stays
         // a member. Answered after `LastAdmin` and before `LastLead`. Nothing
         // changed: a 409, and no notification.
         RemoveWorkspaceMemberOutcome::IsOwner { person } => {
             let notice = owner_notice(&person.display_name);
-            return (StatusCode::CONFLICT, notice).into_response();
+            return refused(&state, &admin, &workspace_name, &headers, notice).await;
         }
         // OQ-9 (DDD-8, DDD-11): they are a team's last lead. Nothing changed: a
         // 409 in this route's plain-text family, and no notification.
@@ -313,7 +319,14 @@ pub async fn submit_remove_member(
                 email: person.email,
                 team: team_name,
             };
-            return (StatusCode::CONFLICT, notice.to_string()).into_response();
+            return refused(
+                &state,
+                &admin,
+                &workspace_name,
+                &headers,
+                notice.to_string(),
+            )
+            .await;
         }
     }
 
@@ -330,7 +343,35 @@ pub async fn submit_remove_member(
     };
     state.notifier.notify(&notification).await;
 
-    (StatusCode::OK, "member removed").into_response()
+    let notice = format!("{email} is no longer a member of {workspace_name}.");
+    crate::workspace_members::members_page(
+        &state,
+        &admin,
+        &workspace_name,
+        &headers,
+        Some(notice),
+        StatusCode::OK,
+    )
+    .await
+}
+
+/// A refused removal: nothing changed, and the members page shows why (409).
+async fn refused(
+    state: &AppState,
+    admin: &SessionUser,
+    workspace_name: &str,
+    headers: &HeaderMap,
+    notice: String,
+) -> Response {
+    crate::workspace_members::members_page(
+        state,
+        admin,
+        workspace_name,
+        headers,
+        Some(notice),
+        StatusCode::CONFLICT,
+    )
+    .await
 }
 
 // ----------------------------------------------------------------- internals
@@ -349,17 +390,19 @@ fn owner_notice(name: &str) -> String {
 
 /// Resolve the signed-in WORKSPACE ADMIN from the session (the issuance authz gate).
 /// Returns `Some((user, workspace_name))` only when there IS a session AND the user
-/// is an `admin`-role member of their acting workspace; otherwise `None` (→ the
-/// SHIPPED non-enumerable uniform 404). Fails closed on any store error.
-async fn require_workspace_admin(
+/// is an `admin`-role member of their acting workspace. A signed-out visitor gets
+/// the redirect to sign in; anyone else gets the SHIPPED non-enumerable uniform
+/// 404 (ADR-002 as amended 2026-12-22). Fails closed on any store error.
+pub(crate) async fn require_workspace_admin(
     state: &AppState,
     session: &Session,
-) -> Option<(SessionUser, String)> {
+) -> Result<(SessionUser, String), Response> {
     let user = match session.get::<SessionUser>(SESSION_KEY_USER_ID).await {
-        Ok(maybe_user) => maybe_user?,
+        Ok(Some(user)) => user,
+        Ok(None) => return Err(crate::session::sign_in_redirect()),
         Err(err) => {
             tracing::warn!(error = %err, "session store error resolving workspace admin for /workspace/invites; failing closed (404)");
-            return None;
+            return Err(resource_not_found_page());
         }
     };
     match state
@@ -368,17 +411,17 @@ async fn require_workspace_admin(
         .await
     {
         Ok(true) => {}
-        Ok(false) => return None,
+        Ok(false) => return Err(resource_not_found_page()),
         Err(err) => {
             tracing::warn!(error = %err, "is_workspace_admin probe failed; failing closed (404)");
-            return None;
+            return Err(resource_not_found_page());
         }
     }
     let workspace_name = match state.store.resolve_active_workspace(user.user_id).await {
         Ok(Some((_id, name))) => name,
-        _ => return None,
+        _ => return Err(resource_not_found_page()),
     };
-    Some((user, workspace_name))
+    Ok((user, workspace_name))
 }
 
 /// Render the member-invite form (with an optional inline error), attaching the

@@ -769,8 +769,9 @@ async fn answer_is_uniform_404(world: &mut FoundryWorld) {
     );
 }
 
-#[then(regex = r"^a signed-out visitor requesting the instance dashboard is answered identically$")]
-async fn signed_out_dashboard_identical(world: &mut FoundryWorld) {
+/// ADR-002 as amended 2026-12-22: a signed-out visitor is sent to sign in.
+#[then(regex = r"^a signed-out visitor requesting the instance dashboard is sent to sign in$")]
+async fn signed_out_dashboard_sent_to_sign_in(world: &mut FoundryWorld) {
     let http = http(world);
     let base = harness(world).base_url();
     let resp = http
@@ -778,17 +779,26 @@ async fn signed_out_dashboard_identical(world: &mut FoundryWorld) {
         .send()
         .await
         .expect("signed-out dashboard GET");
-    let status = resp.status();
-    let body = resp.text().await.unwrap_or_default();
     assert_eq!(
-        Some(status),
-        world.last_status,
-        "signed-out and non-admin refusals must share one status"
+        resp.status(),
+        StatusCode::SEE_OTHER,
+        "a signed-out visitor is sent to sign in"
     );
     assert_eq!(
-        Some(body.as_str()),
-        world.last_body.as_deref(),
-        "signed-out and non-admin refusals must be byte-identical"
+        resp.headers().get("location").and_then(|v| v.to_str().ok()),
+        Some("/sign-in"),
+        "to the sign-in page"
+    );
+}
+
+/// ADR-002 as amended 2026-12-22: the signed-out rename is sent to sign in.
+#[then(regex = r"^the answer sends the visitor to sign in$")]
+async fn answer_sends_to_sign_in(world: &mut FoundryWorld) {
+    assert_eq!(
+        world.last_status,
+        Some(StatusCode::SEE_OTHER),
+        "a signed-out visitor is sent to sign in (303); body = {:?}",
+        world.last_body
     );
 }
 

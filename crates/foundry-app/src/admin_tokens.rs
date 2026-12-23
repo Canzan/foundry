@@ -80,8 +80,9 @@ pub async fn show_index(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some(admin) = resolve_admin(&state, &session).await else {
-        return not_found();
+    let admin = match resolve_admin(&state, &session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let (csrf, set_cookie) = ensure_csrf_cookie(&state, &headers);
     let tokens = match load_token_rows(&state, &admin).await {
@@ -108,8 +109,9 @@ pub async fn submit_mint(
     headers: HeaderMap,
     axum::extract::Form(form): axum::extract::Form<MintForm>,
 ) -> Response {
-    let Some(admin) = resolve_admin(&state, &session).await else {
-        return not_found();
+    let admin = match resolve_admin(&state, &session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
 
     // Signer-absent (verifier-only binary): a clean "not enabled" page BEFORE any
@@ -215,8 +217,9 @@ pub async fn submit_revoke(
     Path(jti): Path<uuid::Uuid>,
     _form: axum::extract::RawForm,
 ) -> Response {
-    let Some(admin) = resolve_admin(&state, &session).await else {
-        return not_found();
+    let admin = match resolve_admin(&state, &session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let principal = Principal::Human {
         user_id: admin.user_id,
@@ -286,25 +289,25 @@ async fn resolve_scope(state: &AppState, admin: &SessionUser, form: &MintForm) -
     ScopeChoice::Team(resolved)
 }
 
-/// Resolve the signed-in admin from the session. Returns `None` (→ a generic,
-/// non-enumerable 404) when there is no session, the user is not a workspace
-/// member, or the user is not a workspace admin (NFR-MT-SEC-03). The service
+/// Resolve the signed-in admin from the session. A signed-out visitor gets the
+/// redirect to sign in; a user who is not a workspace member or not a workspace
+/// admin gets a generic, non-enumerable 404 (NFR-MT-SEC-03, ADR-002 as amended). The service
 /// re-checks `is_workspace_admin` too (defense in depth, DD3).
-async fn resolve_admin(state: &AppState, session: &Session) -> Option<SessionUser> {
+async fn resolve_admin(state: &AppState, session: &Session) -> Result<SessionUser, Response> {
     // A session-store ERROR (broken/misconfigured backing store) is distinct from
-    // a legitimately ABSENT session (an unauthenticated visitor). Both fail closed
-    // to the same non-enumerable `None` (→ 404, NFR-MT-SEC-03 — we never enumerate
-    // the surface), but only the store ERROR is logged so an operator can tell a
-    // broken store apart from ordinary non-admin traffic (LOW-1). The warning
-    // carries no session contents and no secret — only that a lookup errored.
+    // a legitimately ABSENT session (an unauthenticated visitor): the visitor is
+    // sent to sign in, and the store ERROR fails closed to the non-enumerable 404
+    // (NFR-MT-SEC-03) and is logged, so an operator can tell a broken store apart
+    // from ordinary traffic (LOW-1). The warning carries no session contents.
     let user = match session.get::<SessionUser>(SESSION_KEY_USER_ID).await {
-        Ok(maybe_user) => maybe_user?,
+        Ok(Some(user)) => user,
+        Ok(None) => return Err(crate::session::sign_in_redirect()),
         Err(err) => {
             tracing::warn!(
                 error = %err,
                 "session store error resolving admin for /admin/tokens; failing closed (404)"
             );
-            return None;
+            return Err(not_found());
         }
     };
     match state
@@ -312,8 +315,8 @@ async fn resolve_admin(state: &AppState, session: &Session) -> Option<SessionUse
         .is_workspace_admin(user.workspace_id, user.user_id)
         .await
     {
-        Ok(true) => Some(user),
-        _ => None,
+        Ok(true) => Ok(user),
+        _ => Err(not_found()),
     }
 }
 

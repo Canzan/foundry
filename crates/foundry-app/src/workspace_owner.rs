@@ -6,12 +6,10 @@
 //!     workspace member surface) and
 //!     crates/foundry-app/src/integrations/handlers/workspace.rs (the workspace
 //!     integrations page, which carries the way in to this page).
-//!   EXTENSION-COST: `member_invites` owns invite issuance and member removal,
-//!     whose gate answers a signed-out caller with the uniform 404; the owner
-//!     doors answer a signed-out visitor with the shipped sign-in redirect and a
-//!     signed-in non-admin with the uniform 404 (WO d6), so they carry a
-//!     different refusal contract. The integrations handlers own the
-//!     connections of a workspace, not who owns it.
+//!   EXTENSION-COST: `member_invites` owns invite issuance and member removal;
+//!     the owner doors write a different fact, through their own store call
+//!     (WO d4). The integrations handlers own the connections of a workspace,
+//!     not who owns it.
 //!
 //! The doors, both gated on the shipped `is_workspace_admin`:
 //!   GET  /workspace/owner — the owner line (nothing when the workspace has no
@@ -34,13 +32,12 @@
 
 use crate::bootstrap::{resource_not_found_page, SessionUser};
 use crate::csrf::ensure_csrf_cookie;
-use crate::session::SESSION_KEY_USER_ID;
 use crate::AppState;
 use askama::Template;
 use axum::extract::{Form, State};
 use axum::http::header::{HeaderMap, HeaderValue, SET_COOKIE};
 use axum::http::StatusCode;
-use axum::response::{Html, IntoResponse, Redirect, Response};
+use axum::response::{Html, IntoResponse, Response};
 use foundry_store::SetWorkspaceOwnerOutcome;
 use tower_sessions::Session;
 
@@ -186,14 +183,7 @@ async fn require_workspace_admin(
     state: &AppState,
     session: &Session,
 ) -> Result<SessionUser, Response> {
-    let Some(user) = session
-        .get::<SessionUser>(SESSION_KEY_USER_ID)
-        .await
-        .ok()
-        .flatten()
-    else {
-        return Err(Redirect::to("/sign-in").into_response());
-    };
+    let user = crate::session::require_signed_in(session).await?;
     match state
         .store
         .is_workspace_admin(user.workspace_id, user.user_id)

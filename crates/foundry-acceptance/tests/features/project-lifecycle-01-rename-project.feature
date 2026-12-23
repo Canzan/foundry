@@ -181,12 +181,22 @@ Feature: A team's lead or a workspace admin renames a project from the team's pa
 
     Examples:
       | who                  | project           |
-      | a signed-out visitor | Identity Platform |
       | Marco                | Identity Platform |
       | Sam                  | Identity Platform |
       | Lena                 | Reading List      |
       | Ines                 | Identity Platform |
       | Hugo                 | Identity Platform |
+
+  @us-pl-01 @error @kpi @contract-shape:unbounded-preservation
+  Scenario Outline: Only the team's lead or a workspace admin can rename a project: a signed-out visitor is sent to sign in instead
+    When <who> submits a rename of the project <project> to "Renamed by mistake"
+    Then the signed-out visitor is sent to sign in
+    And no project, issue or record changed
+    And Priya still finds the rename form of <project>
+
+    Examples:
+      | who                  | project           |
+      | a signed-out visitor | Identity Platform |
 
   @us-pl-01 @error @kpi @contract-shape:unbounded-preservation
   Scenario Outline: A rename aimed at another workspace's project or at a project that does not exist is refused the same way

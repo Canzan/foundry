@@ -797,3 +797,24 @@ async fn other_server_speaks_again(world: &mut FoundryWorld) {
 async fn other_server_quiet_between_words(world: &mut FoundryWorld) {
     iis::given_other_server_quiet_between_words(world).await;
 }
+
+/// ADR-002 as amended 2026-12-22: a signed-out visitor is sent to sign in.
+#[then(regex = r"^a signed-out visitor is sent to sign in$")]
+///
+/// A page answers with the 303 itself; a posted door's answer is followed (as
+/// a browser would), so it ends on the sign-in page.
+async fn signed_out_sent_to_sign_in(world: &mut FoundryWorld) {
+    let answer = world
+        .eip
+        .when_answer
+        .clone()
+        .expect("the When step produced an answer");
+    let redirected =
+        answer.status.as_u16() == 303 && answer.location.as_deref() == Some("/sign-in");
+    let landed = answer.status.is_success() && answer.path == "/sign-in";
+    assert!(
+        redirected || landed,
+        "a signed-out visitor is sent to sign in; {}",
+        crate::support::team_membership::describe(&answer)
+    );
+}

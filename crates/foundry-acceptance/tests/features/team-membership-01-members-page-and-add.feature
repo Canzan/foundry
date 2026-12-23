@@ -104,10 +104,20 @@ Feature: A workspace admin sees who is on a team and puts a workspace member on 
 
     Examples:
       | who                  | team    |
-      | a signed-out visitor | Backend |
       | Marco                | Backend |
       | Lena                 | General |
       | Hugo                 | Backend |
+
+  @us-tm-01 @error @kpi @contract-shape:unbounded-preservation
+  Scenario Outline: Someone who may not see a team's members gets the page that never existed: a signed-out visitor is sent to sign in instead
+    When <who> asks for the members page of <team>
+    Then the signed-out visitor is sent to sign in
+    And no one's membership changed
+    And Priya still finds <team>'s members page
+
+    Examples:
+      | who                  | team    |
+      | a signed-out visitor | Backend |
 
   @us-tm-01 @error @kpi @contract-shape:unbounded-preservation
   Scenario: Another workspace's team and a team that does not exist look the same from Canzan Labs
@@ -118,9 +128,9 @@ Feature: A workspace admin sees who is on a team and puts a workspace member on 
     Then the answer is the page that never existed
 
   @us-tm-01 @error @contract-shape:unbounded-preservation
-  Scenario: A signed-out visitor learns nothing from the teams page
+  Scenario: A signed-out visitor is sent to sign in from the teams page
     When a signed-out visitor opens the teams page
-    Then the answer is the page that never existed
+    Then the signed-out visitor is sent to sign in
     And Priya's teams page still lists Backend
 
   # ------------------------------------------------------------------- US-TM-02
@@ -181,11 +191,21 @@ Feature: A workspace admin sees who is on a team and puts a workspace member on 
 
     Examples:
       | who                  | team    |
-      | a signed-out visitor | General |
       | Marco                | General |
       | Sam                  | Backend |
       | Lena                 | General |
       | Hugo                 | Backend |
+
+  @us-tm-02 @error @kpi @contract-shape:unbounded-preservation
+  Scenario Outline: Someone without the right cannot add anyone to a team: a signed-out visitor is sent to sign in instead
+    When <who> submits an add of Tomás Rivera to <team>
+    Then the signed-out visitor is sent to sign in
+    And no one's membership changed
+    And Priya still finds <team>'s members page
+
+    Examples:
+      | who                  | team    |
+      | a signed-out visitor | General |
 
   @us-tm-02 @error @kpi @contract-shape:unbounded-preservation
   Scenario: An add aimed at another workspace's team or at a team that does not exist is refused the same way

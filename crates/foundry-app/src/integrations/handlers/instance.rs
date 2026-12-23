@@ -64,7 +64,7 @@
 
 use super::secrets_key::{key_door, KeyOffer, NO_SECRETS_KEY, SECRETS_KEY_GENERATED};
 use super::{reinstall, render};
-use crate::bootstrap::{resource_not_found_page, SessionUser};
+use crate::bootstrap::SessionUser;
 use crate::csrf::ensure_csrf_cookie;
 use crate::integrations::keys::{KeyFile, KeyMode, NoKeyReason};
 use crate::integrations::secrets_key_rotation::{LiveOpeners, SavedCredentials, UnopenableOffer};
@@ -904,8 +904,9 @@ pub async fn show_instance(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some(user) = crate::instance_admin::require_instance_admin(&state, &session).await else {
-        return resource_not_found_page();
+    let user = match crate::instance_admin::require_instance_admin(&state, &session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let notice = SavedNotice::taken_from(&session)
         .await
@@ -941,8 +942,9 @@ pub async fn save_slack_app(
     headers: HeaderMap,
     body: Bytes,
 ) -> Response {
-    let Some(user) = crate::instance_admin::require_instance_admin(&state, &session).await else {
-        return resource_not_found_page();
+    let user = match crate::instance_admin::require_instance_admin(&state, &session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let fields: Vec<(String, String)> = serde_urlencoded::from_bytes(&body).unwrap_or_default();
     let submission = SlackSubmission::from_fields(&fields);
@@ -990,8 +992,9 @@ pub async fn show_slack_confirm(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some(user) = crate::instance_admin::require_instance_admin(&state, &session).await else {
-        return resource_not_found_page();
+    let user = match crate::instance_admin::require_instance_admin(&state, &session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let store = StoreCapabilities::new(state.store.clone());
     let integrations = state.integrations.current();
@@ -1036,8 +1039,9 @@ pub async fn confirm_slack_app(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some(user) = crate::instance_admin::require_instance_admin(&state, &session).await else {
-        return resource_not_found_page();
+    let user = match crate::instance_admin::require_instance_admin(&state, &session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     match apply_held_slack(&state, user.user_id).await {
         SaveAnswer::Stored(saved) => saved.answered(&session).await,
@@ -1067,8 +1071,9 @@ pub async fn show_slack_remove(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some(user) = crate::instance_admin::require_instance_admin(&state, &session).await else {
-        return resource_not_found_page();
+    let user = match crate::instance_admin::require_instance_admin(&state, &session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let integrations = state.integrations.current();
     if !removable(&integrations) {
@@ -1113,8 +1118,9 @@ pub async fn remove_slack_app(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some(user) = crate::instance_admin::require_instance_admin(&state, &session).await else {
-        return resource_not_found_page();
+    let user = match crate::instance_admin::require_instance_admin(&state, &session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     match remove_slack(&state, user.user_id).await {
         Some(removed) => removed.answered(&session).await,

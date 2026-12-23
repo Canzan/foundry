@@ -12,9 +12,7 @@
 //!   member's choices replace theirs; a choice for a project they cannot
 //!   open gets the uniform 404 and saves nothing.
 
-use crate::bootstrap::SessionUser;
 use crate::email_stop::StopLinks;
-use crate::session::SESSION_KEY_USER_ID;
 use crate::AppState;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
@@ -275,8 +273,9 @@ pub async fn save(
     headers: HeaderMap,
     Form(fields): Form<Vec<(String, String)>>,
 ) -> Response {
-    let Ok(Some(user)) = session.get::<SessionUser>(SESSION_KEY_USER_ID).await else {
-        return crate::bootstrap::resource_not_found_page();
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let Some(choices) = parse_choices(&fields) else {
         return crate::bootstrap::resource_not_found_page();

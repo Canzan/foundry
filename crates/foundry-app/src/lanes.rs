@@ -22,8 +22,7 @@
 //!     form: 422 bare `error_fragment` (marker `delete-lane-error`) into
 //!     `[data-error-slot]`; `NotFound`: the uniform 404.
 
-use crate::bootstrap::{resource_not_found_page, SessionUser};
-use crate::session::SESSION_KEY_USER_ID;
+use crate::bootstrap::resource_not_found_page;
 use crate::AppState;
 use askama::Template;
 use axum::extract::{Form, Path, State};
@@ -54,8 +53,9 @@ pub async fn show_delete_lane_dialog(
     headers: HeaderMap,
     Path((team_slug, project_slug, lane_slug)): Path<(String, String, String)>,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return resource_not_found_page();
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let principal = Principal::Human {
         user_id: user.user_id,
@@ -116,8 +116,9 @@ pub async fn submit_delete_lane(
     Path((team_slug, project_slug, lane_slug)): Path<(String, String, String)>,
     Form(form): Form<DeleteLaneForm>,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return resource_not_found_page();
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let principal = Principal::Human {
         user_id: user.user_id,
@@ -171,14 +172,6 @@ fn validation_fragment(message: &str) -> Response {
     .render()
     .expect("error_fragment.html renders from a fully-resolved, infallible view-model");
     (StatusCode::UNPROCESSABLE_ENTITY, Html(body)).into_response()
-}
-
-async fn signed_in_user(session: &Session) -> Option<SessionUser> {
-    session
-        .get::<SessionUser>(SESSION_KEY_USER_ID)
-        .await
-        .ok()
-        .flatten()
 }
 
 fn internal_error<E: std::fmt::Display>(label: &str, err: E) -> Response {
@@ -271,13 +264,17 @@ fn lane_insert_action(team_slug: &str, project_slug: &str, lane_slug: &str, side
     format!("/team/{team_slug}/project/{project_slug}/lanes/{lane_slug}/insert/{side}")
 }
 
-/// The signed-in principal, or `None` → the uniform 404. Shared by all four
-/// handlers so the signed-out arm cannot diverge between them.
-async fn lane_principal(session: &Session) -> Option<Principal> {
-    signed_in_user(session).await.map(|user| Principal::Human {
-        user_id: user.user_id,
-        workspace_id: user.workspace_id,
-    })
+/// The signed-in principal, or the answer to give instead (a signed-out
+/// visitor is sent to sign in; a session store error is the uniform 404).
+/// Shared by all four handlers so the signed-out arm cannot diverge between
+/// them.
+async fn lane_principal(session: &Session) -> Result<Principal, Response> {
+    crate::session::require_signed_in(session)
+        .await
+        .map(|user| Principal::Human {
+            user_id: user.user_id,
+            workspace_id: user.workspace_id,
+        })
 }
 
 /// The `{side}` path segment. Anything but `before`/`after` resolves to
@@ -317,8 +314,9 @@ pub async fn show_edit_lane_dialog(
     headers: HeaderMap,
     Path((team_slug, project_slug, lane_slug)): Path<(String, String, String)>,
 ) -> Response {
-    let Some(principal) = lane_principal(&session).await else {
-        return resource_not_found_page();
+    let principal = match lane_principal(&session).await {
+        Ok(principal) => principal,
+        Err(refusal) => return refusal,
     };
     let view = match foundry_services::lanes::edit_lane_dialog(
         &state.store,
@@ -357,8 +355,9 @@ pub async fn submit_edit_lane(
     Path((team_slug, project_slug, lane_slug)): Path<(String, String, String)>,
     Form(form): Form<EditLaneForm>,
 ) -> Response {
-    let Some(principal) = lane_principal(&session).await else {
-        return resource_not_found_page();
+    let principal = match lane_principal(&session).await {
+        Ok(principal) => principal,
+        Err(refusal) => return refusal,
     };
     match foundry_services::lanes::rename_lane(
         &state.store,
@@ -393,8 +392,9 @@ pub async fn show_insert_lane_dialog(
     headers: HeaderMap,
     Path((team_slug, project_slug, lane_slug, side)): Path<(String, String, String, String)>,
 ) -> Response {
-    let Some(principal) = lane_principal(&session).await else {
-        return resource_not_found_page();
+    let principal = match lane_principal(&session).await {
+        Ok(principal) => principal,
+        Err(refusal) => return refusal,
     };
     let Some(side_view) = parse_lane_side(&side) else {
         return resource_not_found_page();
@@ -455,8 +455,9 @@ pub async fn submit_move_lane(
     Path((team_slug, project_slug, lane_slug)): Path<(String, String, String)>,
     Form(form): Form<MoveLaneForm>,
 ) -> Response {
-    let Some(principal) = lane_principal(&session).await else {
-        return resource_not_found_page();
+    let principal = match lane_principal(&session).await {
+        Ok(principal) => principal,
+        Err(refusal) => return refusal,
     };
     // An absent or empty `before` means "place last" (D7) — an empty form field
     // and an omitted one must mean the same thing, since a browser sends the
@@ -494,8 +495,9 @@ pub async fn submit_insert_lane(
     Path((team_slug, project_slug, lane_slug, side)): Path<(String, String, String, String)>,
     Form(form): Form<InsertLaneForm>,
 ) -> Response {
-    let Some(principal) = lane_principal(&session).await else {
-        return resource_not_found_page();
+    let principal = match lane_principal(&session).await {
+        Ok(principal) => principal,
+        Err(refusal) => return refusal,
     };
     let Some(side_view) = parse_lane_side(&side) else {
         return resource_not_found_page();

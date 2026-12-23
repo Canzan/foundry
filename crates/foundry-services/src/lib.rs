@@ -696,7 +696,10 @@ pub mod provisioning {
     pub struct Provisioned {
         pub workspace_id: uuid::Uuid,
         pub admin_user_id: uuid::Uuid,
-        pub invite_id: uuid::Uuid,
+        /// The first-admin invite, or `None` when the email already had an
+        /// account: that user signs in with it and gets no invite, since
+        /// accepting one would set their password.
+        pub invite_id: Option<uuid::Uuid>,
         pub invite_expires_at: time::OffsetDateTime,
     }
 
@@ -707,7 +710,8 @@ pub mod provisioning {
     ///   (the CLI maps this to a "not authorized" exit; the refusal is
     ///   observationally independent of whether the target already exists).
     /// - otherwise the workspace + admin + invite commit atomically (the store
-    ///   transaction mirrors `create_initial_workspace`).
+    ///   transaction mirrors `create_initial_workspace`). An email that already
+    ///   has an account makes that account the first admin, with no invite.
     pub async fn provision_workspace(
         store: &Store,
         request: ProvisionRequest<'_>,
@@ -729,7 +733,7 @@ pub mod provisioning {
         let admin_user_id = uuid::Uuid::now_v7();
         let invite_id = uuid::Uuid::now_v7();
 
-        store
+        let first_admin = store
             .provision_workspace(
                 workspace_id,
                 request.workspace_name.as_str(),
@@ -744,6 +748,10 @@ pub mod provisioning {
             .await
             .map_err(|_| ServiceError::Internal)?;
 
+        let (admin_user_id, invite_id) = match first_admin {
+            foundry_store::ProvisionedFirstAdmin::NewUser => (admin_user_id, Some(invite_id)),
+            foundry_store::ProvisionedFirstAdmin::ExistingUser { user_id } => (user_id, None),
+        };
         Ok(Provisioned {
             workspace_id,
             admin_user_id,

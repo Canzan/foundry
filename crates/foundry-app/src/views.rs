@@ -1741,8 +1741,9 @@ pub struct InstanceProvisionedFragment {
     /// The first admin's email (auto-escaped) — `data-first-admin-email`.
     pub first_admin_email: String,
     /// The signed, already-URL-encoded first-admin invite link; embedded verbatim
-    /// via `|safe` — `data-first-admin-invite-link` marker.
-    pub invite_link: String,
+    /// via `|safe` — `data-first-admin-invite-link` marker. `None` when the email
+    /// already had an account: that user signs in with it, and no invite exists.
+    pub invite_link: Option<String>,
     /// navigation-bar-linear-ui: the shared sidebar carrier, assembled once per
     /// page via `NavContext::home_for`. `app_shell.html` injects
     /// `partials/sidebar.html`, which reads `nav.*`.

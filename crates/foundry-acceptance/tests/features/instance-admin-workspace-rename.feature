@@ -163,7 +163,7 @@ Feature: Correcting a stale workspace name from the instance dashboard, with the
   @us-iawr-01 @error @security @real-io @contract-shape:unbounded-preservation
   Scenario: A signed-out visitor cannot rename a workspace
     When a signed-out visitor sends a rename for workspace "Bailey Family"
-    Then the answer is byte-identical to a never-existed address
+    Then the answer sends the visitor to sign in
     And workspace "Bailey Family" is unchanged with no rename on record
 
   @us-iawr-01 @error @security @real-io @contract-shape:unbounded-preservation

@@ -269,6 +269,20 @@ async fn is_told(world: &mut FoundryWorld, copy: String) {
     tm::then_is_told(world, &copy);
 }
 
+/// A signed-out visitor at a page or form that needs sign-in is sent to sign in
+/// (303 to /sign-in); only a signed-in caller without the right gets the page
+/// that never existed (ADR-002 as amended 2026-12-22).
+#[then(regex = r"^the signed-out visitor is sent to sign in$")]
+async fn signed_out_sent_to_sign_in(world: &mut FoundryWorld) {
+    let answer = tm::last(world);
+    assert_eq!(
+        (answer.status.as_u16(), answer.location.as_deref()),
+        (303, Some("/sign-in")),
+        "a signed-out visitor is sent to sign in; {}",
+        tm::describe(answer)
+    );
+}
+
 #[then(regex = r"^the answer is the page that never existed$")]
 async fn never_existed(world: &mut FoundryWorld) {
     tm::then_never_existed(world).await;

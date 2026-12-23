@@ -34,6 +34,8 @@ pub enum NavSection {
     Work,
     /// `/workspace/invites` — the invite form and its "invite sent" render.
     Invites,
+    /// `/workspace/members` — the workspace members page and its removal render.
+    Members,
     /// `/admin/tokens` — every machine-token render of that surface.
     Tokens,
 }
@@ -61,10 +63,14 @@ impl NavSection {
     /// section, because one of those four would forget it.
     fn offered_mark(self, is_workspace_admin: bool) -> Self {
         match self {
-            Self::Invites | Self::Tokens if !is_workspace_admin => Self::Home,
-            Self::Home | Self::Board | Self::Teams | Self::Work | Self::Invites | Self::Tokens => {
-                self
-            }
+            Self::Invites | Self::Members | Self::Tokens if !is_workspace_admin => Self::Home,
+            Self::Home
+            | Self::Board
+            | Self::Teams
+            | Self::Work
+            | Self::Invites
+            | Self::Members
+            | Self::Tokens => self,
         }
     }
 }
@@ -238,6 +244,26 @@ impl NavContext {
         .await
     }
 
+    /// Assemble the `Members`-section rail for `/workspace/members`. Same
+    /// identity resolution as [`Self::home_for`].
+    pub(crate) async fn members_for(
+        state: &crate::AppState,
+        user_id: uuid::Uuid,
+        workspace_id: uuid::Uuid,
+        is_instance_admin: bool,
+        csrf: String,
+    ) -> Self {
+        Self::resolved(
+            state,
+            user_id,
+            workspace_id,
+            is_instance_admin,
+            csrf,
+            NavSection::Members,
+        )
+        .await
+    }
+
     /// Assemble the `Tokens`-section rail for `/admin/tokens`
     /// (ui-nav-polish P1). Same identity resolution as [`Self::home_for`].
     pub(crate) async fn tokens_for(
@@ -321,6 +347,11 @@ impl NavContext {
     /// Whether the Invite-a-member primary item is the current page.
     pub fn is_invites(&self) -> bool {
         self.active == NavSection::Invites
+    }
+
+    /// Whether the Members primary item is the current page.
+    pub fn is_members(&self) -> bool {
+        self.active == NavSection::Members
     }
 
     /// Whether the Machine-tokens primary item is the current page.
@@ -535,6 +566,7 @@ mod tests {
             NavSection::Teams,
             NavSection::Work,
             NavSection::Invites,
+            NavSection::Members,
             NavSection::Tokens,
         ] {
             let nav = nav_with("Acme", active);
@@ -543,6 +575,7 @@ mod tests {
                 + usize::from(nav.is_teams())
                 + usize::from(nav.is_work())
                 + usize::from(nav.is_invites())
+                + usize::from(nav.is_members())
                 + usize::from(nav.is_tokens());
             assert_eq!(
                 current, 1,
@@ -580,6 +613,8 @@ mod tests {
             (NavSection::Work, true, NavSection::Work),
             (NavSection::Invites, false, NavSection::Home),
             (NavSection::Invites, true, NavSection::Invites),
+            (NavSection::Members, false, NavSection::Home),
+            (NavSection::Members, true, NavSection::Members),
             (NavSection::Tokens, false, NavSection::Home),
             (NavSection::Tokens, true, NavSection::Tokens),
         ];
@@ -596,6 +631,7 @@ mod tests {
                 + usize::from(nav.is_teams())
                 + usize::from(nav.is_work())
                 + usize::from(nav.is_invites())
+                + usize::from(nav.is_members())
                 + usize::from(nav.is_tokens());
             assert_eq!(
                 current, 1,
@@ -603,7 +639,10 @@ mod tests {
                  exactly one primary item, got {current}"
             );
             let offered = is_workspace_admin
-                || !matches!(nav.active, NavSection::Invites | NavSection::Tokens);
+                || !matches!(
+                    nav.active,
+                    NavSection::Invites | NavSection::Members | NavSection::Tokens
+                );
             assert!(
                 offered,
                 "the reconciled mark {:?} must be a member the rail offers an identity with \

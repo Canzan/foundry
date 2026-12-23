@@ -88,10 +88,20 @@ Feature: A workspace admin changes who leads a team, and a team never loses its 
 
     Examples:
       | who                  |
-      | a signed-out visitor |
       | Marco                |
       | Sam                  |
       | Hugo                 |
+
+  @us-tm-03 @error @kpi @contract-shape:unbounded-preservation
+  Scenario Outline: Someone without the right cannot change a role: a signed-out visitor is sent to sign in instead
+    When <who> submits making Sam Okafor a lead of Backend
+    Then the signed-out visitor is sent to sign in
+    And no one's membership changed
+    And Priya still finds Backend's members page
+
+    Examples:
+      | who                  |
+      | a signed-out visitor |
 
   @us-tm-03 @error @kpi @contract-shape:unbounded-preservation
   Scenario Outline: A role change naming someone outside the workspace, or no one, is refused

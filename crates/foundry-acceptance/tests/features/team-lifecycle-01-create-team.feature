@@ -130,11 +130,21 @@ Feature: A workspace admin creates a team, leads it, and starts a project on it
 
     Examples:
       | who                  |
-      | a signed-out visitor |
       | Marco                |
       | Sam                  |
       | Lena                 |
       | Ines                 |
+
+  @us-tl-01 @error @kpi @contract-shape:unbounded-preservation
+  Scenario Outline: Only a workspace admin can create a team: a signed-out visitor is sent to sign in instead
+    When <who> submits a team create named "Platform"
+    Then the signed-out visitor is sent to sign in
+    And no team, project or membership changed
+    And Priya's teams page still offers creating a team
+
+    Examples:
+      | who                  |
+      | a signed-out visitor |
 
   @us-tl-01 @edge @kpi @contract-shape:bounded-change
   Scenario: Another workspace's admin creates a team in their own workspace only, and Canzan Labs never sees it

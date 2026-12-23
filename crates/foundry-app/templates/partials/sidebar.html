@@ -58,18 +58,19 @@
        that no type can refuse — which is why `cargo xtask check-arch` reads this
        file for it (mark-carrier).
 
-       TWO OF THEM ARE OFFERED BY RIGHT. `/workspace/invites` and `/admin/tokens`
-       answer every operator but a workspace admin with the same non-enumerable
-       404 they always have, so offering the links to everyone advertised a
+       THREE OF THEM ARE OFFERED BY RIGHT. `/workspace/members`, `/workspace/invites` and `/admin/tokens`
+       answer every signed-in operator but a workspace admin with the same
+       non-enumerable 404, so offering the links to everyone advertised a
        surface the application then refused. They take the SAME
        `nav.is_workspace_admin` condition the Integrations item below already
        uses — the one fact `NavContext` carries from the single `nav_identity`
-       read (ADR-IW-002), which is the fact those two gates read as well. On a
+       read (ADR-IW-002), which is the fact those three gates read as well. On a
        failed identity lookup the neutral identity reports false, so the rail
        fails closed and offers only what opens. `/teams` keeps no condition: it
        needs a session and nothing more. #}
     <a class="sidebar__item{% if nav.is_teams() %} sidebar__item--active{% endif %}" href="/teams"{% if nav.is_teams() %} aria-current="page"{% endif %}><svg class="sidebar__icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg><span class="sidebar__label">Teams</span></a>
     <a class="sidebar__item{% if nav.is_work() %} sidebar__item--active{% endif %}" href="/work"{% if nav.is_work() %} aria-current="page"{% endif %}><svg class="sidebar__icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.996.398-.996.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/></svg><span class="sidebar__label">Work map</span></a>
+    {% if nav.is_workspace_admin %}<a class="sidebar__item{% if nav.is_members() %} sidebar__item--active{% endif %}" href="/workspace/members"{% if nav.is_members() %} aria-current="page"{% endif %}><svg class="sidebar__icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="sidebar__label">Members</span></a>{% endif %}
     {% if nav.is_workspace_admin %}<a class="sidebar__item{% if nav.is_invites() %} sidebar__item--active{% endif %}" href="/workspace/invites"{% if nav.is_invites() %} aria-current="page"{% endif %}><svg class="sidebar__icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg><span class="sidebar__label">Invite a member</span></a>{% endif %}
     {% if nav.is_workspace_admin %}<a class="sidebar__item{% if nav.is_tokens() %} sidebar__item--active{% endif %}" href="/admin/tokens"{% if nav.is_tokens() %} aria-current="page"{% endif %}><svg class="sidebar__icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg><span class="sidebar__label">Machine tokens</span></a>{% endif %}
   </nav>

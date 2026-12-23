@@ -210,10 +210,10 @@ Feature: An instance admin turns on Slack and Matrix for this Foundry in the bro
       | Lena                 | opens the instance integrations page | gets the same not-found page any unknown address gets |
       | Sam                  | opens the instance integrations page | gets the same not-found page any unknown address gets |
       | Marco                | opens the instance integrations page | gets the same not-found page any unknown address gets |
-      | a signed-out visitor | opens the instance integrations page | gets the same not-found page any unknown address gets |
+      | a signed-out visitor | opens the instance integrations page | is sent to sign in                                     |
       | Tomás                | posts a generate request             | gets the same not-found page any unknown address gets |
       | Tomás                | posts a Slack app save request       | gets the same not-found page any unknown address gets |
-      | a signed-out visitor | posts a generate request             | gets the same not-found page any unknown address gets |
+      | a signed-out visitor | posts a generate request             | is sent to sign in                                     |
 
   # ------------------------------------------------------------------ US-IIS-02
 

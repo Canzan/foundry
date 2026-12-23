@@ -68,7 +68,12 @@ const EVERY_OPERATOR: [&str; 6] = [
     "Settings",
     "Keyboard shortcuts",
 ];
-const FOR_A_WORKSPACE_ADMIN: [&str; 3] = ["Invite a member", "Machine tokens", "Integrations"];
+const FOR_A_WORKSPACE_ADMIN: [&str; 4] = [
+    "Members",
+    "Invite a member",
+    "Machine tokens",
+    "Integrations",
+];
 const FOR_AN_INSTANCE_ADMIN: &str = "Instance admin";
 const ALWAYS_LAST: &str = "Sign out";
 

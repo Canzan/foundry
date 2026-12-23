@@ -1011,12 +1011,8 @@ async fn member_signed_in_not_super_admin(world: &mut FoundryWorld, email: Strin
 /// signed-in ordinary member to EVERY /admin/instance/… route (GET dashboard +
 /// both POSTs), recording each (route, status, body) refusal in
 /// `mwt6_admin_surface_refusals` (so the SHARED `every admin-surface response is
-/// refused identically to the never-existed path` Then asserts it). In the SAME
-/// step, ALSO drive a SIGNED-OUT caller to every route, capturing the signed-out
-/// refusal baseline in `mwt6_signed_out_refusals` — the cross-cause control the
-/// `non-super-admin refusal is byte-identical to the signed-out refusal` Then
-/// compares against. Driving both here keeps the two refusal causes paired
-/// per-route so the byte-identity is asserted route-for-route, not in aggregate.
+/// refused identically to the never-existed path` Then asserts it). A signed-out
+/// caller is sent to sign in instead (ADR-002 as amended 2026-12-22).
 #[when(regex = r#"^the member requests each /admin/instance route on the web$"#)]
 async fn member_requests_each_admin_route(world: &mut FoundryWorld) {
     let member = world
@@ -1024,17 +1020,10 @@ async fn member_requests_each_admin_route(world: &mut FoundryWorld) {
         .clone()
         .expect("the Given established the acting ordinary member");
     for (method, url) in ADMIN_INSTANCE_ROUTES {
-        // (a) the signed-in non-super-admin refusal (the not-authorized cause).
         let (status, body) = member_request(world, &member, method, url).await;
         world
             .mwt6_admin_surface_refusals
             .push((format!("{method} {url}"), status, body));
-        // (b) the signed-out refusal for the SAME route (the not-signed-in cause)
-        //     — the cross-cause baseline.
-        let (so_status, so_body) = anonymous_request(world, method, url).await;
-        world
-            .mwt6_signed_out_refusals
-            .push((format!("{method} {url}"), so_status, so_body));
     }
 }
 
@@ -1053,56 +1042,6 @@ async fn member_requests_never_existed_path(world: &mut FoundryWorld) {
         world
             .mwt6_admin_never_existed
             .insert(method.to_string(), (status, body));
-    }
-}
-
-/// `And the non-super-admin refusal is byte-identical to the signed-out refusal` —
-/// the cross-cause non-enumerability core (ADR-002 AC #3). For EVERY
-/// /admin/instance/… route, the signed-in ordinary member's refusal is
-/// BYTE-IDENTICAL (status AND full body) to the SIGNED-OUT refusal for the SAME
-/// route — so an observer cannot tell WHY a request was refused (not-signed-in vs
-/// signed-in-but-not-authorized). Asserting the FULL body route-for-route (not
-/// merely "both 404") is what makes the litmus bite: collapsing the two refusal
-/// arms into distinct responses (a 403/401 on the not-authorized arm) re-REDS here.
-#[then(regex = r#"^the non-super-admin refusal is byte-identical to the signed-out refusal$"#)]
-async fn non_super_admin_refusal_byte_identical_to_signed_out(world: &mut FoundryWorld) {
-    assert_eq!(
-        world.mwt6_admin_surface_refusals.len(),
-        ADMIN_INSTANCE_ROUTES.len(),
-        "every /admin/instance route must have been probed as the non-super-admin; got {:?}",
-        world.mwt6_admin_surface_refusals
-    );
-    assert_eq!(
-        world.mwt6_signed_out_refusals.len(),
-        ADMIN_INSTANCE_ROUTES.len(),
-        "every /admin/instance route must have a paired signed-out baseline; got {:?}",
-        world.mwt6_signed_out_refusals
-    );
-    for (member_refusal, signed_out_refusal) in world
-        .mwt6_admin_surface_refusals
-        .iter()
-        .zip(world.mwt6_signed_out_refusals.iter())
-    {
-        let (member_route, member_status, member_body) = member_refusal;
-        let (signed_out_route, signed_out_status, signed_out_body) = signed_out_refusal;
-        assert_eq!(
-            member_route, signed_out_route,
-            "the non-super-admin and signed-out refusals must be compared route-for-route; \
-             got {member_route:?} vs {signed_out_route:?}"
-        );
-        assert_eq!(
-            member_status, signed_out_status,
-            "{member_route} refused the non-super-admin with status {member_status} but the \
-             signed-out caller with {signed_out_status} — a status oracle revealing WHICH \
-             refusal cause occurred (ADR-002 forbids distinguishing not-signed-in from \
-             not-authorized)"
-        );
-        assert_eq!(
-            member_body, signed_out_body,
-            "{member_route} refusal body for the non-super-admin differs from the signed-out \
-             refusal body — a body oracle that reveals the refusal CAUSE. \
-             non-super-admin = {member_body:?}, signed-out = {signed_out_body:?}"
-        );
     }
 }
 
@@ -1593,4 +1532,151 @@ async fn first_admin_lists_via_membership_seam(world: &mut FoundryWorld, _ws_nam
         )
         .await;
     world.mwt6_listed_issue_titles = titles;
+}
+
+// ---------------------------------------------------------------------------
+// Scenario 12 — the first admin's email already has an account (defect fix).
+// ---------------------------------------------------------------------------
+
+/// The id of the workspace named `name` (names are unique per instance here).
+async fn workspace_id_named(pool: &sqlx::PgPool, name: &str) -> uuid::Uuid {
+    sqlx::query_scalar("SELECT id FROM workspaces WHERE name = $1")
+        .bind(name)
+        .fetch_one(pool)
+        .await
+        .unwrap_or_else(|err| panic!("workspace {name:?} must exist: {err}"))
+}
+
+/// `Then the web page tells that "<email>" already has an account and is the
+/// first admin of "<workspace>"` — a 200 page that names the account and the
+/// workspace, and offers no invite link.
+#[then(
+    regex = r#"^the web page tells that "([^"]+)" already has an account and is the first admin of "([^"]+)"$"#
+)]
+async fn page_tells_existing_account(world: &mut FoundryWorld, email: String, ws_name: String) {
+    assert_eq!(
+        world.last_status,
+        Some(StatusCode::OK),
+        "the provision must succeed for an email that has an account; body = {:?}",
+        world.last_body
+    );
+    let body = world.last_body.as_deref().expect("a rendered page");
+    let expected = format!(
+        "{email} already has an account. They are now the first admin and owner of {ws_name}."
+    );
+    // The page echoes the email as the operator typed it; compare without case.
+    assert!(
+        body.to_lowercase().contains(&expected.to_lowercase()),
+        "the page must say {expected:?}; got {body:?}"
+    );
+    assert!(
+        !body.contains("/invites/accept?id="),
+        "no invite link for an account that exists; got {body:?}"
+    );
+}
+
+/// `And "<email>" owns "<workspace>" and is still a member of "<other>"`.
+#[then(regex = r#"^"([^"]+)" owns "([^"]+)" and is still a member of "([^"]+)"$"#)]
+async fn existing_account_owns_new_workspace(
+    world: &mut FoundryWorld,
+    email: String,
+    ws_name: String,
+    other: String,
+) {
+    let pool = harness(world).app.state.store.pool().clone();
+    let new_ws = workspace_id_named(&pool, &ws_name).await;
+    let old_ws = workspace_id_named(&pool, &other).await;
+    let row: Option<(String, bool)> = sqlx::query_as(
+        "SELECT m.role, m.is_owner FROM workspace_memberships m \
+           JOIN users u ON u.id = m.user_id \
+          WHERE m.workspace_id = $1 AND u.email_lower = $2",
+    )
+    .bind(new_ws)
+    .bind(&email)
+    .fetch_optional(&pool)
+    .await
+    .expect("read the new membership");
+    assert_eq!(
+        row,
+        Some(("admin".to_string(), true)),
+        "{email} must be the admin and owner of {ws_name}"
+    );
+    let still_member: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM workspace_memberships m \
+           JOIN users u ON u.id = m.user_id \
+          WHERE m.workspace_id = $1 AND u.email_lower = $2",
+    )
+    .bind(old_ws)
+    .bind(&email)
+    .fetch_one(&pool)
+    .await
+    .expect("read the old membership");
+    assert_eq!(still_member, 1, "{email} must still be a member of {other}");
+}
+
+/// `And "<email>" has one account and no invite to "<workspace>"`.
+#[then(regex = r#"^"([^"]+)" has one account and no invite to "([^"]+)"$"#)]
+async fn existing_account_not_duplicated(world: &mut FoundryWorld, email: String, ws_name: String) {
+    let pool = harness(world).app.state.store.pool().clone();
+    let new_ws = workspace_id_named(&pool, &ws_name).await;
+    let accounts: i64 = sqlx::query_scalar("SELECT count(*) FROM users WHERE email_lower = $1")
+        .bind(&email)
+        .fetch_one(&pool)
+        .await
+        .expect("count accounts");
+    assert_eq!(accounts, 1, "{email} must keep exactly one account");
+    let invites: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM invites WHERE workspace_id = $1 AND invitee_email = $2",
+    )
+    .bind(new_ws)
+    .bind(&email)
+    .fetch_one(&pool)
+    .await
+    .expect("count invites");
+    assert_eq!(invites, 0, "no invite to {ws_name} may exist for {email}");
+}
+
+/// ADR-002 as amended 2026-12-22: every GET of the admin surface sends a
+/// signed-out caller to sign in (303); a token-less POST is still screened by
+/// the CSRF layer exactly like a POST to a path that never existed.
+#[then(regex = r#"^every admin-surface page sends the signed-out caller to sign in$"#)]
+async fn every_admin_page_sends_to_sign_in(world: &mut FoundryWorld) {
+    assert_eq!(
+        world.mwt6_admin_surface_refusals.len(),
+        ADMIN_INSTANCE_ROUTES.len(),
+        "every /admin/instance route must have been probed"
+    );
+    let probes = world.mwt6_admin_surface_refusals.clone();
+    for (route, status, body) in &probes {
+        let method = route.split_whitespace().next().expect("METHOD /path");
+        if method == "GET" {
+            assert_eq!(
+                *status,
+                StatusCode::SEE_OTHER,
+                "{route} sends a signed-out caller to sign in"
+            );
+            let path = route.split_whitespace().nth(1).expect("METHOD /path");
+            let base = harness(world).base_url();
+            let resp = http(world)
+                .get(format!("{base}{path}"))
+                .send()
+                .await
+                .expect("signed-out GET");
+            assert_eq!(
+                resp.headers().get("location").and_then(|v| v.to_str().ok()),
+                Some("/sign-in"),
+                "{route} sends a signed-out caller to the sign-in page"
+            );
+        } else {
+            let (control_status, control_body) = world
+                .mwt6_admin_never_existed
+                .get(method)
+                .expect("a never-existed POST control was captured");
+            assert_eq!(
+                (status, body),
+                (control_status, control_body),
+                "{route} is screened like any POST"
+            );
+        }
+    }
 }

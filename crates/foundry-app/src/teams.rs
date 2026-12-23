@@ -50,15 +50,15 @@
 //!   POST /team/{slug}/delete     — needs Administer (DDD-18): Deleted → 200 teams
 //!                                  page with "Deleted {team}." (no redirect).
 //!
-//! Gate order (DDD-5): session (none → 404) → the services use-case (facts by
+//! Gate order (DDD-5): session (none → sign in) → the services use-case (facts by
 //! session workspace + slug, access, target id parse, target in workspace) → verb.
-//! Every refusal is `resource_not_found_page()` byte for byte (D5), and logs
-//! nothing (DDD-20). Writes re-render the members page with 200 and the D15 copy;
+//! A signed-out visitor is sent to sign in; every other refusal is
+//! `resource_not_found_page()` byte for byte (D5, ADR-002 as amended
+//! 2026-12-22), and logs nothing (DDD-20). Writes re-render the members page with 200 and the D15 copy;
 //! there is no post-redirect-get (DDD-9). CSRF is enforced by `csrf_middleware`.
 
 use crate::bootstrap::{resource_not_found_page, SessionUser};
 use crate::csrf::{ensure_csrf_cookie, response_with_optional_cookie};
-use crate::session::SESSION_KEY_USER_ID;
 use crate::views::{
     CreateTeamForm, DefaultTeamForm, DefaultTeamOption, ProjectDeletePage, TeamCandidateOption,
     TeamDeletePage, TeamIndexRow, TeamMemberLine, TeamMembersPage, TeamProjectLine, TeamsIndexPage,
@@ -356,8 +356,9 @@ pub async fn show_teams(
     session: Session,
     headers: HeaderMap,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return resource_not_found_page();
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let services = Services::new(state.store.clone());
     match services.list_teams(&principal_of(&user)).await {
@@ -368,7 +369,7 @@ pub async fn show_teams(
 
 // ----------------------------------------------------------------- POST /teams
 
-/// Gate order (DDD-16): session (none → 404) → the use-case (workspace admin,
+/// Gate order (DDD-16): session (none → sign in) → the use-case (workspace admin,
 /// else the uniform 404) → the name rule. Created → 200 members page of the new
 /// team; a name refusal → 422 teams page with the text kept. Refusals log
 /// nothing (DDD-25).
@@ -378,8 +379,9 @@ pub async fn submit_create(
     headers: HeaderMap,
     Form(form): Form<CreateTeamFormData>,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return resource_not_found_page();
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let services = Services::new(state.store.clone());
     let principal = principal_of(&user);
@@ -420,8 +422,9 @@ pub async fn submit_default(
     headers: HeaderMap,
     Form(form): Form<DefaultTeamFormData>,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return resource_not_found_page();
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let services = Services::new(state.store.clone());
     let raw_team_slug = form.team.as_deref().unwrap_or("");
@@ -447,8 +450,9 @@ pub async fn show_members(
     headers: HeaderMap,
     Path(team_slug): Path<String>,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return resource_not_found_page();
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let services = Services::new(state.store.clone());
     match services
@@ -469,8 +473,9 @@ pub async fn submit_add(
     Path(team_slug): Path<String>,
     Form(form): Form<AddMemberForm>,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return resource_not_found_page();
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let services = Services::new(state.store.clone());
     let raw_user_id = form.user_id.as_deref().unwrap_or("");
@@ -504,8 +509,9 @@ pub async fn submit_role(
     Path((team_slug, raw_user_id)): Path<(String, String)>,
     Form(form): Form<RoleForm>,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return resource_not_found_page();
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let services = Services::new(state.store.clone());
     let raw_role = form.role.as_deref().unwrap_or("");
@@ -543,8 +549,9 @@ pub async fn submit_remove(
     headers: HeaderMap,
     Path((team_slug, raw_user_id)): Path<(String, String)>,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return resource_not_found_page();
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let services = Services::new(state.store.clone());
     let (result, page) = match services
@@ -578,7 +585,7 @@ pub async fn submit_remove(
 
 // ---------------------------------------------------- POST /team/{slug}/rename
 
-/// Gate order (DDD-16): session (none → 404) → the use-case (facts by session
+/// Gate order (DDD-16): session (none → sign in) → the use-case (facts by session
 /// workspace + slug, `Manage`, else the uniform 404) → the name rule → the
 /// write. Renamed → 200 members page with the D12 copy; a byte-equal name →
 /// 200 members page with no notice (D15). The slug, and so every URL, stays.
@@ -589,8 +596,9 @@ pub async fn submit_rename(
     Path(team_slug): Path<String>,
     Form(form): Form<RenameTeamFormData>,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return resource_not_found_page();
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let services = Services::new(state.store.clone());
     let principal = principal_of(&user);
@@ -635,7 +643,7 @@ pub async fn submit_rename(
 
 // ------------------------------------- POST /team/{slug}/project/{p}/rename
 
-/// Gate order (DDD-18): session (none → 404) → the use-case (team facts by
+/// Gate order (DDD-18): session (none → sign in) → the use-case (team facts by
 /// session workspace + slug, `Manage` read now (INV-PL-8), the project by
 /// (team, slug), else the uniform 404) → the name rule → the write (DDD-24).
 /// Renamed → 200 members page with "Renamed {old} to {new}."; a byte-equal
@@ -648,8 +656,9 @@ pub async fn submit_project_rename(
     Path((team_slug, project_slug)): Path<(String, String)>,
     Form(form): Form<RenameProjectFormData>,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return resource_not_found_page();
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let services = Services::new(state.store.clone());
     let principal = principal_of(&user);
@@ -698,7 +707,7 @@ pub async fn submit_project_rename(
 
 // ------------------------------------- GET /team/{slug}/project/{p}/delete
 
-/// Gate order (DDD-18): session (none → 404) → the use-case (team facts by
+/// Gate order (DDD-18): session (none → sign in) → the use-case (team facts by
 /// session workspace + slug, `can_manage`, the live project by (team, slug),
 /// else the uniform 404) → the confirm page (DDD-12). Read-only; the issue
 /// count is advisory (the POST decides).
@@ -708,8 +717,9 @@ pub async fn show_project_delete(
     headers: HeaderMap,
     Path((team_slug, project_slug)): Path<(String, String)>,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return resource_not_found_page();
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let services = Services::new(state.store.clone());
     let preview = match services
@@ -752,7 +762,7 @@ pub async fn show_project_delete(
 
 // ------------------------------------- POST /team/{slug}/project/{p}/delete
 
-/// Gate order (DDD-18/23): session (none → 404) → the use-case (team facts by
+/// Gate order (DDD-18/23): session (none → sign in) → the use-case (team facts by
 /// session workspace + slug, `Manage` read now (INV-PL-8), the live project by
 /// (team, slug), the locked soft delete, else the uniform 404) → the 200
 /// members page with "Deleted {project}." (DDD-27: no post-redirect-get, so a
@@ -763,8 +773,9 @@ pub async fn submit_project_delete(
     headers: HeaderMap,
     Path((team_slug, project_slug)): Path<(String, String)>,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return resource_not_found_page();
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let services = Services::new(state.store.clone());
     let principal = principal_of(&user);
@@ -784,7 +795,7 @@ pub async fn submit_project_delete(
 
 // ----------------------------------------------------- GET /team/{slug}/delete
 
-/// Gate order (DDD-5): session (none → 404) → the use-case (facts by session
+/// Gate order (DDD-5): session (none → sign in) → the use-case (facts by session
 /// workspace + slug, `can_delete`, else the uniform 404) → the confirm page.
 /// Writes nothing.
 pub async fn show_delete(
@@ -793,8 +804,9 @@ pub async fn show_delete(
     headers: HeaderMap,
     Path(team_slug): Path<String>,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return resource_not_found_page();
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let services = Services::new(state.store.clone());
     match services
@@ -876,8 +888,9 @@ pub async fn submit_delete(
     headers: HeaderMap,
     Path(team_slug): Path<String>,
 ) -> Response {
-    let Some(user) = signed_in_user(&session).await else {
-        return resource_not_found_page();
+    let user = match crate::session::require_signed_in(&session).await {
+        Ok(user) => user,
+        Err(refusal) => return refusal,
     };
     let services = Services::new(state.store.clone());
     match services.delete_team(&principal_of(&user), &team_slug).await {
@@ -1217,14 +1230,6 @@ fn principal_of(user: &SessionUser) -> Principal {
         user_id: user.user_id,
         workspace_id: user.workspace_id,
     }
-}
-
-async fn signed_in_user(session: &Session) -> Option<SessionUser> {
-    session
-        .get::<SessionUser>(SESSION_KEY_USER_ID)
-        .await
-        .ok()
-        .flatten()
 }
 
 #[cfg(test)]

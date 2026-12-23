@@ -24,6 +24,7 @@ pub mod work_graph;
 pub mod work_progress;
 pub mod workspace_member_removal;
 pub mod workspace_owner;
+pub mod workspace_provisioning;
 pub mod workspace_roles;
 
 pub use attachments::{AttachmentInsertError, AttachmentRow, AttachmentSummary};
@@ -44,6 +45,7 @@ pub use upgrade_warnings::{
 };
 pub use verify_export::{verify_workspace_export, ArchiveContents, ArchivedTable, VerifyReport};
 pub use workspace_owner::SetWorkspaceOwnerOutcome;
+pub use workspace_provisioning::ProvisionedFirstAdmin;
 pub use workspace_roles::SetWorkspaceRoleOutcome;
 
 use sqlx::postgres::PgPoolOptions;
@@ -2889,70 +2891,6 @@ impl Store {
                 .fetch_optional(&self.pool)
                 .await?;
         Ok(row.map(|r| r.0))
-    }
-
-    /// Atomically provision a NEW workspace + its first admin + an invite for
-    /// that admin (multi-workspace-provisioning, ADR-002/003). Mirrors the
-    /// shipped [`Self::create_initial_workspace`] seeding transaction — every
-    /// row commits together or not at all — but for an ADDITIONAL workspace on
-    /// a running instance (it does NOT touch any existing workspace).
-    ///
-    /// `admin_password_hash` is the first admin's initial credential set by the
-    /// provisioning operator; the returned `invite_id` is the invite row the CLI
-    /// signs into the first-admin invite link.
-    #[allow(clippy::too_many_arguments)]
-    pub async fn provision_workspace(
-        &self,
-        workspace_id: uuid::Uuid,
-        workspace_name: &str,
-        admin_user_id: uuid::Uuid,
-        admin_email_lower: &str,
-        admin_email_display: &str,
-        admin_display_name: &str,
-        admin_password_hash: &str,
-        invite_id: uuid::Uuid,
-        invite_expires_at: time::OffsetDateTime,
-    ) -> Result<(), StoreError> {
-        let mut tx = self.pool.begin().await?;
-        sqlx::query("INSERT INTO workspaces (id, name) VALUES ($1, $2)")
-            .bind(workspace_id)
-            .bind(workspace_name)
-            .execute(&mut *tx)
-            .await?;
-        sqlx::query(
-            "INSERT INTO users (id, email_lower, email_display, display_name, password_hash)
-                  VALUES ($1, $2, $3, $4, $5)",
-        )
-        .bind(admin_user_id)
-        .bind(admin_email_lower)
-        .bind(admin_email_display)
-        .bind(admin_display_name)
-        .bind(admin_password_hash)
-        .execute(&mut *tx)
-        .await?;
-        sqlx::query(
-            // The first admin owns the workspace (ADR-WO-001 decision 2).
-            "INSERT INTO workspace_memberships (workspace_id, user_id, role, is_owner)
-                  VALUES ($1, $2, $3, true)",
-        )
-        .bind(workspace_id)
-        .bind(admin_user_id)
-        .bind(ROLE_ADMIN)
-        .execute(&mut *tx)
-        .await?;
-        sqlx::query(
-            "INSERT INTO invites (id, workspace_id, invitee_email, created_by, expires_at)
-                  VALUES ($1, $2, $3, $4, $5)",
-        )
-        .bind(invite_id)
-        .bind(workspace_id)
-        .bind(admin_email_lower)
-        .bind(admin_user_id)
-        .bind(invite_expires_at)
-        .execute(&mut *tx)
-        .await?;
-        tx.commit().await?;
-        Ok(())
     }
 
     /// Update a comment's body + write a `CommentEdited` outbox row in
