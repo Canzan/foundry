@@ -7,6 +7,41 @@ minor-version breaking changes, flagged with a `BREAKING` heading.
 
 ## [Unreleased]
 
+## [v0.28.0] - 2026-12-23
+
+### Added
+
+- **Each workspace has an owner.** The owner is one of the workspace admins.
+  On upgrade, the first admin of each workspace becomes its owner. The
+  integrations page names the owner, and a workspace admin changes it there
+  with **Change**; an operator uses `foundry doctor set-owner`. The owner
+  cannot be demoted or removed until someone else is the owner.
+- **A Workspace members page.** Admins open it from **Members** in the
+  sidebar. It lists every member and has a **Remove** button for each one,
+  except the owner and the admin who reads the page.
+
+### Changed
+
+- **Signed-out visitors go to sign in.** A visitor who is not signed in and
+  opens a page that needs sign-in is sent to `/sign-in`. A signed-in user
+  without the right still sees "not found". If the session store cannot be
+  read, Foundry now shows "not found" and logs the error, and does not treat
+  the user as signed out.
+
+### Fixed
+
+- **Creating a workspace for an email that already has an account** gave a
+  server error. That account now becomes the first admin and owner of the
+  new workspace, with no second account and no invite. The page, the email
+  and `foundry admin provision-workspace` say so.
+- **The phone navigation bar** stays on two rows with the extra Members item.
+- **Security:** `ammonia` is updated to 4.1.11 (RUSTSEC-2026-0716).
+
+### Migration notes
+
+- Migration `0040_workspace_owner` adds `workspace_memberships.is_owner` and
+  marks the first admin of each workspace as its owner. It runs on start.
+
 ## [v0.27.0] - 2026-12-20
 
 ### Changed
