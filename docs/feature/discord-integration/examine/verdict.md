@@ -38,7 +38,7 @@ No product source, test, step file, ADR or feature document was read.
 | E21 | pass | — |
 | E22 | pass (observed paths) | — |
 | E23 | pass | — (re-observed; earlier not-observed) |
-| E24 | fail | product_violation (owner: product) — re-observed |
+| E24 | pass (with `--channel`) | — (re-observed; earlier fail) |
 | E25 | pass | — (re-observed; earlier not-observed) |
 | E26 | pass (naming only) | — |
 | E27 | pass | — (re-observed; earlier not-observed) |
@@ -396,38 +396,56 @@ passes standard input through, which is where the connect command reads the toke
   missing server.
 - Limitation: one workspace, one accepted and two refused credentials.
 
-## E24 — the command line can send a test message — fail (product_violation, owner: product)
+## E24 — the command line can send a test message — pass (re-observed)
 
 - Earlier (final EXAMINE): `not-observed`, `probe_gap` — no reachable console
   path. Kept as history; superseded.
-- Stimulus: `integrations discord test --workspace "Canzan Labs" --as
-  priya.raman@example.org`, run twice (once right after the command-line connect,
-  once with the route confirmed live), with `discord-log` counted around each.
-- Observed: both runs print
-  `server: 4100000000111222333` / `bot: 4100000000999888777` /
-  **`posted: nothing`** / `status: OK`, with empty stderr and `exit: 0`.
-  The message-create count at the stand-in Discord did not move across either
-  run (`1` before, `1` after, `1` after the second). The only calls the two runs
-  made are `13. GET /api/v10/users/@me -> HTTP 200 (a bot: Foundry)` and
-  `14. GET /api/v10/users/@me -> HTTP 200 (a bot: Foundry)` — no
-  `POST /api/v10/channels/.../messages` at all.
-- Control (the same instance posts when asked through the web port): immediately
-  afterwards `post Lena team/backend/project/identity-platform/integrations/routes/test
-  kind=discord destination=C0DEVLOG00000000001 events=issue.created
-  content_level=summary` answered `Test message sent.` and the count went `1` to
-  `2`. So the stand-in, the token and the channel were all able to take a test
-  message at that moment; the command line did not send one.
-- Context: the route `01a2a6b2-e08b-76a0-932d-fceb40607570 · discord · #dev-log ·
-  live` existed and the project page read `#dev-log · Delivering`, so no paused
-  route explains `posted: nothing`.
+- Earlier (first re-observation): `fail`, `product_violation` (owner: product).
+  `integrations discord test --workspace "Canzan Labs" --as
+  priya.raman@example.org`, run twice, printed `posted: nothing` / `status: OK`
+  with `exit: 0` and moved no message-create count (`1` before, `1` after each
+  run); the only calls were two `GET /api/v10/users/@me`. The web port posted a
+  test to the same channel minutes later and moved the count `1` to `2`, so the
+  stand-in, the token and the channel could all take a message at that moment.
+  Kept as history. Superseded by an owner decision, not by new product code
+  reported to the examiner: the product owner decided that without `--channel`
+  the command only checks the bot (hence `posted: nothing`), and that
+  `--channel <channel id>` is the form that checks the channel and posts one
+  test message. The command's own usage now declares that form.
+- Usage read (the command's own words, `foundry integrations` with no
+  subcommand, `exit: 2`):
+  `foundry integrations discord test --workspace <id|name> --as <email>
+  [--channel <id>]   (with --channel: posts one test message)`.
+- Stimulus: state `discord-connected`; message-create requests at the stand-in
+  Discord counted immediately before and immediately after the one command
+  `integrations discord test --workspace "Canzan Labs" --as
+  priya.raman@example.org --channel C0DEVLOG00000000001`.
+- Observed: the count went `1` to `2` — exactly one new message-create. stdout
+  reads `server: 4100000000111222333` / `bot: 4100000000999888777` /
+  **`posted: #dev-log`** / `status: OK`; stderr is empty; `exit: 0`. The one new
+  send the run made is
+  `14. POST /api/v10/channels/C0DEVLOG00000000001/messages -> HTTP 200 (the
+  channel holds it)` with
+  `body: {"allowed_mentions": {"parse": []}, "content": "**Test message from
+  Foundry. Routes to this channel will post here.**", "enforce_nonce": true,
+  "flags": 4, "nonce": "a76e22e493be7866"}`. The run's other calls are the
+  checks `10. GET /api/v10/users/@me`,
+  `11. GET /api/v10/guilds/4100000000111222333`,
+  `12. GET .../members/4100000000999888777` and
+  `13. GET /api/v10/channels/C0DEVLOG00000000001` — all HTTP 200.
 - Verdict: the promise is "the integrations command line can ... send a test".
-  The declared command exists, exits zero and reports `status: OK`, but no test
-  message reaches Discord — the operator is told the opposite of what happened.
-  Exit zero does not establish delivery (the row's own lacuna); the captured
-  requests contradict it. Classed `product_violation`, owned by the product, not
-  an evidence gap.
-- Limitation: `matrix test` was not exercised, so it is unknown whether the same
-  verb posts for the sibling integration.
+  Exactly one test message-create arrives at Discord, its content is a test
+  message naming the channel's future routing, and the command reports the
+  channel it posted to with exit zero. The row's lacuna is answered by the
+  captured request, not by the exit code alone. Classed `pass`.
+- Limitation: one channel (`#dev-log`, text) in one workspace, one run. The
+  no-`--channel` form still prints `posted: nothing` with `status: OK` and
+  `exit: 0`; whether that wording tells the operator plainly that nothing was
+  posted is a readability question this row does not decide. `matrix test` was
+  not exercised, so it is unknown whether the sibling verb behaves the same.
+  No source, test or step file was read; the owner decision reached the examiner
+  as a statement, and only the command's own usage and the captured requests
+  were used as evidence for it.
 
 ## E25 — the command line can create a Discord route — pass (re-observed)
 
@@ -570,18 +588,24 @@ setting turns it on and it asks for no token.
 
 ## Overall verdict
 
-**rejected**: of the 28 fixed rows, 26 pass on captured public evidence and two
-do not. `E24` fails as a `product_violation` the product owns: the declared
-command `foundry integrations discord test` reports `posted: nothing`,
-`status: OK` and `exit: 0` while no message-create reaches Discord, although the
-same instance posted a test message through the web port minutes later — promise
-4's "send a test" is not kept at the command line. `E7` fails as an
-`expectation_defect` the examiner owns; the product follows the published rule
-there. No row is `not-observed` any more: `E23`, `E25` and `E27` were re-observed
-and pass, so the operator command line connects Discord, creates a working route
-and refuses a voice channel in Foundry's words, and the metrics name Discord in
-the same series as Slack and Matrix, with a delivery and a refusal both moving
-them. The global-absence parts of `E22` and `E28`, the missing deployment
+**rejected**: of the 28 fixed rows, 27 pass on captured public evidence and one
+does not. The one unmet row, `E7`, fails as an `expectation_defect` the examiner
+owns; the product follows the published rule there. No product promise is now
+contradicted by a captured public event, and no row is `not-observed`: `E23`,
+`E24`, `E25` and `E27` were all re-observed and pass. `E24` passed on
+re-observation with the `--channel` form the command's own usage declares —
+`--channel C0DEVLOG00000000001` moved the stand-in's message-create count `1` to
+`2` with one `POST /api/v10/channels/C0DEVLOG00000000001/messages`, and the
+command printed `posted: #dev-log` with `exit: 0`; its earlier
+`product_violation` is kept as history above, superseded by the owner decision
+that the no-`--channel` form only checks the bot. So the operator command line
+connects Discord, creates a working route, refuses a voice channel in Foundry's
+words and sends a test message, and the metrics name Discord in the same series
+as Slack and Matrix, with a delivery and a refusal both moving them. The verdict
+stays `rejected` only because a fixed expectation is unmet; the correction it
+calls for is the examiner's own explicit correction of `E7`, not product code.
+The global-absence parts of `E22` and `E28`, the missing deployment
 documentation of `FOUNDRY_DISCORD_API_BASE_URL`, the unmarked connection block of
-`E19` and the Discord-blind `integrations workspace status` output remain
+`E19`, the Discord-blind `integrations workspace status` output and the
+`posted: nothing` / `status: OK` wording of the bot-only test form remain
 referred to candidate review.
