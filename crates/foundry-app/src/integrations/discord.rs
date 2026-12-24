@@ -36,6 +36,7 @@ use foundry_integrations::{
 };
 use secrecy::{ExposeSecret, SecretString};
 use serde_json::{json, Value};
+use std::time::Duration;
 
 /// Discord's own install address: the one page an admin adds the bot from
 /// (d2). It is Discord's, not this instance's, so it is not a setting.
@@ -187,6 +188,18 @@ impl DiscordBot {
         path: &str,
         body: Option<&Value>,
     ) -> Result<Answer, OutboundError> {
+        let (status, _, body) = self.call_with_wait(method, path, body).await?;
+        Ok((status, body))
+    }
+
+    /// One call, with the answer's `Retry-After` header as well: the
+    /// classifier's fallback when a 429's body names no wait (d6).
+    async fn call_with_wait(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+        body: Option<&Value>,
+    ) -> Result<(u16, Option<Duration>, Option<Value>), OutboundError> {
         let url = format!("{}{path}", self.base_url);
         let mut request = self.http.request(method, &url).header(
             reqwest::header::AUTHORIZATION,
@@ -197,8 +210,15 @@ impl DiscordBot {
         }
         let response = self.http.send(request).await?;
         let status = response.status().as_u16();
+        let retry_after = response
+            .headers()
+            .get(reqwest::header::RETRY_AFTER)
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.trim().parse::<f64>().ok())
+            .filter(|seconds| seconds.is_finite() && *seconds >= 0.0)
+            .map(Duration::from_secs_f64);
         let body = response.json::<Value>().await.ok();
-        Ok((status, body))
+        Ok((status, retry_after, body))
     }
 
     async fn get(&self, path: &str) -> Result<Answer, OutboundError> {
@@ -414,14 +434,17 @@ impl DiscordBot {
             urlencoding::encode(channel_id.trim())
         );
         let sent = self
-            .call(reqwest::Method::POST, &path, Some(&body))
+            .call_with_wait(reqwest::Method::POST, &path, Some(&body))
             .await
             .ok();
-        classify_discord(sent.as_ref().map(|(status, body)| DiscordAnswer {
-            status: *status,
-            retry_after: None,
-            body: body.as_ref(),
-        }))
+        classify_discord(
+            sent.as_ref()
+                .map(|(status, retry_after, body)| DiscordAnswer {
+                    status: *status,
+                    retry_after: *retry_after,
+                    body: body.as_ref(),
+                }),
+        )
     }
 
     /// K-7's test message: a fresh nonce, recorded in no row, so a second

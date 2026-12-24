@@ -38,9 +38,7 @@
 # marker "discord-raw-leak-sentinel" in its message field; the scenarios assert
 # it appears on no page a person reads.
 
-# DISTILL 2026-12-23 scaffolded this feature RED: the whole feature is @pending,
-# so every lane stays green. DELIVER removes the tag slice by slice.
-@discord-integration @di-03 @real-io @pending
+@discord-integration @di-03 @real-io
 Feature: A refused Discord send tells the lead what to fix, and loses nothing
 
   Background:
@@ -79,6 +77,7 @@ Feature: A refused Discord send tells the lead what to fix, and loses nothing
   @driving_port @contract-shape:bounded-change
   Scenario: Resume re-checks the channel and clears the problem once the permission is back
     Given the Discord server denies the Foundry bot Send in #dev-log
+    And the Discord server will answer Foundry's next send with the bot is missing permissions
     And Sam has filed "Rotate LLDAP bind password" in Identity Platform
     And Lena's Discord route to #dev-log reads "Needs attention: The Foundry bot cannot post in this channel. Give it View Channel and Send Messages"
     And the Discord server gives the Foundry bot Send in #dev-log back
@@ -92,6 +91,7 @@ Feature: A refused Discord send tells the lead what to fix, and loses nothing
   @error @contract-shape:unbounded-preservation
   Scenario: Resume while the permission is still missing keeps the problem
     Given the Discord server denies the Foundry bot Send in #dev-log
+    And the Discord server will answer Foundry's next send with the bot is missing permissions
     And Sam has filed "Rotate LLDAP bind password" in Identity Platform
     And Lena's Discord route to #dev-log reads "Needs attention: The Foundry bot cannot post in this channel. Give it View Channel and Send Messages"
     When Lena resumes the Discord route to #dev-log

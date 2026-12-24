@@ -106,3 +106,23 @@ Argv: `scripts/test-in-lima.sh bash -c 'FOUNDRY_ACCEPTANCE_TAGS=<tag> timeout 15
 | di-04 | 6 failed | 35 passed, 6 failed | 5 × `foundry integrations discord connect` answers 2 (unknown command); 1 × the instance page does not name Discord | Semantic RED at S4 |
 
 0 parsing errors, 0 hook errors, no setup failure. When S2 is GREEN, run di-03 again and classify the S3 assertions it then reaches.
+
+## S3: di-03 after S2 is GREEN, and one oracle edit (DELIVER host, 2026-12-23)
+
+On S2 (`7982d0f`), with feature 03 un-pended in the VM copy, `FOUNDRY_ACCEPTANCE_TAGS=di-03` gave 12 scenarios (10 passed, 2 failed).
+The 2 failures were the two Resume scenarios, at `Lena's Discord route to #dev-log reads "Needs attention: …"`: the row read
+"Delivering". Classification: **oracle defect**, not RED. The Givens set only the server's facts (`deny_send` adds a member
+overwrite), and the double accepts every send it is not told to refuse. By design Foundry never checks permissions before a send
+(ADR-EIP-008 Consequences, "never for each send"; R-D3, "the classifier is the authority at send time"), so the paused state
+could not be reached through the public port.
+
+Oracle edit (host, for the final reviewer): each Resume scenario gains
+`And the Discord server will answer Foundry's next send with the bot is missing permissions` after its `deny_send` Given. That
+answer is one-shot, so the Resume re-check still reads the true facts. No assertion changed. The crafter proved the fix with no
+source change: 12 scenarios, 151 steps, all passed.
+
+Product change in S3 (from the same investigation): `DiscordBot::post` now reads the `Retry-After` header and gives it to
+`classify_discord`, which uses it when a 429 body names no `retry_after` (ADR-EIP-008 d6). Before, the header was never read.
+
+Host run on the S3 tree: di-03 12 scenarios (12 passed), 151 steps; di-02 15 scenarios (15 passed), 164 steps; clippy
+`-D warnings` clean; `cargo fmt --check` clean.
