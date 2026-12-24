@@ -37,11 +37,11 @@ No product source, test, step file, ADR or feature document was read.
 | E20 | pass | — |
 | E21 | pass | — |
 | E22 | pass (observed paths) | — |
-| E23 | not-observed | probe_gap (owner: evidence-capture owner) |
-| E24 | not-observed | probe_gap (owner: evidence-capture owner) |
-| E25 | not-observed | probe_gap (owner: evidence-capture owner) |
+| E23 | pass | — (re-observed; earlier not-observed) |
+| E24 | fail | product_violation (owner: product) — re-observed |
+| E25 | pass | — (re-observed; earlier not-observed) |
 | E26 | pass (naming only) | — |
-| E27 | not-observed | probe_gap (owner: evidence-capture owner) |
+| E27 | pass | — (re-observed; earlier not-observed) |
 | E28 | pass (traffic leg; default unverified) | — |
 
 ---
@@ -341,32 +341,125 @@ No product source, test, step file, ADR or feature document was read.
 - Limitation (as the row states): a finite set of planted refusals cannot
   establish global absence; that part is referred to candidate review.
 
-## E23 — the integrations command line can connect Discord — not-observed (probe_gap)
+## E23 — the integrations command line can connect Discord — pass (re-observed)
 
-- Stimulus: `doctor --help`, `doctor integrations`, `doctor discord connect --help`.
-- Observed: `foundry doctor: unknown subcommand "integrations"` /
-  `unknown subcommand "discord"`, `exit: 2`, and the printed subcommand list is
-  `backup-verify, restore-comment, list-deleted-projects, restore-project,
-  provision-workspace, grant-super-admin, list-workspaces, list-users, set-role,
-  set-owner, export-workspace, verify-export, reset-password, add-test-user,
-  rotate-secrets` — no Discord or integrations entry.
-- The probe's only console door is `examine-foundry doctor <args>`, which runs
-  `foundry doctor <args>`. If the integrations command line lives elsewhere in
-  the binary, no public verb of the probe reaches it. Missing evidence, not an
-  observed product failure: the evidence-capture owner must expose the declared
-  command before this row can be judged.
+Re-observed after the probe gained the console door `examine-foundry integrations
+<args>` (it runs `foundry integrations <args>` with replica 1's settings and
+passes standard input through, which is where the connect command reads the token).
 
-## E24 — the command line can send a test message — not-observed (probe_gap)
+- Earlier (final EXAMINE): `not-observed`, `probe_gap`. The probe's only console
+  door was `doctor`, whose subcommand list held no Discord or integrations entry
+  (`foundry doctor: unknown subcommand "integrations"`, `exit: 2`). That text is
+  kept as history; it is superseded by the observations below.
+- Stimulus: `post Priya workspace/integrations/discord/disconnect` (to leave the
+  web flow out of it), then
+  `printf '%s' probe-bogus-token-xyz | examine-foundry integrations discord connect
+  --workspace "Canzan Labs" --server 4100000000111222333 --as priya.raman@example.org`,
+  then the same command with `probe-discord-bot-token-7f3a9c`, then
+  `get Priya workspace/integrations`, `discord-log`, and a third connect with the
+  server id `9999999999888777666`.
+- Observed (command, usage): `foundry integrations` prints
+  `foundry integrations discord connect --workspace <id|name> --server <id> --as <email>   (bot token on stdin)`
+  beside the Slack/Matrix verbs — a declared command of the binary.
+- Observed (accepted token): `standard input: 30 bytes went in (not printed back:
+  it may be a token)`, then stdout
+  `discord: connected` / `server: Canzan Labs HQ · 4100000000111222333` /
+  `status: OK`, `exit: 0` — the command reports success and names the server.
+- Observed (the check really happened at the stand-in): `discord-log` gains
+  `11. GET /api/v10/users/@me -> HTTP 200 (a bot: Foundry)` and
+  `12. GET /api/v10/guilds/4100000000111222333 -> HTTP 200 (Canzan Labs HQ)`,
+  each `authorization: Bot <redacted>`.
+- Observed (same state as the web flow): `get Priya workspace/integrations`
+  afterwards reads `Discord` / `Canzan Labs HQ by Priya Raman Disconnect Discord`
+  / `saved 24 Dec 2026` / `Replace token`, and the Activity list carries
+  `24 Dec 2026 · Priya Raman connected Discord (Canzan Labs HQ)` above
+  `24 Dec 2026 · Priya Raman disconnected Discord (Canzan Labs HQ)` — the command
+  produced the connected state the web connect produces, credited to the `--as` admin.
+- Observed (rejected token): stderr
+  `foundry integrations discord connect: Discord did not accept this token`,
+  empty stdout, `exit: 4` — Foundry's own sentence and a non-zero exit. The
+  stand-in saw one call only, `10. GET /api/v10/users/@me -> HTTP 401 code 40001`.
+- Observed (no leak, no token echo): a grep for
+  `probe-discord|7f3a9c|probe-bogus|discord-raw-leak-sentinel|40001` over the
+  integrations page and both command outputs returns `0` in each.
+- Observed beyond the row (referred to candidate review, not a promise breach):
+  (a) `integrations workspace status --workspace "Canzan Labs" --as
+  priya.raman@example.org` prints `slack: not connected` / `slack-lost: no` /
+  `matrix: not connected` and names Discord nowhere, although Discord is
+  connected — a command-line parity gap next to the pages and metrics;
+  (b) a server the bot is not in is refused from the command line as well
+  (`The bot is not in that server. Add it with the link below` plus
+  `add the bot with https://discord.com/oauth2/authorize?client_id=4100000000444555666&scope=bot&permissions=3072`,
+  `exit: 4`), but the command-line connect made only the token and server calls
+  and no bot-membership call, so with this stand-in (which answers any other
+  server id `404`) the examiner cannot tell a missing membership check from a
+  missing server.
+- Limitation: one workspace, one accepted and two refused credentials.
 
-- Same stimulus and the same reason as E23: no reachable console path to a
-  Discord send-test. No message-create attributable to a command line appears in
-  the stand-in log.
+## E24 — the command line can send a test message — fail (product_violation, owner: product)
 
-## E25 — the command line can create a Discord route — not-observed (probe_gap)
+- Earlier (final EXAMINE): `not-observed`, `probe_gap` — no reachable console
+  path. Kept as history; superseded.
+- Stimulus: `integrations discord test --workspace "Canzan Labs" --as
+  priya.raman@example.org`, run twice (once right after the command-line connect,
+  once with the route confirmed live), with `discord-log` counted around each.
+- Observed: both runs print
+  `server: 4100000000111222333` / `bot: 4100000000999888777` /
+  **`posted: nothing`** / `status: OK`, with empty stderr and `exit: 0`.
+  The message-create count at the stand-in Discord did not move across either
+  run (`1` before, `1` after, `1` after the second). The only calls the two runs
+  made are `13. GET /api/v10/users/@me -> HTTP 200 (a bot: Foundry)` and
+  `14. GET /api/v10/users/@me -> HTTP 200 (a bot: Foundry)` — no
+  `POST /api/v10/channels/.../messages` at all.
+- Control (the same instance posts when asked through the web port): immediately
+  afterwards `post Lena team/backend/project/identity-platform/integrations/routes/test
+  kind=discord destination=C0DEVLOG00000000001 events=issue.created
+  content_level=summary` answered `Test message sent.` and the count went `1` to
+  `2`. So the stand-in, the token and the channel were all able to take a test
+  message at that moment; the command line did not send one.
+- Context: the route `01a2a6b2-e08b-76a0-932d-fceb40607570 · discord · #dev-log ·
+  live` existed and the project page read `#dev-log · Delivering`, so no paused
+  route explains `posted: nothing`.
+- Verdict: the promise is "the integrations command line can ... send a test".
+  The declared command exists, exits zero and reports `status: OK`, but no test
+  message reaches Discord — the operator is told the opposite of what happened.
+  Exit zero does not establish delivery (the row's own lacuna); the captured
+  requests contradict it. Classed `product_violation`, owned by the product, not
+  an evidence gap.
+- Limitation: `matrix test` was not exercised, so it is unknown whether the same
+  verb posts for the sibling integration.
 
-- Same stimulus and the same reason as E23. The web route creation and its voice
-  refusal were observed instead (E9, E10, E12); that says nothing about the
-  command line.
+## E25 — the command line can create a Discord route — pass (re-observed)
+
+- Earlier (final EXAMINE): `not-observed`, `probe_gap`. Kept as history;
+  superseded.
+- Stimulus: `integrations route create --workspace "Canzan Labs" --team backend
+  --project identity-platform --kind discord --destination C0ANNOUNCE000000002
+  --events issue.created --content-level summary --as lena.park@example.org`;
+  the same with `--destination C0STANDUP00000000006` (the voice channel);
+  `get Lena team/backend/project/identity-platform/integrations`;
+  `integrations route list ...`; `new-issue Lena backend/identity-platform
+  'CLI route delivery check'`; `discord-log`.
+- Observed (created): stdout `route: 01a2a6b4-6197-7f20-a34c-8ac4648cf8b4` /
+  `channel: #announcements` / `status: OK`, `exit: 0`.
+- Observed (the lead sees it): the project integrations page then lists two
+  routes in one shape — `#dev-log · Delivering · last delivery 06:17 · History ·
+  Edit ·` and `#announcements · Delivering · History · Edit ·`. `route list`
+  prints `route: 01a2a6b2-... · discord · #dev-log · live`.
+- Observed (it delivers as in E12): the new issue produced exactly two
+  message-creates, one per route; the one for the command-line route is
+  `29. POST /api/v10/channels/C0ANNOUNCE000000002/messages -> HTTP 200`,
+  `nonce: 3`, `body: {"allowed_mentions": {"parse": []}, "content": "**AUTH\\-2 CLI
+  route delivery check**\nNew issue in Identity Platform by Lena Park · Backlog\nOpen
+  in Foundry: <https://foundry.example.org/team/backend/project/identity-platform/issues/2>",
+  "enforce_nonce": true, "flags": 4, "nonce": "3"}` — key and title bold, a detail
+  line, the labelled link, plain content, no mention allowed.
+- Observed (voice refused with E10's words): stderr
+  `foundry integrations route create: Foundry posts to text and announcement
+  channels only`, empty stdout, `exit: 4`, and no third route on the page.
+- Limitation (as the row states): lanes, `--shared-confirmed` and the other
+  content levels the web form offers were not exercised; one channel of each
+  accepted and refused kind only.
 
 ## E26 — the instance integrations page lists Discord beside Slack and Matrix — pass (naming only)
 
@@ -383,17 +476,48 @@ No product source, test, step file, ADR or feature document was read.
   "reflects connected Discord workspaces" part is unobserved rather than shown;
   Slack was "not set up" in this state and gave no comparison point.
 
-## E27 — the metrics list Discord beside Slack and Matrix — not-observed (probe_gap)
+## E27 — the metrics list Discord beside Slack and Matrix — pass (re-observed)
 
-- Stimulus: `get Priya metrics`, `admin/instance/metrics`, `admin/metrics`,
-  `internal/metrics`, `api/metrics`, `admin/instance/observability`,
-  `admin/instance/health`.
-- Observed: every one answers `HTTP/1.1 404 Not Found` (`healthz` answers 200
-  but is a plain health check, not metrics). The probe exposes no `metrics`
-  verb — `examine-foundry metrics` only prints the usage text, which lists no
-  such subcommand.
-- No metrics surface was reachable from this probe, so nothing can be said about
-  Discord series. Evidence-capture owner.
+Re-observed after the probe gained `examine-foundry metrics`, which reads the
+Prometheus text the replica serves on its own metrics listener (port 18481); no
+setting turns it on and it asks for no token.
+
+- Earlier (final EXAMINE): `not-observed`, `probe_gap` — every guessed HTTP path
+  (`metrics`, `admin/instance/metrics`, `admin/metrics`, `internal/metrics`,
+  `api/metrics`, `admin/instance/observability`, `admin/instance/health`)
+  answered `404` through the app port, and the probe had no `metrics` verb. Kept
+  as history; superseded.
+- Stimulus: `metrics` before any new delivery, after the command-line route's
+  delivery (E25), and again after `discord-posting no-permission` with
+  `new-issue Lena backend/identity-platform 'Refusal metrics check'`.
+- Observed (same series as the other two): every integration family carries a
+  `kind` label with `discord`, `slack` and `matrix` alike —
+  `foundry_integration_deliveries_total{kind=...,event=...,outcome=...}` (16
+  series each, the same four events x four outcomes),
+  `foundry_integration_connections{kind=...,state="connected|disconnected|lost"}`
+  (3 each), `foundry_integration_deliveries_pending{kind=...}` (1 each) and
+  `foundry_integration_routes{kind=...,state="active|paused"}` (2 each). Discord
+  is named in exactly the shape Slack and Matrix are.
+- Observed (a delivery moves the Discord counter):
+  `foundry_integration_deliveries_total{kind="discord",event="issue.created",outcome="delivered"}`
+  read `1`, then `3` after the two route deliveries of the new issue, while the
+  Slack and Matrix series of the same name stayed `0`;
+  `foundry_integration_routes{kind="discord",state="active"} 2` matched the two
+  routes and `foundry_integration_connections{kind="discord",state="connected"} 1`
+  the one connection.
+- Observed (a refusal is reflected): after the planted `403 code 50013`,
+  `...outcome="retried"` went `0` to `2` and
+  `foundry_integration_deliveries_pending{kind="discord"}` to `2`, with
+  `outcome="delivered"` unchanged at `3` — the refusal appears in the same
+  series the other integrations would use, not in a Discord-only one.
+- Observed (extra, not a parity defect): only Discord carries
+  `foundry_integration_delivery_lag_seconds_*{kind="discord"}` in this run
+  (`_count 3`, `_sum 4.778755`); Slack and Matrix delivered nothing here, so the
+  histogram is absent for them rather than missing.
+- Limitation: Slack and Matrix had no connection and no delivery in this state,
+  so parity is observed as identical series and labels, not as two integrations
+  counting side by side. The row's own lacuna stands: nothing here shows the
+  metrics stay correct across restarts.
 
 ## E28 — Discord traffic goes to the documented FOUNDRY_DISCORD_API_BASE_URL — pass (traffic leg)
 
@@ -423,9 +547,12 @@ No product source, test, step file, ADR or feature document was read.
 
 ## Assessment limitations
 
-1. `E23`-`E25` and `E27` have no reachable public surface through this probe;
-   they are missing evidence, not product failures, and are owned by the
-   evidence-capture owner.
+1. `E23`-`E25` and `E27` were re-observed in a second run, after the probe
+   gained the console door `examine-foundry integrations <args>` and the verb
+   `examine-foundry metrics`. Their earlier `not-observed` (`probe_gap`) text is
+   kept above as history. The re-observation used the same state
+   (`discord-connected`) and the same stand-in Discord, but a fresh instance, so
+   its request numbers and counts are its own and do not continue the first run's.
 2. All Discord behaviour was observed against a stand-in Discord that the
    examiner drove. Real Discord rendering, real rate-limit behaviour and real
    permission semantics are outside what any of these rows can establish.
@@ -443,10 +570,18 @@ No product source, test, step file, ADR or feature document was read.
 
 ## Overall verdict
 
-**rejected on evidence, not on observed product behaviour**: 23 of 28 rows pass
-on captured public evidence; one row (`E7`) fails as an `expectation_defect` the
-examiner owns, and four rows (`E23`, `E24`, `E25`, `E27`) are `not-observed`
-because the probe exposes no public surface for the operator command line or the
-metrics endpoint. No `product_defect` was observed in any exercised flow. The
-promise cannot be judged complete until the command-line and metrics surfaces are
-observable.
+**rejected**: of the 28 fixed rows, 26 pass on captured public evidence and two
+do not. `E24` fails as a `product_violation` the product owns: the declared
+command `foundry integrations discord test` reports `posted: nothing`,
+`status: OK` and `exit: 0` while no message-create reaches Discord, although the
+same instance posted a test message through the web port minutes later — promise
+4's "send a test" is not kept at the command line. `E7` fails as an
+`expectation_defect` the examiner owns; the product follows the published rule
+there. No row is `not-observed` any more: `E23`, `E25` and `E27` were re-observed
+and pass, so the operator command line connects Discord, creates a working route
+and refuses a voice channel in Foundry's words, and the metrics name Discord in
+the same series as Slack and Matrix, with a delivery and a refusal both moving
+them. The global-absence parts of `E22` and `E28`, the missing deployment
+documentation of `FOUNDRY_DISCORD_API_BASE_URL`, the unmarked connection block of
+`E19` and the Discord-blind `integrations workspace status` output remain
+referred to candidate review.

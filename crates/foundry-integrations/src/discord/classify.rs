@@ -120,6 +120,21 @@ mod tests {
         }))
     }
 
+    /// A wait in the body that is not a usable number of seconds (here
+    /// negative) is ignored, and the `Retry-After` header is used (d6, R-D5).
+    #[test]
+    fn a_negative_body_wait_falls_back_to_the_header() {
+        let body = json!({ "retry_after": -1.0, "global": false });
+        assert_eq!(
+            classify_discord(Some(DiscordAnswer {
+                status: 429,
+                retry_after: Some(Duration::from_secs(9)),
+                body: Some(&body),
+            })),
+            no_answer(Some(Duration::from_secs(9)))
+        );
+    }
+
     /// ADR-EIP-008 d6, row by row.
     #[test]
     fn the_table_reads_every_answer_discord_documents() {

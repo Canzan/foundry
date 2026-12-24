@@ -122,6 +122,32 @@ mod tests {
             .to_string()
     }
 
+    /// A cut never ends on a backslash that escapes nothing, and never on a
+    /// bare `@`; an escaped backslash (an even run) is kept whole.
+    #[test]
+    fn a_cut_leaves_no_lone_escape_and_no_bare_at() {
+        assert_eq!(cut_to("a\\*b", 2), "a");
+        assert_eq!(cut_to("a\\\\b", 3), "a\\\\");
+        assert_eq!(cut_to("ab@c", 3), "ab");
+        assert_eq!(cut_to("abc", 3), "abc");
+        assert!(!ends_with_escape("a\\\\"));
+        assert!(ends_with_escape("a\\"));
+    }
+
+    /// The excerpt gets exactly the room the rest leaves, so the whole
+    /// message is 2000 characters and still ends with the whole link.
+    #[test]
+    fn a_long_excerpt_fills_the_room_and_keeps_the_link_whole() {
+        let lines = lines(
+            "AUTH-12 Rotate LLDAP bind password",
+            Some(&"a".repeat(3000)),
+        );
+        let content = content_of(&lines);
+        assert_eq!(content.chars().count(), DISCORD_CONTENT_LIMIT);
+        assert!(content
+            .ends_with("Open in Foundry: <https://foundry.example/team/t/project/p/issues/12>"));
+    }
+
     #[test]
     fn the_message_is_content_only_in_the_shape_d5_fixes() {
         let body = encode_discord(&lines("AUTH-12 Rotate LLDAP bind password", None)).0;

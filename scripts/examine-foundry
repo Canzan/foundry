@@ -21,6 +21,9 @@
 #     scripts/examine-foundry mail
 #     scripts/examine-foundry rotate-secrets
 #     scripts/examine-foundry doctor set-role --workspace "Ops Guild" --email rosa.lind@example.org --role member
+#     scripts/examine-foundry integrations route list --workspace "Canzan Labs" --team backend --project identity-platform --as lena.park@example.org
+#     printf '%s' "$TOKEN" | scripts/examine-foundry integrations discord connect --workspace "Canzan Labs" --server 4100000000111222333 --as priya.raman@example.org
+#     scripts/examine-foundry metrics
 #     scripts/examine-foundry new-issue Lena backend/identity-platform "Rotate the bind password"
 #     scripts/examine-foundry gate --file crates/foundry-app/templates/base.html my-head.html
 #     scripts/examine-foundry suite us-cts-04 --file crates/foundry-app/templates/base.html my-head.html
@@ -91,6 +94,26 @@
 # output after `--- stdout ---`, its standard error after `--- stderr ---`, and
 # last `exit: N`, so each can be read apart. Each argument goes through as one
 # word, so quote a name with a space in it: --workspace "Ops Guild".
+#
+# `integrations <args...>` runs `foundry integrations <args...>` in exactly that
+# way — the running instance's own binary, where it runs, with replica 1's
+# settings as they are now — and prints the same three parts. It is the one
+# subcommand that passes the caller's standard input through, because
+# `foundry integrations discord connect` (and `matrix connect`) reads the token
+# there and nowhere else:
+#
+#     printf '%s' "$TOKEN" | examine-foundry integrations discord connect \
+#         --workspace "Canzan Labs" --server <id> --as priya.raman@example.org
+#
+# What went in on standard input is never printed back, only how many bytes it
+# was. With no arguments the command prints its own usage, which lists every
+# operator subcommand the candidate declares.
+#
+# `metrics [--replica 2]` prints the Prometheus text the replica serves on its
+# own metrics listener (METRICS_HOST and METRICS_PORT: port 18481 for replica 1,
+# 18485 for replica 2), with the status it answered and how many lines it sent.
+# Every replica boots that listener and it asks for no token, so no setting of
+# `start` turns it on and nothing has to be configured to read it.
 #
 # `post-file <viewer> <path> <name>=@<file> [key=value ...]` sends a file the way
 # the page's own upload form does: multipart/form-data, the viewer's session
@@ -179,7 +202,8 @@
 # changes the head rebuilds only what the files change, about 8 minutes in all,
 # so give its call a 10-minute limit.
 #
-# No subcommand reads the caller's stdin: main runs with stdin from /dev/null.
+# Only `integrations` reads the caller's stdin, for the token that command takes
+# there; every other subcommand runs with stdin from /dev/null.
 set -euo pipefail
 
 PROG=examine-foundry
@@ -251,6 +275,12 @@ usage: examine-foundry start <state> [--before] [--replicas 2]
        examine-foundry doctor <args>...
            runs foundry doctor <args> with the settings replica 1 runs with; prints --- stdout ---, --- stderr --- and exit: N apart
            such as: doctor set-role --workspace "Ops Guild" --email rosa.lind@example.org --role member
+       examine-foundry integrations [<args>...]
+           runs foundry integrations <args> the same way, and prints stdout, stderr and exit: N apart; with no args it prints that command's own usage
+           the caller's standard input goes through, which is where the connect commands read the token:
+             printf '%s' "$TOKEN" | examine-foundry integrations discord connect --workspace "Canzan Labs" --server <id> --as priya.raman@example.org
+       examine-foundry metrics [--replica 2]
+           the Prometheus text the replica serves on its own metrics listener (port 18481, or 18485 for replica 2); no setting turns it on and it takes no token
        examine-foundry new-issue [--replica 2] <viewer> <team>/<project> <title>
        examine-foundry browser <viewer> [--width px] [--height px] [--phone] [--js off] [--slow N] [--fresh] <step>...
            steps: go <path> | reload | watch-go <path> | watch-reload | look | key <Tab|Shift+Tab|Enter|Space|Escape> | tab-order <N> | click <name> | hover <name> | sign-in | width <px>
@@ -586,6 +616,20 @@ host_main() {
     doctor)
       [ "$#" -ge 1 ] || die "usage: examine-foundry doctor <args>... (such as: doctor set-role --workspace \"Ops Guild\" --email rosa.lind@example.org --role member)"
       run_op 120 doctor "$@"
+      ;;
+    integrations)
+      # What came in on standard input (read in main, before stdin was closed)
+      # goes along as the first word, so the VM side can feed it to the command.
+      run_op 120 integrations "${PROBE_STDIN-}" "$@"
+      ;;
+    metrics)
+      local replica=1
+      if [ "${1:-}" = --replica ]; then
+        replica=$(replica_number "${2:-}")
+        shift 2
+      fi
+      [ "$#" -eq 0 ] || die "usage: examine-foundry metrics [--replica 2]"
+      run_op 60 metrics "$replica"
       ;;
     new-issue)
       local replica=1
@@ -1250,6 +1294,8 @@ Bot token it accepts: $DISCORD_BOT_TOKEN; another one, for connecting again afte
 A token of a person, not a bot: $DISCORD_PERSON_TOKEN (GET /users/@me answers bot: false); every other token is answered 401 code 40001
 Channels of the server: #dev-log ($DISCORD_CHANNEL_ID, text 0), #announcements (C0ANNOUNCE000000002, announcement 5), #releases (C0RELEASES000000003, text 0), #stand-up (C0STANDUP00000000006, voice 2), #ideas (C0IDEAS000000000007, forum 15)
 Connect it as a workspace admin: post Priya workspace/integrations/discord bot_token=$DISCORD_BOT_TOKEN server_id=$DISCORD_SERVER_ID
+Connect it from the command line (the token goes in on standard input): printf '%s' $DISCORD_BOT_TOKEN | examine-foundry integrations discord connect --workspace "$WORKSPACE_NAME" --server $DISCORD_SERVER_ID --as $(email_of priya)
+What the deliveries count up in: metrics prints foundry_integration_deliveries_total, Discord's among them; no setting turns that listener on and it asks for no token
 Answers to sends (POST /channels/{id}/messages) now: $(cat "$STATE_DIR/discord-posting" 2>/dev/null || echo answering) (change it with discord-posting answering|token-revoked|bot-removed|no-permission|channel-gone|slow-down)
   answering       every call is answered 200
   token-revoked   every call is answered 401 code 40001 (the token is no longer accepted)
@@ -1754,6 +1800,54 @@ run_doctor() {
   printf -- '--- stderr ---\n'
   cat "$err"
   printf 'exit: %s\n' "$status"
+}
+
+# `foundry integrations ARGS...`, as an operator runs it: the same binary with
+# replica 1's settings as they are now, its three parts printed apart, as
+# run_doctor prints them. INPUT is what the caller piped in, which goes to the
+# command on its standard input — `discord connect` reads the bot token only
+# there. The bytes themselves are never printed back.
+run_integrations() {
+  local input="$1"
+  shift
+  server_env 1
+  local out="$STATE_DIR/integrations.stdout" err="$STATE_DIR/integrations.stderr"
+  local in_file="$STATE_DIR/integrations.stdin" status=0
+  (umask 077 && printf '%s' "$input" >"$in_file")
+  env -i "${SERVER_ENV[@]}" timeout 60 "$STATE_DIR/bin/foundry" integrations "$@" \
+    <"$in_file" >"$out" 2>"$err" || status=$?
+  rm -f "$in_file"
+  local words=''
+  [ "$#" -eq 0 ] || words=$(printf ' %q' "$@")
+  printf 'ran: foundry integrations%s (with the settings replica 1 runs with)\n' "$words"
+  if [ -n "$input" ]; then
+    printf 'standard input: %s bytes went in (not printed back: it may be a token)\n' "${#input}"
+  else
+    printf 'standard input: empty\n'
+  fi
+  printf -- '--- stdout ---\n'
+  cat "$out"
+  printf -- '--- stderr ---\n'
+  cat "$err"
+  printf 'exit: %s\n' "$status"
+}
+
+# The Prometheus text replica N serves on its own metrics listener. Every
+# replica boots it with METRICS_HOST=127.0.0.1 and its own METRICS_PORT, so
+# nothing has to be turned on and no token is asked for.
+print_metrics() {
+  local n="$1" port="$METRICS_PORT"
+  # The same "is replica N running" check get and post make.
+  use_replica "$n"
+  [ "$n" = 1 ] || port="$METRICS_PORT_2"
+  local body="$STATE_DIR/metrics.body" code
+  code=$(curl -s -S -o "$body" -w '%{http_code}' --max-time 30 \
+    "http://127.0.0.1:$port/metrics") ||
+    die "replica $n did not answer on its metrics listener (http://127.0.0.1:$port/metrics)"
+  printf 'metrics of replica %s: GET http://127.0.0.1:%s/metrics\n' "$n" "$port"
+  printf 'status: %s\n' "$code"
+  printf 'lines: %s\n\n' "$(wc -l <"$body" | tr -d ' ')"
+  cat "$body"
 }
 
 # Stage the candidate CANDIDATE (relative to the VM home, or absolute) with the
@@ -3459,6 +3553,13 @@ vm_main() {
     mail) vm_require_running && mail_print ;;
     rotate-secrets) vm_require_running && rotate_secrets ;;
     doctor) vm_require_running && run_doctor "$@" ;;
+    integrations)
+      vm_require_running
+      local input="$1"
+      shift
+      run_integrations "$input" "$@"
+      ;;
+    metrics) vm_require_running && print_metrics "$1" ;;
     time-passes) vm_require_running && time_passes "$1" ;;
     contributor) vm_contributor "$@" ;;
     get)
@@ -3511,6 +3612,14 @@ main() {
   if [ "$(uname -s)" != Linux ]; then
     VM_TREE=$(cd "$ROOT" && timeout 60 scripts/test-in-lima.sh --print-vm-dir) ||
       die "scripts/test-in-lima.sh --print-vm-dir did not answer, so the probe cannot tell which tree the VM holds"
+  fi
+  # `integrations` is the one subcommand whose command reads standard input (the
+  # token of a connect), so it is read here, while stdin is still the caller's:
+  # below it is closed, since in_vm feeds the VM this script on stdin. A terminal
+  # is left alone, so an examiner typing the command is not made to end an input.
+  PROBE_STDIN=
+  if [ "${1:-}" = integrations ] && [ ! -t 0 ]; then
+    PROBE_STDIN=$(cat || true)
   fi
   # Nothing below reads the caller's stdin (in_vm feeds the VM this script).
   host_main "$@" </dev/null
