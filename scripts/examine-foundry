@@ -15,6 +15,9 @@
 #     scripts/examine-foundry slack-event --replica 2 rotated url-verification
 #     scripts/examine-foundry time-passes 11m
 #     scripts/examine-foundry slack-posting not-answering
+#     scripts/examine-foundry discord-info
+#     scripts/examine-foundry discord-posting no-permission
+#     scripts/examine-foundry discord-log
 #     scripts/examine-foundry mail
 #     scripts/examine-foundry rotate-secrets
 #     scripts/examine-foundry doctor set-role --workspace "Ops Guild" --email rosa.lind@example.org --role member
@@ -57,6 +60,17 @@
 # Slack's client is not held to the outbound address rules, so plain http on
 # loopback is accepted. The same server is the mail double: Foundry sends mail
 # through its email_api provider to $SLACK_BASE/mail/send, and `mail` prints it.
+#
+# A stand-in Discord (another small Python server in the VM) runs with every
+# probe instance too, and Foundry is given FOUNDRY_DISCORD_API_BASE_URL pointing
+# at it, so connecting Discord, the channel list and posting work offline.
+# Foundry's outbound address policy refuses loopback outright, whatever it is
+# told, so the stand-in sits on the VM's own private address and `start` admits
+# exactly that one address in FOUNDRY_OUTBOUND_ALLOW (public settings only, as an
+# operator with a proxy in front of Discord would use them). `discord-info`
+# prints the address, the server and the tokens; `discord-posting` says how it
+# answers sends from now on; `discord-log` prints every request it received,
+# with the token redacted.
 #
 # `start <state> --replicas 2` also runs a second Foundry process (replica 2) on
 # the same database, data directory and settings, on port 18484; `get`, `post`
@@ -193,6 +207,23 @@ SLACK_SIGNING=b7e1d4c9a2f05e3b8c6d1a7f4e9b2c05
 SLACK_SIGNING_ROTATED=4c2e9a7f1b3d5e8c0a6f2d4b9e1c7a35
 SLACK_PORT=18483
 SLACK_BASE="http://127.0.0.1:$SLACK_PORT"
+# The stand-in Discord: its port, and the server, bot and tokens it knows.
+# Snowflake-shaped ids and tokens no real Discord ever issued; the same values
+# the acceptance Discord double plants, so the probe and the suite read alike.
+DISCORD_PORT=18486
+DISCORD_SERVER_ID=4100000000111222333
+DISCORD_SERVER_NAME="Canzan Labs HQ"
+DISCORD_APP_ID=4100000000444555666
+DISCORD_BOT_USER_ID=4100000000999888777
+DISCORD_BOT_TOKEN=probe-discord-bot-token-7f3a9c
+# A second bot token, for connecting again after a token was revoked.
+DISCORD_BOT_TOKEN_NEW=probe-discord-bot-token-5a1b
+# A credential that belongs to a person, not a bot (GET /users/@me says bot: false).
+DISCORD_PERSON_TOKEN=probe-discord-person-token-2b8e41
+DISCORD_CHANNEL_ID=C0DEVLOG00000000001
+# The raw Discord words every refusal of the stand-in carries, so a page that
+# leaks vendor text can be found by searching for them.
+DISCORD_RAW_TEXT=discord-raw-leak-sentinel
 
 die() {
   printf '%s: %s\n' "$PROG" "$*" >&2
@@ -211,6 +242,9 @@ usage: examine-foundry start <state> [--before] [--replicas 2]
        examine-foundry slack-info
        examine-foundry slack-event [--replica 2] <planted|rotated|none|SECRET> [url-verification | app-uninstalled <Slack workspace>]
        examine-foundry slack-posting <answering|not-answering|slow-down>
+       examine-foundry discord-info
+       examine-foundry discord-posting <answering|token-revoked|bot-removed|no-permission|channel-gone|slow-down>
+       examine-foundry discord-log
        examine-foundry time-passes <N>m | <N>h
        examine-foundry mail
        examine-foundry rotate-secrets
@@ -245,6 +279,7 @@ slack-connected-three	As slack-connected, and Priya also made the workspaces Ops
 env-slack-connected	Foundry's environment sets the Slack app (SLACK_CLIENT_ID 6123456789012.7234567890123); Priya generated the secrets key and connected Canzan Labs to Slack through that app; no app is saved on the instance page.
 slack-app-awaiting-confirm	As slack-connected, and Priya made Kai Tanaka (a member of Canzan Labs) a second instance admin on the instance workspaces page; then Priya submitted another Slack app (client ID 6123456789012.8888888888888, both secrets) on the instance integrations page, which now waits for her confirm.
 slack-delivery-pending	As slack-connected, then Slack stopped answering Foundry's posts (slack-posting not-answering) and Lena created the issue "Expire the old sessions", so its New issue delivery to #auth-dev waits on the route's history; the route is listed on the project's integrations page, team/backend/project/identity-platform/integrations, which links to its History.
+discord-connected	As secrets-key-no-slack, and Priya connected Canzan Labs to the Discord server Canzan Labs HQ (server ID 4100000000111222333) with a bot token on the workspace integrations page; Lena routed New issue on Identity Platform to #dev-log, and one issue was created, so one message was delivered. No Slack app is saved. See discord-info for the stand-in Discord, its tokens and its channels.
 secrets-key-unopenable	Foundry runs with the operator's instance key (FOUNDRY_INSTANCE_KEY); Priya generated the secrets key, saved the Slack app with client ID 6123456789012.7234567890123 and connected Canzan Labs to the Slack workspace Canzan Labs; Canzan Labs also has a Matrix connection to matrix.example.org with a bot token, planted with SQL (Foundry reaches no Matrix homeserver this probe can run); then Foundry restarted with a different FOUNDRY_INSTANCE_KEY, so it cannot open the stored secrets key or its 3 saved credentials, and no running server opens the key.
 secrets-key-unopenable-one	Foundry runs with the operator's instance key (FOUNDRY_INSTANCE_KEY); Priya generated the secrets key and saved the Slack app with client ID 6123456789012.7234567890123, and no workspace is connected; then Foundry restarted with a different FOUNDRY_INSTANCE_KEY, so it cannot open the stored secrets key or its 1 saved credential, and no running server opens the key.
 secrets-key-unopenable-none	Foundry runs with the operator's instance key (FOUNDRY_INSTANCE_KEY); Priya generated the secrets key and saved nothing under it; then Foundry restarted with a different FOUNDRY_INSTANCE_KEY, so it cannot open the stored secrets key, it holds no saved credential, and no running server opens the key.
@@ -577,6 +612,23 @@ host_main() {
         *) die "slack-posting takes answering, not-answering or slow-down, not $1" ;;
       esac
       run_op 60 slack-posting "$1"
+      ;;
+    discord-info)
+      [ "$#" -eq 0 ] || die "discord-info takes nothing more"
+      run_op 60 discord-info
+      ;;
+    discord-log)
+      [ "$#" -eq 0 ] || die "discord-log takes nothing more"
+      run_op 60 discord-log
+      ;;
+    discord-posting)
+      [ "$#" -eq 1 ] ||
+        die "usage: examine-foundry discord-posting <answering|token-revoked|bot-removed|no-permission|channel-gone|slow-down>"
+      case "$1" in
+        answering | token-revoked | bot-removed | no-permission | channel-gone | slow-down) ;;
+        *) die "discord-posting takes answering, token-revoked, bot-removed, no-permission, channel-gone or slow-down, not $1" ;;
+      esac
+      run_op 60 discord-posting "$1"
       ;;
     time-passes)
       [ "$#" -eq 1 ] || die "usage: examine-foundry time-passes <N>m | <N>h (such as 11m or 24h)"
@@ -1139,6 +1191,310 @@ ThreadingHTTPServer(("127.0.0.1", port), Slack).serve_forever()
 PY
 }
 
+# ---- the stand-in Discord -------------------------------------------------
+#
+# Foundry's outbound address policy refuses 127.0.0.0/8 outright, whatever
+# FOUNDRY_OUTBOUND_ALLOW says, so the stand-in cannot sit on loopback as the
+# Slack double does. It binds on this machine's own private address, which
+# `start` writes to $STATE_DIR/discord-host, and `start` admits exactly that one
+# address. A UDP connect only picks the route; nothing is sent.
+
+# The address the stand-in listens on, as `start` found it.
+discord_host() {
+  cat "$STATE_DIR/discord-host" 2>/dev/null
+}
+
+# What Foundry is given as FOUNDRY_DISCORD_API_BASE_URL.
+discord_base() {
+  printf 'http://%s:%s/api/v10\n' "$(discord_host)" "$DISCORD_PORT"
+}
+
+start_discord_double() {
+  local host
+  host=$(python3 -I -c '
+import socket, sys
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+s.connect(("10.255.255.255", 9))
+ip = s.getsockname()[0]
+s.close()
+if ip.startswith("127."):
+    sys.exit("the route to a private address is loopback")
+print(ip)
+') || die "WHAT: this machine has no private address to put the stand-in Discord on. WHY: Foundry's outbound address policy refuses loopback outright, so a stand-in on 127.0.0.1 could never be reached. HOW: run the probe where the machine has a private address (the Lima VM has one; a container with only loopback does not)."
+  printf '%s\n' "$host" >"$STATE_DIR/discord-host"
+  discord_double_py >"$STATE_DIR/discord-double.py"
+  setsid python3 -I "$STATE_DIR/discord-double.py" "$host" "$DISCORD_PORT" \
+    "$STATE_DIR/discord-double.log" "$STATE_DIR/discord-posting" \
+    "$DISCORD_SERVER_ID" "$DISCORD_SERVER_NAME" "$DISCORD_APP_ID" "$DISCORD_BOT_USER_ID" \
+    "$DISCORD_BOT_TOKEN" "$DISCORD_BOT_TOKEN_NEW" "$DISCORD_PERSON_TOKEN" \
+    "$DISCORD_RAW_TEXT" \
+    >"$STATE_DIR/discord-double.err" 2>&1 </dev/null 9>&- &
+  printf '%s\n' "$!" >"$STATE_DIR/discord-double.pid"
+  local _
+  for _ in $(seq 1 40); do
+    if [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 "$(discord_base)/users/@me")" = 401 ]; then
+      : >"$STATE_DIR/discord-double.log"
+      return 0
+    fi
+    sleep 0.25
+  done
+  die "the stand-in Discord did not start: $(tail -n 3 "$STATE_DIR/discord-double.err")"
+}
+
+discord_info() {
+  cat <<INFO
+Stand-in Discord: $(discord_base) (Foundry's FOUNDRY_DISCORD_API_BASE_URL)
+It sits on this machine's private address $(discord_host), not on loopback, because Foundry's outbound address policy refuses 127.0.0.0/8 outright; start admits exactly it with FOUNDRY_OUTBOUND_ALLOW=$(discord_host)/32
+Server (guild) it knows: $DISCORD_SERVER_NAME, id $DISCORD_SERVER_ID (application id $DISCORD_APP_ID, bot user id $DISCORD_BOT_USER_ID); any other server id is answered 404 code 10004 (Unknown Guild)
+Bot token it accepts: $DISCORD_BOT_TOKEN; another one, for connecting again after a revoked token: $DISCORD_BOT_TOKEN_NEW
+A token of a person, not a bot: $DISCORD_PERSON_TOKEN (GET /users/@me answers bot: false); every other token is answered 401 code 40001
+Channels of the server: #dev-log ($DISCORD_CHANNEL_ID, text 0), #announcements (C0ANNOUNCE000000002, announcement 5), #releases (C0RELEASES000000003, text 0), #stand-up (C0STANDUP00000000006, voice 2), #ideas (C0IDEAS000000000007, forum 15)
+Connect it as a workspace admin: post Priya workspace/integrations/discord bot_token=$DISCORD_BOT_TOKEN server_id=$DISCORD_SERVER_ID
+Answers to sends (POST /channels/{id}/messages) now: $(cat "$STATE_DIR/discord-posting" 2>/dev/null || echo answering) (change it with discord-posting answering|token-revoked|bot-removed|no-permission|channel-gone|slow-down)
+  answering       every call is answered 200
+  token-revoked   every call is answered 401 code 40001 (the token is no longer accepted)
+  bot-removed     the server, its member and its channel list, and every send, are answered 404 code 10004 (Unknown Guild)
+  no-permission   reading a channel and every send are answered 403 code 50013 (Missing Permissions)
+  channel-gone    reading a channel and every send are answered 404 code 10003 (Unknown Channel)
+  slow-down       every send is answered 429 with retry_after 600 seconds; the other calls are answered 200
+Every refusal body carries the raw Discord words "$DISCORD_RAW_TEXT" and its numeric code, so a page that leaks vendor text can be found by searching for them.
+Foundry replicas: $(replicas_line)
+Requests it received: $(wc -l <"$STATE_DIR/discord-double.log" 2>/dev/null || echo 0) (read them with discord-log)
+INFO
+}
+
+# discord-posting MODE: how the stand-in answers Foundry's sends from now on
+# (and the reads a mode makes impossible). discord-info lists what each answers.
+discord_posting() {
+  printf '%s\n' "$1" >"$STATE_DIR/discord-posting"
+  echo "examine-foundry: the stand-in Discord is now $1 to Foundry's Discord calls"
+}
+
+# Every request the stand-in received, oldest first, with the token redacted.
+discord_log() {
+  cat <<INFO
+Stand-in Discord: $(discord_base); requests Foundry made to it, oldest first (the token is never kept):
+INFO
+  if [ -s "$STATE_DIR/discord-double.log" ]; then
+    python3 -I -c '
+import json, sys
+for n, line in enumerate(open(sys.argv[1], encoding="utf-8"), 1):
+    r = json.loads(line)
+    print("%d. %s %s -> %s" % (n, r["method"], r["path"], r["answered"]))
+    print("     authorization: " + r["authorization"])
+    if r.get("nonce"):
+        print("     nonce: " + r["nonce"])
+    if r.get("body"):
+        print("     body: " + r["body"])
+' "$STATE_DIR/discord-double.log"
+  else
+    echo "  none"
+  fi
+}
+
+discord_double_py() {
+  cat <<'PY'
+import json, sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit, unquote
+
+(host, port, log_file, posting_file, SERVER_ID, SERVER_NAME, APP_ID, BOT_USER_ID,
+ BOT_TOKEN, BOT_TOKEN_NEW, PERSON_TOKEN, RAW) = (
+    sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5],
+    sys.argv[6], sys.argv[7], sys.argv[8], sys.argv[9], sys.argv[10],
+    sys.argv[11], sys.argv[12])
+BOT_ROLE_ID = "4100000000333222111"
+OWNER_ID = "4100000000777666555"
+VIEW_CHANNEL, SEND_MESSAGES = 1 << 10, 1 << 11
+# id, name, type (0 text, 5 announcement, 2 voice, 15 forum)
+CHANNELS = [("C0DEVLOG00000000001", "dev-log", 0),
+            ("C0ANNOUNCE000000002", "announcements", 5),
+            ("C0RELEASES000000003", "releases", 0),
+            ("C0STANDUP00000000006", "stand-up", 2),
+            ("C0IDEAS000000000007", "ideas", 15)]
+MODES = ("token-revoked", "bot-removed", "no-permission", "channel-gone", "slow-down")
+# (channel, nonce) -> the first message accepted under it.
+FIRST = {}
+
+
+def mode():
+    try:
+        words = open(posting_file, encoding="utf-8").read().strip()
+    except OSError:
+        words = ""
+    return words if words in MODES else "answering"
+
+
+def channel_json(cid, name, kind):
+    return {"id": cid, "type": kind, "name": name, "guild_id": SERVER_ID,
+            "permission_overwrites": []}
+
+
+class Discord(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *args):
+        pass
+
+    def answer(self, status, body, headers=()):
+        data = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        for k, v in headers:
+            self.send_header(k, v)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+        return status
+
+    # A refusal shaped as Discord's: a numeric code and Discord's own words.
+    def refuse(self, status, code):
+        return self.answer(status, {
+            "code": code,
+            "message": "%s: Discord refused this call (%d)" % (RAW, code)})
+
+    def token(self):
+        value = self.headers.get("Authorization") or ""
+        return value[4:] if value.startswith("Bot ") else None
+
+    def record(self, path, body, answered):
+        nonce = ""
+        if isinstance(body, dict):
+            nonce = str(body.get("nonce") or "")
+        with open(log_file, "a", encoding="utf-8") as f:
+            f.write(json.dumps({
+                "method": self.command,
+                "path": path,
+                "authorization": "Bot <redacted>" if self.token() is not None else "<none>",
+                "nonce": nonce,
+                "body": json.dumps(body) if body is not None else "",
+                "answered": answered}) + "\n")
+
+    def do_GET(self):
+        self.handle_call()
+
+    def do_POST(self):
+        self.handle_call()
+
+    def handle_call(self):
+        path = unquote(urlsplit(self.path).path)
+        length = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(length) if length else b""
+        body = None
+        if raw:
+            try:
+                body = json.loads(raw.decode("utf-8", "replace"))
+            except ValueError:
+                body = {"unparsed": raw.decode("utf-8", "replace")}
+        answered = []
+        self.serve(path, body, answered)
+        self.record(path, body, answered[0] if answered else "no answer")
+
+    def serve(self, path, body, answered):
+        now = mode()
+        parts = path.strip("/").split("/")
+        if parts[:2] != ["api", "v10"]:
+            answered.append("HTTP 404 code 0 (not a path of this stand-in)")
+            return self.refuse(404, 0)
+        rest = parts[2:]
+        if now == "token-revoked":
+            answered.append("HTTP 401 code 40001 (the token is no longer accepted)")
+            return self.refuse(401, 40001)
+
+        # GET /users/@me: who the token belongs to.
+        if rest == ["users", "@me"]:
+            token = self.token()
+            if token in (BOT_TOKEN, BOT_TOKEN_NEW):
+                answered.append("HTTP 200 (a bot: Foundry)")
+                return self.answer(200, {"id": BOT_USER_ID, "username": "Foundry",
+                                         "bot": True, "application_id": APP_ID})
+            if token == PERSON_TOKEN:
+                answered.append("HTTP 200 (a person, not a bot: priya)")
+                return self.answer(200, {"id": OWNER_ID, "username": "priya",
+                                         "bot": False, "application_id": APP_ID})
+            answered.append("HTTP 401 code 40001 (the token is not accepted)")
+            return self.refuse(401, 40001)
+
+        # The server (guild) calls: the server itself, the bot's membership and
+        # the channel list.
+        if len(rest) >= 2 and rest[0] == "guilds":
+            if rest[1] != SERVER_ID or now == "bot-removed":
+                answered.append("HTTP 404 code 10004 (Unknown Guild)")
+                return self.refuse(404, 10004)
+            if len(rest) == 2:
+                answered.append("HTTP 200 (%s)" % SERVER_NAME)
+                return self.answer(200, {
+                    "id": SERVER_ID, "name": SERVER_NAME, "owner_id": OWNER_ID,
+                    "roles": [
+                        {"id": SERVER_ID, "name": "@everyone",
+                         "permissions": str(VIEW_CHANNEL | SEND_MESSAGES)},
+                        {"id": BOT_ROLE_ID, "name": "foundry-bot", "permissions": "0"}]})
+            if len(rest) == 4 and rest[2] == "members":
+                answered.append("HTTP 200 (the bot is a member)")
+                return self.answer(200, {"user": {"id": rest[3], "bot": True},
+                                         "roles": [BOT_ROLE_ID]})
+            if len(rest) == 3 and rest[2] == "channels":
+                answered.append("HTTP 200 (%d channels)" % len(CHANNELS))
+                return self.answer(200, [channel_json(*c) for c in CHANNELS])
+
+        # One channel, and a send to it.
+        if len(rest) >= 2 and rest[0] == "channels":
+            cid = rest[1]
+            if len(rest) == 2:
+                if now == "no-permission":
+                    answered.append("HTTP 403 code 50013 (Missing Permissions)")
+                    return self.refuse(403, 50013)
+                if now in ("channel-gone", "bot-removed"):
+                    answered.append("HTTP 404 code %d" % (10003 if now == "channel-gone" else 10004))
+                    return self.refuse(404, 10003 if now == "channel-gone" else 10004)
+                found = [c for c in CHANNELS if c[0] == cid]
+                if not found:
+                    answered.append("HTTP 404 code 10003 (Unknown Channel)")
+                    return self.refuse(404, 10003)
+                answered.append("HTTP 200 (#%s, type %d)" % (found[0][1], found[0][2]))
+                return self.answer(200, channel_json(*found[0]))
+            if len(rest) == 3 and rest[2] == "messages" and self.command == "POST":
+                return self.send_message(cid, body or {}, now, answered)
+
+        answered.append("HTTP 404 code 0 (a call this stand-in does not serve)")
+        return self.refuse(404, 0)
+
+    def send_message(self, cid, body, now, answered):
+        if now == "no-permission":
+            answered.append("HTTP 403 code 50013 (Missing Permissions)")
+            return self.refuse(403, 50013)
+        if now == "channel-gone":
+            answered.append("HTTP 404 code 10003 (Unknown Channel)")
+            return self.refuse(404, 10003)
+        if now == "bot-removed":
+            answered.append("HTTP 404 code 10004 (Unknown Guild)")
+            return self.refuse(404, 10004)
+        if now == "slow-down":
+            answered.append("HTTP 429 retry_after 600.0 (slow down)")
+            return self.answer(429, {
+                "message": "%s: You are being rate limited." % RAW,
+                "retry_after": 600.0, "global": False, "code": 0})
+        nonce = body.get("nonce")
+        enforce = body.get("enforce_nonce") is True
+        # A repeated nonce returns the FIRST message and adds no second copy.
+        if nonce and enforce and (cid, nonce) in FIRST:
+            answered.append("HTTP 200 (the message of nonce %s again; no second copy)" % nonce)
+            return self.answer(200, FIRST[(cid, nonce)])
+        message = {"id": "M0%019d" % len(json.dumps(body)),
+                   "channel_id": cid,
+                   "content": body.get("content"),
+                   "author": {"id": BOT_USER_ID, "bot": True},
+                   "flags": body.get("flags", 0)}
+        if nonce and enforce:
+            FIRST[(cid, nonce)] = message
+        answered.append("HTTP 200 (the channel holds it)")
+        return self.answer(200, message)
+
+
+ThreadingHTTPServer((host, port), Discord).serve_forever()
+PY
+}
+
 vm_teardown() {
   if [ -f "$STATE_DIR/foundry.pid" ]; then
     local pid
@@ -1159,6 +1515,10 @@ vm_teardown() {
     kill -9 "$(cat "$STATE_DIR/slack-double.pid")" 2>/dev/null || true
   fi
   pkill -9 -f "$STATE_DIR/slack-double.py" 2>/dev/null || true
+  if [ -f "$STATE_DIR/discord-double.pid" ]; then
+    kill -9 "$(cat "$STATE_DIR/discord-double.pid")" 2>/dev/null || true
+  fi
+  pkill -9 -f "$STATE_DIR/discord-double.py" 2>/dev/null || true
   pkill -9 -f "user-data-dir=$STATE_DIR/browser/" 2>/dev/null || true
   docker rm -f "$PG_NAME" >/dev/null 2>&1 || true
   if [ -f "$STATE_DIR/data-dir" ]; then
@@ -1197,7 +1557,7 @@ vm_start() {
   [ -x "$binary" ] || die "no release binary at $binary"
   vm_teardown
   local p
-  for p in "$PORT" "$METRICS_PORT" "$PG_PORT" "$SLACK_PORT" "$PORT_2" "$METRICS_PORT_2"; do
+  for p in "$PORT" "$METRICS_PORT" "$PG_PORT" "$SLACK_PORT" "$DISCORD_PORT" "$PORT_2" "$METRICS_PORT_2"; do
     port_free "$p" || die "port $p is in use in this machine; stop whatever listens there"
   done
   mkdir -p "$STATE_DIR/bin" "$JARS"
@@ -1238,6 +1598,7 @@ vm_start() {
   done
 
   start_slack_double
+  start_discord_double
 
   # Each replica's own settings, beside the ones every replica has.
   local hook="env_${state//-/_}"
@@ -1277,6 +1638,17 @@ server_env() {
   if [ -s "$STATE_DIR/env-$n" ]; then
     mapfile -t extra < <(grep -v '^$' "$STATE_DIR/env-$n" || true)
   fi
+  # The stand-in Discord sits on this machine's private address, since the
+  # outbound address policy refuses loopback outright, so that one address must
+  # be admitted. A state that names addresses of its own keeps them: the two go
+  # in one list, and this merged value is the one the server gets.
+  local allow line
+  allow="$(discord_host)/32"
+  for line in "${extra[@]+"${extra[@]}"}"; do
+    case "$line" in
+      FOUNDRY_OUTBOUND_ALLOW=?*) allow="$allow,${line#*=}" ;;
+    esac
+  done
   # NixOS keeps its tools in /run/current-system/sw/bin, not /usr/bin.
   SERVER_ENV=(PATH=/usr/local/bin:/usr/bin:/bin:/run/current-system/sw/bin HOME="$HOME"
     DATABASE_URL="$DATABASE_URL"
@@ -1296,7 +1668,9 @@ server_env() {
     EMAIL_API_URL="$SLACK_BASE/mail/send"
     EMAIL_API_KEY=examine-foundry-mail-key
     EMAIL_API_FROM=foundry@foundry.example.org
-    "${extra[@]+"${extra[@]}"}")
+    FOUNDRY_DISCORD_API_BASE_URL="$(discord_base)"
+    "${extra[@]+"${extra[@]}"}"
+    FOUNDRY_OUTBOUND_ALLOW="$allow")
 }
 
 # launch_foundry N: replica N of this Foundry, and wait until it is ready.
@@ -2760,6 +3134,43 @@ seed_slack_route() {
   die "seeding: no message reached the Slack double within 30 seconds"
 }
 
+# Priya connects Canzan Labs to the stand-in Discord server with a bot token on
+# the workspace integrations page, as an admin does.
+connect_discord() {
+  local viewer="$1"
+  http "$viewer" POST /workspace/integrations/discord \
+    "bot_token=$DISCORD_BOT_TOKEN" "server_id=$DISCORD_SERVER_ID"
+  expect "$viewer connecting Discord" 200
+  expect_text "$viewer connecting Discord" "$DISCORD_SERVER_NAME"
+}
+
+# Lena routes New issue on Identity Platform to #dev-log through the route form,
+# then creates an issue so one message is delivered.
+seed_discord_route() {
+  local form=/team/backend/project/identity-platform/integrations/routes
+  http lena GET "$form/new?kind=discord"
+  expect "Lena's Discord route form" 200
+  expect_text "Lena's Discord route form" 'value="issue.created"'
+  http lena POST "$form" kind=discord "destination=$DISCORD_CHANNEL_ID" \
+    events=issue.created content_level=summary
+  expect "Lena saving the Discord route" 200
+  http lena POST /team/backend/project/identity-platform/issues "title=Rotate the signing key"
+  expect "Lena creating an issue" 200
+  local _
+  for _ in $(seq 1 60); do
+    grep -q "\"path\": \"/api/v10/channels/$DISCORD_CHANNEL_ID/messages\"" \
+      "$STATE_DIR/discord-double.log" 2>/dev/null && return 0
+    sleep 0.5
+  done
+  die "seeding: no message reached the stand-in Discord within 30 seconds"
+}
+
+seed_discord_connected() {
+  seed_secrets_key_no_slack
+  connect_discord priya
+  seed_discord_route
+}
+
 seed_slack_connected() {
   seed_slack_app_saved
   connect_slack priya "Canzan Labs"
@@ -3042,6 +3453,9 @@ vm_main() {
       slack_event "$@"
       ;;
     slack-posting) vm_require_running && slack_posting "$1" ;;
+    discord-info) vm_require_running && discord_info ;;
+    discord-log) vm_require_running && discord_log ;;
+    discord-posting) vm_require_running && discord_posting "$1" ;;
     mail) vm_require_running && mail_print ;;
     rotate-secrets) vm_require_running && rotate_secrets ;;
     doctor) vm_require_running && run_doctor "$@" ;;
