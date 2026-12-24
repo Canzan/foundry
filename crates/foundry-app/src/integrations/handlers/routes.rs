@@ -3,15 +3,18 @@
 //! US-EIP-05).
 
 use super::matrix_setup::{create_matrix_route, leave_unrouted_room, send_matrix_test};
-use super::route_form::{FormAnswer, RouteDoor, RouteForm};
+use super::route_door::RouteDoor;
+use super::route_form::{FormAnswer, RouteForm};
+use super::route_line::{route_line, RouteLine};
 use super::slack::SlackBot;
 use super::{
-    refusal, render, render_with, unavailable_words, Caller, DELETE_QUESTION, TEST_SENT,
-    TOO_MANY_TESTS,
+    refusal, render, render_with, unavailable_words, Caller, DELETE_QUESTION,
+    DISCORD_WRONG_CHANNEL_TYPE, TEST_SENT, TOO_MANY_TESTS,
 };
 use crate::bootstrap::resource_not_found_page;
 use crate::csrf::ensure_csrf_cookie;
 use crate::integrations::chat_kind;
+use crate::integrations::discord::ChannelRefusal;
 use crate::integrations::no_connection::{
     project_lines, ConnectionWords, SharedConnection, Viewer,
 };
@@ -22,15 +25,15 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::Form;
 use foundry_integrations::{
-    compose, encode_slack, issue_url, test_message, ChannelKind, ChannelOutcome, ConnectionState,
+    compose, encode_discord, encode_slack, issue_url, test_message, ChannelKind, ChannelOutcome,
     ContentLevel, DeliveryChannel, DeliveryKey, DeliveryRecord, Destination, DestinationCatalog,
-    DestinationRef, EventKind, EventView, FinishedDelivery, ReasonCode, RouteFacts, RouteStatus,
+    DestinationRef, EventKind, EventView,
 };
 use foundry_services::integrations::{
     IntegrationError, ManagedRoute, ProjectIntegrations, RouteAction, RouteDraft, RouteEditDraft,
     RouteHistory, RoutePreview,
 };
-use foundry_store::integrations::{DeliveryHistoryRow, ProjectRoute, RouteChangeOutcome};
+use foundry_store::integrations::{DeliveryHistoryRow, RouteChangeOutcome};
 use serde::Deserialize;
 use tower_sessions::Session;
 
@@ -46,25 +49,11 @@ struct ProjectPage {
     new_route_path: String,
     /// The same form for a Matrix route.
     new_matrix_route_path: String,
+    /// The same form for a Discord route (ADR-EIP-008 d1).
+    new_discord_route_path: String,
     /// Send test for a saved Matrix route.
     test_path: String,
     routes: Vec<RouteLine>,
-}
-
-/// One route as the project page lists it.
-struct RouteLine {
-    id: uuid::Uuid,
-    destination_label: String,
-    status: String,
-    history_path: String,
-    edit_path: String,
-    delete_path: String,
-    /// Pause, or Resume for a route paused or stopped by a refusal.
-    toggle_path: String,
-    toggle_label: &'static str,
-    /// A Matrix route offers Send test once saved (ADR-EIP-006 decision 2),
-    /// while the workspace's Matrix connection is connected.
-    send_test: bool,
 }
 
 #[derive(Template)]
@@ -133,7 +122,11 @@ pub async fn show_route_history(
         Ok(history) => history,
         Err(err) => return refusal(err),
     };
-    let channel = stored_kind(&kind);
+    // A kind this replica does not know has no history line of its own to
+    // write: the uniform answer, never another kind's words (ADR-EIP-008 d1).
+    let Some(channel) = stored_kind(&kind) else {
+        return resource_not_found_page();
+    };
     let now = state.clock.now();
     let (csrf, set_cookie) = ensure_csrf_cookie(&state, &headers);
     let page = RouteHistoryPage {
@@ -164,7 +157,11 @@ pub async fn show_new_route(
         Ok(door) => door,
         Err(response) => return response,
     };
-    let kind = chat_kind(query.kind.as_deref().unwrap_or_default());
+    // A kind this Foundry does not know gets the uniform answer, never
+    // another kind's form (ADR-EIP-008 d1).
+    let Some(kind) = chat_kind(query.kind.as_deref().unwrap_or_default()) else {
+        return resource_not_found_page();
+    };
     door.of_kind(kind)
         .form(
             &state,
@@ -216,8 +213,10 @@ pub async fn preview_route(
         };
         compose(&view, level)
     });
-    let door =
-        RouteDoor::at(&state, target, &team_slug, &project_slug).of_kind(chat_kind(&form.kind));
+    let Some(kind) = chat_kind(&form.kind) else {
+        return resource_not_found_page();
+    };
+    let door = RouteDoor::at(&state, target, &team_slug, &project_slug).of_kind(kind);
     door.form(&state, &caller, &headers, &form, FormAnswer::preview(lines))
         .await
 }
@@ -238,7 +237,9 @@ pub async fn send_test(
         Err(response) => return response,
     };
     let form = RouteForm::read(&fields);
-    let kind = chat_kind(&form.kind);
+    let Some(kind) = chat_kind(&form.kind) else {
+        return resource_not_found_page();
+    };
     let door = door.of_kind(kind);
     let allowed = state
         .integrations
@@ -260,6 +261,9 @@ pub async fn send_test(
         // Only a saved Matrix route posts its id: its door is Matrix's.
         let door = door.of_kind(ChannelKind::Matrix);
         return send_matrix_test(&state, &caller, &headers, &door, route_id).await;
+    }
+    if kind == ChannelKind::Discord {
+        return send_discord_test(&state, &caller, &headers, &door, &form).await;
     }
     // Without a usable connection of the route's kind the form names why in
     // its place, and nothing is sent (ADR-IW-001).
@@ -318,7 +322,9 @@ pub async fn create_route(
         Err(response) => return response,
     };
     let form = RouteForm::read(&fields);
-    let kind = chat_kind(&form.kind);
+    let Some(kind) = chat_kind(&form.kind) else {
+        return resource_not_found_page();
+    };
     let door = door.of_kind(kind);
     match (door.cause(), kind, door.bot.as_ref(), door.matrix.as_ref()) {
         (None, ChannelKind::Matrix, _, Some(bot)) => {
@@ -326,6 +332,9 @@ pub async fn create_route(
         }
         (None, ChannelKind::Slack, Some(bot), _) => {
             create_slack_route(&state, &caller, &headers, &door, bot, form).await
+        }
+        (None, ChannelKind::Discord, _, _) if door.discord.is_some() => {
+            create_discord_route(&state, &caller, &headers, &door, form).await
         }
         // Without a usable connection of the route's kind the form names why
         // in its place, and nothing is saved (ADR-IW-001).
@@ -385,6 +394,114 @@ async fn create_slack_route(
     {
         Ok(_) => Redirect::to(&base_path(&door.team_slug, &door.project_slug)).into_response(),
         Err(err) => refusal(err),
+    }
+}
+
+/// Save a Discord route to a channel the bot can post in (ADR-EIP-008 d3):
+/// a channel of another type is refused with K-D4, one the permission rule
+/// refuses with the same words Send test gives, and nothing is written.
+async fn create_discord_route(
+    state: &AppState,
+    caller: &Caller,
+    headers: &HeaderMap,
+    door: &RouteDoor,
+    form: RouteForm,
+) -> Response {
+    let destination = match discord_destination(door, &form).await {
+        Ok(destination) => destination,
+        Err(answer) => return door.form(state, caller, headers, &form, answer).await,
+    };
+    let draft = RouteDraft {
+        kind: foundry_services::integrations::DISCORD.to_string(),
+        destination_ref: destination.reference.0,
+        destination_label: destination.label,
+        events: form.events,
+        content_level: form.content_level,
+        lanes: form.lanes,
+        shared_confirmed: false,
+    };
+    match caller
+        .services
+        .create_route(
+            &caller.principal(),
+            &door.team_slug,
+            &door.project_slug,
+            draft,
+            state.clock.now(),
+        )
+        .await
+    {
+        Ok(_) => Redirect::to(&base_path(&door.team_slug, &door.project_slug)).into_response(),
+        Err(err) => refusal(err),
+    }
+}
+
+/// K-7 for a Discord route: one message to the channel the form names, with a
+/// fresh nonce recorded in no row (ADR-EIP-008 d5). The same destination
+/// check Save makes runs first, so a test never posts where a route may not.
+async fn send_discord_test(
+    state: &AppState,
+    caller: &Caller,
+    headers: &HeaderMap,
+    door: &RouteDoor,
+    form: &RouteForm,
+) -> Response {
+    let destination = match discord_destination(door, form).await {
+        Ok(destination) => destination,
+        Err(answer) => return door.form(state, caller, headers, form, answer).await,
+    };
+    let Some(bot) = door.discord.as_ref() else {
+        return door
+            .form(state, caller, headers, form, FormAnswer::refused())
+            .await;
+    };
+    let message = encode_discord(&test_message(
+        &door.target.project_name,
+        &door.target.key_prefix,
+    ));
+    let outcome = bot.send_test(&destination.reference, &message).await;
+    let status = match outcome {
+        ChannelOutcome::Delivered => StatusCode::OK,
+        _ => StatusCode::UNPROCESSABLE_ENTITY,
+    };
+    let notice = test_notice(outcome, &destination.label);
+    door.form(
+        state,
+        caller,
+        headers,
+        form,
+        FormAnswer::with(Some(&notice), status),
+    )
+    .await
+}
+
+/// The Discord channel the form names, as a route may use it, or the answer
+/// the form shows instead (ADR-EIP-008 d3: K-D4, the permission rule, and an
+/// answer Discord did not give).
+async fn discord_destination(
+    door: &RouteDoor,
+    form: &RouteForm,
+) -> Result<Destination, FormAnswer> {
+    let Some(bot) = door.discord.as_ref() else {
+        return Err(FormAnswer::refused());
+    };
+    if door.cause().is_some() {
+        return Err(FormAnswer::refused());
+    }
+    match bot.postable_channel(&form.destination).await {
+        Ok(destination) => Ok(destination),
+        Err(ChannelRefusal::WrongType) => Err(FormAnswer::with(
+            Some(DISCORD_WRONG_CHANNEL_TYPE),
+            StatusCode::UNPROCESSABLE_ENTITY,
+        )),
+        Err(ChannelRefusal::CannotPost) => Err(FormAnswer::cannot_post()),
+        Err(ChannelRefusal::NoAnswer(reason)) => Err(FormAnswer::with(
+            Some(&format!(
+                "The Discord channel could not be checked: {}.",
+                reason.words(&form.destination_label())
+            )),
+            StatusCode::UNPROCESSABLE_ENTITY,
+        )),
     }
 }
 
@@ -538,13 +655,16 @@ async fn change_refused(
     let IntegrationError::Unavailable(kind) = err else {
         return refusal(err);
     };
+    let Some(kind) = chat_kind(&kind) else {
+        return resource_not_found_page();
+    };
     refused_page(
         state,
         caller,
         headers,
         team_slug,
         project_slug,
-        unavailable_words(chat_kind(&kind)),
+        unavailable_words(kind),
     )
     .await
 }
@@ -602,7 +722,10 @@ pub async fn show_edit_route(
             Ok(managed) => managed,
             Err(response) => return response,
         };
-    let door = RouteDoor::at(&state, target, &team_slug, &project_slug).editing(&route);
+    let Some(door) = RouteDoor::at(&state, target, &team_slug, &project_slug).editing(&route)
+    else {
+        return resource_not_found_page();
+    };
     let form = RouteForm {
         destination: route.destination_ref,
         events: route.events,
@@ -629,7 +752,9 @@ pub async fn show_delete_route(
             Ok(managed) => managed,
             Err(response) => return response,
         };
-    let kind = stored_kind(&route.kind);
+    let Some(kind) = stored_kind(&route.kind) else {
+        return resource_not_found_page();
+    };
     let base = base_path(&team_slug, &project_slug);
     let (csrf, set_cookie) = ensure_csrf_cookie(&state, &headers);
     let page = RouteDeletePage {
@@ -714,6 +839,7 @@ async fn project_answer(
         connections,
         slack_connection,
         matrix_connection,
+        discord_connection,
         viewer_is_workspace_admin,
     } = match view {
         Ok(view) => view,
@@ -723,10 +849,12 @@ async fn project_answer(
     let shared: Vec<_> = connections
         .iter()
         .filter_map(|row| {
-            let kind = chat_kind(&row.kind);
+            let kind = chat_kind(&row.kind)?;
             let sealed = match kind {
                 ChannelKind::Matrix => matrix_connection.as_ref(),
-                _ => slack_connection.as_ref(),
+                ChannelKind::Slack => slack_connection.as_ref(),
+                ChannelKind::Discord => discord_connection.as_ref(),
+                _ => None,
             };
             let opens = sealed.map(|sealed| integrations.opens(sealed));
             Some((kind, SharedConnection::of(row, opens)?))
@@ -749,6 +877,7 @@ async fn project_answer(
         connection_lines: project_lines(&shared, viewer),
         new_route_path: format!("{base}/routes/new?kind=slack"),
         new_matrix_route_path: format!("{base}/routes/new?kind=matrix"),
+        new_discord_route_path: format!("{base}/routes/new?kind=discord"),
         test_path: format!("{base}/routes/test"),
         routes: routes
             .iter()
@@ -763,63 +892,12 @@ pub(super) fn base_path(team_slug: &str, project_slug: &str) -> String {
     format!("/team/{team_slug}/project/{project_slug}/integrations")
 }
 
-/// A stored route, its K-9 status (derived, DDR-19) and its history page
-/// under the project's integrations path `base`; Send test on a Matrix route
-/// when the workspace's Matrix connection is `matrix_testable`.
-fn route_line(route: &ProjectRoute, base: &str, matrix_testable: bool) -> RouteLine {
-    let stopped = route.paused || route.problem_reason.is_some();
-    let (toggle, toggle_label) = if stopped {
-        ("resume", "Resume")
-    } else {
-        ("pause", "Pause")
-    };
-    let route_path = format!("{base}/routes/{}", route.id);
-    RouteLine {
-        id: route.id,
-        destination_label: route.destination_label.clone(),
-        status: RouteStatus::derive(&route_facts(route))
-            .words_naming(&route.destination_label, route.bot_user_id.as_deref()),
-        history_path: format!("{route_path}/history"),
-        edit_path: format!("{route_path}/edit"),
-        delete_path: format!("{route_path}/delete"),
-        toggle_path: format!("{route_path}/{toggle}"),
-        toggle_label,
-        send_test: matrix_testable && route.kind == foundry_services::integrations::MATRIX,
-    }
-}
-
-/// What K-9's status is derived from, read from the stored route.
-fn route_facts(route: &ProjectRoute) -> RouteFacts {
-    RouteFacts {
-        kind: stored_kind(&route.kind),
-        paused: route.paused,
-        connection_state: route
-            .connection_state
-            .as_deref()
-            .and_then(ConnectionState::from_wire_name),
-        problem: route
-            .problem_reason
-            .as_deref()
-            .and_then(ReasonCode::from_wire_name),
-        missing_lane: route.missing_lane.clone(),
-        newest_finished: route.newest_finished.as_ref().map(|finished| {
-            FinishedDelivery::read(
-                &finished.status,
-                finished.final_reason.as_deref(),
-                finished.issue_key.as_deref(),
-            )
-        }),
-        head_failed: route
-            .head_failed
-            .as_ref()
-            .map(|reason| reason.as_deref().and_then(ReasonCode::from_wire_name)),
-        last_delivered_at: route.last_delivered_at,
-    }
-}
-
-/// A stored route's kind; one this Foundry does not know reads as Slack.
-pub(super) fn stored_kind(wire: &str) -> ChannelKind {
-    ChannelKind::from_wire_name(wire).unwrap_or(ChannelKind::Slack)
+/// A stored route's kind, `None` for a wire name this Foundry does not know
+/// (a newer release wrote it, R-D7). It is NEVER read as another kind:
+/// a Discord route handled as Slack would post through the wrong vendor
+/// (ADR-EIP-008 d1).
+pub(super) fn stored_kind(wire: &str) -> Option<ChannelKind> {
+    ChannelKind::from_wire_name(wire)
 }
 
 /// A stored delivery's history line as of `now`, worded by the core (UI-7).

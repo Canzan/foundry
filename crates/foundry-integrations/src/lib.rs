@@ -20,6 +20,10 @@
 //!   and [`encode_slack`] and [`encode_matrix`] place them (D-3, D-11, DDR-12,
 //!   DDR-13), [`compose_email`] and [`encode_email`] an email's (plain
 //!   text, K-12 footer); [`classify_slack`] and [`classify_matrix`] read the vendor's answer;
+//! - [`discord_can_post`] decides whether the Foundry bot may post in one
+//!   Discord channel, [`encode_discord`] places a message's lines in Discord's
+//!   `content` and [`classify_discord`] reads Discord's answer (ADR-EIP-008
+//!   d3, d5, d6);
 //! - [`RetryPolicy::settle`] schedules a retry with backoff and the vendor's
 //!   "retry after", never past the give-up time, or stops a route or a
 //!   connection on a refusal;
@@ -40,6 +44,7 @@
 #![forbid(unsafe_code)]
 
 mod classify;
+mod discord;
 mod dispatch;
 mod email;
 mod event;
@@ -56,6 +61,11 @@ mod status;
 mod wire;
 
 pub use classify::{classify_matrix, classify_slack, MatrixAnswer, SlackAnswer};
+pub use discord::{
+    classify_discord, discord_can_post, encode_discord, DiscordAnswer, DiscordChannelType,
+    Overwrite, PermissionFacts, ADMINISTRATOR, DISCORD_CONTENT_LIMIT, SEND_MESSAGES,
+    SUPPRESS_EMBEDS, VIEW_CHANNEL,
+};
 pub use dispatch::{DispatchPlan, OutboxRow, PlannedDelivery};
 pub use email::{
     compose_email, email_events, email_footer, email_gate, encode_email, plan_emails, EmailChoice,

@@ -504,6 +504,38 @@ impl Services {
         .await
     }
 
+    /// discord-integration — the row a new Discord bot token is sealed for.
+    pub async fn discord_connection_id(
+        &self,
+        principal: &Principal,
+    ) -> Result<uuid::Uuid, integrations::IntegrationError> {
+        integrations::discord_connection_id(&*self.store, principal).await
+    }
+
+    /// discord-integration — save a Discord bot token Discord accepted, for a
+    /// server the bot is in (ADR-EIP-008 d2).
+    pub async fn connect_discord(
+        &self,
+        principal: &Principal,
+        login: integrations::DiscordLogin,
+        connection_id: uuid::Uuid,
+        sealed: foundry_auth::secret_box::SealedSecret,
+        sealed_under: Option<String>,
+        now: time::OffsetDateTime,
+    ) -> Result<foundry_store::integrations::ConnectionWriteOutcome, integrations::IntegrationError>
+    {
+        integrations::connect_discord(
+            &*self.store,
+            principal,
+            login,
+            connection_id,
+            sealed,
+            sealed_under,
+            now,
+        )
+        .await
+    }
+
     /// external-integration-plugins — what disconnecting the workspace's
     /// connection of `kind` (Slack or Matrix) stops (admins).
     pub async fn disconnect_preview(

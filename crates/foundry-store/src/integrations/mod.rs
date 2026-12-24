@@ -101,17 +101,25 @@ pub use sweeps::{Pruned, Pruning, RetainedOutbox, RetainedRow, RetentionView};
 enum StoredKind {
     Slack,
     Matrix,
+    Discord,
     Email,
     Webhook,
 }
 
 impl StoredKind {
-    const ALL: [StoredKind; 4] = [Self::Slack, Self::Matrix, Self::Email, Self::Webhook];
+    const ALL: [StoredKind; 5] = [
+        Self::Slack,
+        Self::Matrix,
+        Self::Discord,
+        Self::Email,
+        Self::Webhook,
+    ];
 
     fn wire_name(self) -> &'static str {
         match self {
             Self::Slack => "slack",
             Self::Matrix => "matrix",
+            Self::Discord => "discord",
             Self::Email => "email",
             Self::Webhook => "webhook",
         }

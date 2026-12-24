@@ -1,6 +1,13 @@
 //! The driven ports a channel kind implements (ADR-EIP-001 decision 1,
 //! ADR-EIP-007). None names a credential type: a per-connection adapter is
 //! built in foundry-app, which opens the sealed credential and keeps it inside.
+//!
+//! [`DestinationCheck`] owns its file; the ports and their small records are
+//! declared here.
+
+mod destination_check;
+
+pub use destination_check::DestinationCheck;
 
 use crate::{ChannelKind, ChannelOutcome, ReasonCode};
 use async_trait::async_trait;
@@ -18,29 +25,6 @@ pub struct Destination {
     /// Shared with another organisation (Slack Connect): a route to it needs
     /// the lead's confirmation (K-6).
     pub shared_with_another_organisation: bool,
-}
-
-/// What checking one destination found.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DestinationCheck {
-    pub can_post: bool,
-    /// The bot is a member of the destination (Slack `is_member`).
-    pub member: bool,
-    pub shared_with_another_organisation: bool,
-    pub encrypted: bool,
-}
-
-impl DestinationCheck {
-    /// Whether this check shows the channel problem `problem` gone, so Resume
-    /// may clear it (D-8: a route that needs attention is not sent until
-    /// Resume re-checks its destination). Removing the bot from a channel is
-    /// only undone by inviting it back, even where it could post unasked.
-    pub fn clears(&self, problem: ReasonCode) -> bool {
-        match problem {
-            ReasonCode::NotInChannel | ReasonCode::BotNotInRoom => self.can_post && self.member,
-            _ => self.can_post,
-        }
-    }
 }
 
 /// A kind's encoded message, as its encoder produced it.
@@ -109,35 +93,4 @@ pub enum EmailTransportError {
 #[async_trait]
 pub trait EmailTransport: Send + Sync {
     async fn send(&self, email: &OutboundEmail) -> Result<(), EmailTransportError>;
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn check(can_post: bool, member: bool) -> DestinationCheck {
-        DestinationCheck {
-            can_post,
-            member,
-            shared_with_another_organisation: false,
-            encrypted: false,
-        }
-    }
-
-    #[test]
-    fn removed_bot_needs_to_be_invited_back() {
-        for problem in [ReasonCode::NotInChannel, ReasonCode::BotNotInRoom] {
-            assert!(check(true, true).clears(problem));
-            assert!(!check(true, false).clears(problem));
-            assert!(!check(false, true).clears(problem));
-        }
-    }
-
-    #[test]
-    fn other_problems_clear_once_the_bot_can_post() {
-        for problem in [ReasonCode::ChannelArchived, ReasonCode::ChannelNotFound] {
-            assert!(check(true, false).clears(problem));
-            assert!(!check(false, true).clears(problem));
-        }
-    }
 }

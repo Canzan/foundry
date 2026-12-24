@@ -29,9 +29,8 @@
 # COPY RATIFIED BY THE USER ON 2026-12-22 (ADR-EIP-008, "Copy"). Names and
 # dates below are this file's fixtures (Priya, Tomás, the 21 Oct 2026 test clock):
 #   - the connected line "<Discord server name> by <workspace owner>", here
-#     "Canzan Labs HQ by Priya Raman". It needs the workspace-owner feature
-#     (a workspace has no owner today), so its scenario is @pending until that
-#     feature gives a public way to set the owner;
+#     "Canzan Labs HQ by Priya Raman". The owner comes from the delivered
+#     workspace-owner feature, whose public door the Given uses;
 #   - K-D2 "That token belongs to a person, not a bot. Create a bot in your
 #     Discord application and use its token.";
 #   - the saved-token stamp "saved <date>" (Matrix's wording, kind-free);
@@ -44,9 +43,7 @@
 # posting to /workspace/integrations/discord with the fields `server_id` and
 # `bot_token`, and the saved-token stamp [data-token-saved] inside it.
 
-# DISTILL 2026-12-23 scaffolded this feature RED: the whole feature is @pending,
-# so every lane stays green. DELIVER removes the tag slice by slice.
-@discord-integration @di-01 @real-io @pending
+@discord-integration @di-01 @real-io
 Feature: A workspace admin connects Foundry's Discord bot to the workspace's server
 
   Background:
@@ -68,17 +65,13 @@ Feature: A workspace admin connects Foundry's Discord bot to the workspace's ser
     Then the bot's token appears nowhere on the workspace integrations page
     And the workspace's integration activity gains the line "21 Oct 2026 · Priya Raman connected Discord (Canzan Labs HQ)"
 
-  # @pending: needs the workspace-owner feature's public way to set the owner
-  # (ratified 2026-12-22). Tomás connects and Priya owns the workspace, so the
-  # line can tell the owner from the admin who connected. DELIVER removes the
-  # tag once workspace-owner is in.
-  @pending @driving_port @contract-shape:bounded-change
+  @driving_port @contract-shape:bounded-change
   Scenario: The Discord connection names the server and the workspace owner
     Given Priya Raman is the owner of the Canzan Labs workspace
     When Tomás connects Discord with the server ID and the bot's token
-    And Tomás opens the workspace integrations page
+    Then the workspace's integration activity gains the line "21 Oct 2026 · Tomás Rivera connected Discord (Canzan Labs HQ)"
+    When Tomás opens the workspace integrations page
     Then Tomás reads "Canzan Labs HQ by Priya Raman"
-    And the workspace's integration activity gains the line "21 Oct 2026 · Tomás Rivera connected Discord (Canzan Labs HQ)"
 
   @error @kpi @contract-shape:unbounded-preservation
   Scenario Outline: A Discord connection Foundry cannot check is not saved

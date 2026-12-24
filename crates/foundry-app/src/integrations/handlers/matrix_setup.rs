@@ -2,7 +2,8 @@
 //! test message, and leaving a room no route uses (ADR-EIP-006 decisions 1
 //! and 2).
 
-use super::route_form::{FormAnswer, RouteDoor, RouteForm};
+use super::route_door::RouteDoor;
+use super::route_form::{FormAnswer, RouteForm};
 use super::routes::{managed_route, refused_page, test_notice};
 use super::workspace::workspace_page;
 use super::{
@@ -86,7 +87,7 @@ pub async fn connect_matrix(
         Ok(()) => return Redirect::to(WORKSPACE_PATH).into_response(),
         Err(notice) => notice,
     };
-    workspace_page(&state, &caller, &headers, Some(&notice)).await
+    workspace_page(&state, &caller, &headers, Some(&notice), None).await
 }
 
 /// The Matrix test's words, one per answer of the saved bot's `whoami`.
@@ -112,7 +113,7 @@ pub async fn test_matrix(
         Err(response) => return response,
     };
     let notice = matrix_test_notice(&state, &caller).await;
-    workspace_page(&state, &caller, &headers, Some(&notice)).await
+    workspace_page(&state, &caller, &headers, Some(&notice), None).await
 }
 
 async fn matrix_test_notice(state: &AppState, caller: &Caller) -> String {

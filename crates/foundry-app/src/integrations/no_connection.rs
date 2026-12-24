@@ -12,10 +12,13 @@
 //! [`Integrations::slack_offer`]: super::Integrations::slack_offer
 //! [`Integrations::matrix_offer`]: super::Integrations::matrix_offer
 
+mod cause;
+
+pub use cause::NoConnectionCause;
+
 use super::handlers::{
-    lost_words, unavailable_words, INSTANCE_PATH, NO_CHAT_CONNECTION, SETUP_PATH, WORKSPACE_PATH,
+    lost_words, unavailable_words, INSTANCE_PATH, NO_CHAT_CONNECTION, WORKSPACE_PATH,
 };
-use super::{MatrixOffer, SlackOffer};
 use foundry_integrations::{ChannelKind, ConnectionState};
 use foundry_services::integrations::LostSlack;
 use foundry_store::integrations::ConnectionRow;
@@ -28,6 +31,10 @@ pub const HOW_TO_SET_UP_SLACK: &str = "How to set up Slack";
 /// W-2 for Matrix: no secrets key, so no bot token can be sealed.
 pub const MATRIX_NOT_SET_UP: &str =
     "Matrix is not set up on this Foundry yet. An instance operator sets it up once.";
+/// W-2 for Discord: no secrets key, so no bot token can be sealed
+/// (ADR-EIP-008 d2: sealing is what the instance must offer).
+pub const DISCORD_NOT_SET_UP: &str =
+    "Discord is not set up on this Foundry yet. An instance operator sets it up once.";
 /// W-3: the Slack app is set up, the secrets key is not.
 pub const SLACK_NO_SECRETS_KEY: &str =
     "Slack cannot be connected on this Foundry yet: an instance operator needs to set the secrets key.";
@@ -115,101 +122,6 @@ impl Viewer {
     }
 }
 
-/// Why there is no connection of a kind to make a route through.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NoConnectionCause {
-    /// W-2: the instance does not offer the kind at all.
-    NotSetUp(ChannelKind),
-    /// W-3: the instance has the app but no secrets key.
-    NoSecretsKey(ChannelKind),
-    /// K-19: the workspace's saved connection does not open here.
-    Unreadable(ChannelKind),
-    /// W-4 (admin) or K-4 (lead): the workspace has not connected the kind.
-    NotConnected(ChannelKind),
-}
-
-impl NoConnectionCause {
-    /// The cause for a Slack route under `offer`, `None` when the workspace
-    /// has a `connected` Slack connection (a lost one included).
-    pub fn of_slack(offer: SlackOffer, connected: bool) -> Option<Self> {
-        let kind = ChannelKind::Slack;
-        match offer {
-            SlackOffer::NotSetUp => Some(Self::NotSetUp(kind)),
-            SlackOffer::Unavailable => Some(Self::Unreadable(kind)),
-            SlackOffer::NoSecretsKey => Some(Self::NoSecretsKey(kind)),
-            SlackOffer::Ready => (!connected).then_some(Self::NotConnected(kind)),
-        }
-    }
-
-    /// The cause for a Matrix route under `offer`, `None` when the workspace
-    /// has a `connected` Matrix connection. Without a secrets key Matrix is
-    /// not set up: nothing else of it needs an operator.
-    pub fn of_matrix(offer: MatrixOffer, connected: bool) -> Option<Self> {
-        let kind = ChannelKind::Matrix;
-        match offer {
-            MatrixOffer::Unavailable => Some(Self::Unreadable(kind)),
-            MatrixOffer::NoSecretsKey => Some(Self::NotSetUp(kind)),
-            MatrixOffer::Ready => (!connected).then_some(Self::NotConnected(kind)),
-        }
-    }
-
-    /// Whether only this Foundry's own setup can clear this cause (W-2, W-3).
-    /// The workspace integrations page shows those sentences and keeps its own
-    /// arms for a connection the workspace can make, has lost, or this Foundry
-    /// cannot read.
-    pub fn awaits_this_foundry(self) -> bool {
-        matches!(self, Self::NotSetUp(_) | Self::NoSecretsKey(_))
-    }
-
-    /// What this cause reads, and the workspace's own way out of it, for a
-    /// viewer who `manages_the_workspace` or does not: the two parts nothing
-    /// outside the workspace can change. A lead keeps K-4 for an unconnected
-    /// workspace, since only an admin can connect it.
-    fn in_the_workspace(self, manages_the_workspace: bool) -> (String, Option<FixLink>) {
-        let manages = manages_the_workspace;
-        match self {
-            Self::NotSetUp(ChannelKind::Matrix) | Self::NoSecretsKey(ChannelKind::Matrix) => {
-                (MATRIX_NOT_SET_UP.to_string(), None)
-            }
-            Self::NotSetUp(_) => (
-                SLACK_NOT_SET_UP.to_string(),
-                manages.then(|| FixLink::new(HOW_TO_SET_UP_SLACK, SETUP_PATH)),
-            ),
-            Self::NoSecretsKey(_) => (SLACK_NO_SECRETS_KEY.to_string(), None),
-            Self::Unreadable(kind) => (unavailable_words(kind), None),
-            Self::NotConnected(kind) if manages => (
-                NO_KIND_CONNECTION.replace("{kind}", kind.display_name()),
-                Some(FixLink::new(
-                    CONNECT_KIND.replace("{kind}", kind.display_name()),
-                    WORKSPACE_PATH,
-                )),
-            ),
-            Self::NotConnected(_) => (NO_CHAT_CONNECTION.to_string(), None),
-        }
-    }
-
-    /// The sentence alone, for a door that offers no way on: W-2, W-3, W-4,
-    /// K-4 and K-19 read the same whether or not this Foundry's setup is the
-    /// viewer's, since that fact only ever adds an offer. A page that shows no
-    /// offer therefore needs no instance-admin read (the Send-test refusal).
-    pub fn sentence(self, viewer_is_workspace_admin: bool) -> String {
-        self.in_the_workspace(viewer_is_workspace_admin).0
-    }
-
-    /// What a `viewer` reads for this cause, and the ways out they are
-    /// offered, in reading order: the workspace's own fix where one exists and
-    /// is theirs, then I-19 for a cause only this Foundry's setup can clear.
-    pub fn words(self, viewer: Viewer) -> ConnectionWords {
-        let (words, workspace_fix) = self.in_the_workspace(viewer.manages_the_workspace());
-        let mut fixes = Vec::from_iter(workspace_fix);
-        if self.awaits_this_foundry() {
-            // I-19 last, so the way out a viewer has today keeps its place.
-            fixes.extend(viewer.setup_offer());
-        }
-        ConnectionWords { words, fixes }
-    }
-}
-
 /// The workspace's connection of one kind, as the project page tells it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SharedConnection {
@@ -292,6 +204,7 @@ pub fn project_lines(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::integrations::{MatrixOffer, SlackOffer};
 
     const W2_SLACK: &str =
         "Slack is not set up on this Foundry yet. An instance operator adds the Foundry Slack app once.";

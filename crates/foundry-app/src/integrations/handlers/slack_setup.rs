@@ -71,7 +71,7 @@ pub async fn start_slack_install(
     let (Some(app), SlackOffer::Ready) =
         (integrations.slack(), integrations.slack_offer(unreadable))
     else {
-        return workspace_page(&state, &caller, &headers, None).await;
+        return workspace_page(&state, &caller, &headers, None, None).await;
     };
     let held = InstallState::issue(caller.user.workspace_id, state.clock.now());
     if let Err(err) = session.insert(InstallState::SESSION_KEY, &held).await {
@@ -80,7 +80,7 @@ pub async fn start_slack_install(
             error = %err,
             "slack install: the session could not hold the install state",
         );
-        return workspace_page(&state, &caller, &headers, Some(NOT_CONNECTED)).await;
+        return workspace_page(&state, &caller, &headers, Some(NOT_CONNECTED), None).await;
     }
     Redirect::to(&app.approval_url(held.state(), &integrations.slack_return_url())).into_response()
 }
@@ -109,7 +109,7 @@ pub async fn finish_slack_install(
                 error: None,
             },
         ) if held.accepts(returned_state, caller.user.workspace_id, state.clock.now()) => code,
-        _ => return workspace_page(&state, &caller, &headers, Some(NOT_CONNECTED)).await,
+        _ => return workspace_page(&state, &caller, &headers, Some(NOT_CONNECTED), None).await,
     };
     match connect(&state, &caller, code).await {
         Ok(()) => Redirect::to(WORKSPACE_PATH).into_response(),
@@ -125,11 +125,11 @@ pub async fn finish_slack_install(
             let words = OTHER_SLACK_WORKSPACE
                 .replace("{approved}", &approved)
                 .replace("{connected}", &connected);
-            workspace_page(&state, &caller, &headers, Some(&words)).await
+            workspace_page(&state, &caller, &headers, Some(&words), None).await
         }
         Err(NotConnected::Failed(why)) => {
             tracing::warn!(target: LOG_TARGET, reason = why, "slack install: not connected");
-            workspace_page(&state, &caller, &headers, Some(NOT_CONNECTED)).await
+            workspace_page(&state, &caller, &headers, Some(NOT_CONNECTED), None).await
         }
     }
 }

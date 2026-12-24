@@ -84,3 +84,25 @@ acceptance run failed: 11 step(s) failed, 0 parsing error(s), 0 hook error(s)
 
 9 × 404 at the connect door, 1 × no connect form, 1 × no add-bot link. The 1 pass is the "no secrets key" case. The
 other slices' files did not change since the confirming run above.
+
+## Second receipt: features 02 to 04 after S1 is GREEN (DELIVER host, 2026-12-23)
+
+This is the completion obligation above. S1 is GREEN: `FOUNDRY_ACCEPTANCE_TAGS=di-01` gives 13 scenarios (13 passed),
+119 steps (119 passed). The S1 candidate is uncommitted on top of `0c36207`. In the VM copy only, the feature-level
+`@pending` of features 02 to 04 was removed for this run. The checkout keeps the tag.
+
+One oracle edit, made by the host in DELIVER and given to the final reviewer: in feature 01, "The Discord connection
+names the server and the workspace owner" had `When Tomás opens the workspace integrations page` before
+`Then … activity gains the line …`. That `When` takes the activity baseline again (`when_open` → `capture_before`), after the
+connect, so "gains" could never hold. The activity `Then` now comes before that `When`. No assertion changed.
+
+Oracle SHA-256 (the 4 features with 02 to 04 un-pended, the steps file and the fake): `a13e45754302ef38518429e4d2aa5b1c1700641916c54d0aa3dd97d1792496b7`.
+Argv: `scripts/test-in-lima.sh bash -c 'FOUNDRY_ACCEPTANCE_TAGS=<tag> timeout 1500 cargo test -q -p foundry-acceptance --test acceptance'`, once for each tag.
+
+| Tag | Scenarios | Steps | Newly reached failing assertion | Kind |
+|---|---|---|---|---|
+| di-02 | 15 failed | 112 passed, 15 failed | 2 × the channel picker offers `[]` (d3 catalogue); 2 × K-D4 not shown, route save answers 422; 11 × the route precondition, route save answers 422 | Semantic RED at S2 (catalogue and route save) |
+| di-03 | 12 failed | 72 passed, 12 failed | 12 × the route precondition, route save answers 422 | Semantic RED at S2. The S3 assertions stay latent until S2 is GREEN |
+| di-04 | 6 failed | 35 passed, 6 failed | 5 × `foundry integrations discord connect` answers 2 (unknown command); 1 × the instance page does not name Discord | Semantic RED at S4 |
+
+0 parsing errors, 0 hook errors, no setup failure. When S2 is GREEN, run di-03 again and classify the S3 assertions it then reaches.

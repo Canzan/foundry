@@ -2141,7 +2141,7 @@ mod delivery_metrics {
             .map(|(_, _, v)| *v)
     }
 
-    const KINDS: [&str; 3] = ["slack", "matrix", "email"];
+    const KINDS: [&str; 4] = ["slack", "matrix", "discord", "email"];
     const EVENTS: [&str; 4] = [
         "issue.created",
         "issue.moved",
@@ -2172,7 +2172,7 @@ mod delivery_metrics {
         let boot = samples(&handle.render());
 
         let deliveries = of(&boot, "foundry_integration_deliveries_total");
-        assert_eq!(deliveries.len(), 48, "3 kinds x 4 events x 4 outcomes");
+        assert_eq!(deliveries.len(), 64, "4 kinds x 4 events x 4 outcomes");
         for kind in KINDS {
             for event in EVENTS {
                 for outcome in OUTCOMES {
@@ -2189,9 +2189,9 @@ mod delivery_metrics {
             }
         }
         for (name, series) in [
-            ("foundry_integration_connections", 6),
-            ("foundry_integration_routes", 4),
-            ("foundry_integration_deliveries_pending", 3),
+            ("foundry_integration_connections", 9),
+            ("foundry_integration_routes", 6),
+            ("foundry_integration_deliveries_pending", 4),
             ("foundry_outbox_undispatched", 1),
             ("foundry_outbox_undispatched_oldest_seconds", 1),
             ("foundry_integration_deliveries_pending_oldest_seconds", 1),
@@ -2200,7 +2200,7 @@ mod delivery_metrics {
             assert_eq!(found.len(), series, "{name} registers {series} series");
             assert!(found.iter().all(|(_, _, v)| *v == 0.0), "{name} reads 0");
         }
-        for kind in ["slack", "matrix"] {
+        for kind in ["slack", "matrix", "discord"] {
             for state in ["connected", "lost", "disconnected"] {
                 assert_eq!(
                     value(
@@ -2275,7 +2275,7 @@ mod delivery_metrics {
         for w in &want {
             assert!(counted.contains(&(w, 1.0)), "{w:?} counts once");
         }
-        assert_eq!(of(&after, "foundry_integration_deliveries_total").len(), 48);
+        assert_eq!(of(&after, "foundry_integration_deliveries_total").len(), 64);
 
         // The lag histogram: delivered ones only, with the explicit buckets.
         let buckets = of(&after, "foundry_integration_delivery_lag_seconds_bucket");

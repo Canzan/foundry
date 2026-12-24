@@ -967,6 +967,16 @@ pub fn build_router(state: AppState) -> Router {
             get(integrations::handlers::show_matrix_disconnect)
                 .post(integrations::handlers::disconnect_matrix),
         )
+        // ADR-EIP-008 d2: Discord's two workspace-admin doors.
+        .route(
+            integrations::handlers::DISCORD_CONNECT_PATH,
+            post(integrations::handlers::connect_discord),
+        )
+        .route(
+            integrations::handlers::DISCORD_DISCONNECT_PATH,
+            get(integrations::handlers::show_discord_disconnect)
+                .post(integrations::handlers::disconnect_discord),
+        )
         // DDR-11: Slack's Events API, signed by Slack (CSRF-exempt: no
         // browser, no cookie; the signature is its forgery defence).
         .route(

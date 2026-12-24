@@ -126,16 +126,26 @@ async fn when_connect(world: &mut FoundryWorld, who: String, token: String) {
     world.eip.when_answer = Some(answer);
 }
 
-/// The workspace owner (ratified 2026-12-22) has no public port yet: the
-/// workspace-owner feature adds it. Until then this step says so plainly; its
-/// one scenario is @pending.
+/// The workspace owner, through the public door the workspace-owner feature
+/// delivered (WO d6): the operator's `foundry doctor set-owner`. No row is
+/// written behind the product's back.
 #[given(regex = r"^(Priya Raman) is the owner of the Canzan Labs workspace$")]
-async fn given_workspace_owner(_world: &mut FoundryWorld, who: String) {
-    panic!(
-        "WHAT: cannot make {who} the workspace owner. \
-         WHY: a workspace has no owner yet; the workspace-owner feature adds the \
-         public way to set one (decided by the user on 2026-12-22). \
-         HOW: implement this step with that feature's public port, then remove @pending"
+async fn given_workspace_owner(world: &mut FoundryWorld, who: String) {
+    let addr = tm::resolve_person(world, &who).email;
+    let (code, out, err) = run_cli(
+        world,
+        &["doctor", "set-owner"],
+        &[("--workspace", tm::HOME), ("--email", &addr)],
+        None,
+    )
+    .await;
+    assert_eq!(
+        code,
+        0,
+        "WHAT: `foundry doctor set-owner` did not make {who} the owner of {}. \
+         WHY: it answered {code}. HOW: read its words below and fix the Given. \
+         stdout: {out} stderr: {err}",
+        tm::HOME
     );
 }
 

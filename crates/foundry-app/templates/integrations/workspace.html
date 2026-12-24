@@ -47,6 +47,35 @@
   <p>{{ refusal.words }}{% for fix in refusal.fixes %} <a href="{{ fix.href }}">{{ fix.label }}</a>{% endfor %}</p>
   {% endif %}
 </section>
+{% if discord_offered || discord.is_some() %}
+<section data-integration="discord">
+  <h2>Discord</h2>
+  {% if discord_unavailable %}
+  <p data-connection="discord">{{ discord_unavailable_words }} <a href="{{ discord_disconnect_path }}">Disconnect Discord</a></p>
+  {% else %}
+  {% if let Some(line) = discord %}<p data-connection="discord">{{ line.connected }} <a href="{{ discord_disconnect_path }}">Disconnect Discord</a></p>{% endif %}
+  {% endif %}
+  {% if discord_offered %}
+  <form method="post" action="{{ discord_connect_path }}">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <p>Foundry posts to Discord as a bot of your own Discord application. Do not use your own account.</p>
+    <ol>
+      <li>Open the Discord developer portal and create an application.</li>
+      <li>In that application, add a bot and copy its token.</li>
+      <li>Turn on Developer Mode in Discord, right-click your server and copy its ID.</li>
+      <li>Enter the server ID and the bot's token below.</li>
+      <li>Foundry then gives you a link that adds the bot to the server.</li>
+    </ol>
+    <p><label for="discord-server">Discord server ID</label> <input id="discord-server" type="text" name="server_id" inputmode="numeric" required></p>
+    <p><label for="discord-token">Bot token</label> <input id="discord-token" type="password" name="bot_token" autocomplete="off" required>{% if let Some(line) = discord %} <span data-token-saved>{{ line.token_saved }}</span>{% endif %}</p>
+    <p><button type="submit">{% if discord.is_some() %}Replace token{% else %}Connect Discord{% endif %}</button></p>
+  </form>
+  {% if let Some(link) = add_bot %}
+  <p><a data-add-bot href="{{ link }}">{{ add_the_bot }}</a></p>
+  {% endif %}
+  {% endif %}
+</section>
+{% endif %}
 <section>
   <h2>Activity</h2>
   <ul data-integration-activity>

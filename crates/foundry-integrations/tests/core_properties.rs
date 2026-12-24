@@ -2077,3 +2077,236 @@ fn every_connection_state_reads_back_from_its_stored_name() {
     }
     assert_eq!(ConnectionState::from_wire_name("paused"), None);
 }
+
+// ---------------------------------------------------------------------------
+// ADR-EIP-008 Enforcement: the three runtime claims of the Discord kind
+// (brief "Formal claims" F1', F2, F3). P-D2's oracle re-states laws L1 to L5
+// of docs/feature/discord-integration/design/discord_permissions.qnt; it never
+// reads the implementation.
+
+use foundry_integrations::{
+    classify_discord, discord_can_post, encode_discord, DiscordAnswer, DiscordChannelType,
+    Overwrite, PermissionFacts, ADMINISTRATOR, DISCORD_CONTENT_LIMIT, SEND_MESSAGES, VIEW_CHANNEL,
+};
+
+/// The word joiner every `@` is followed by, and Discord's markdown control
+/// characters (ADR-EIP-008 d5), re-stated here.
+const WORD_JOINER: char = '\u{2060}';
+const DISCORD_CONTROLS: [char; 15] = [
+    '\\', '*', '_', '~', '`', '|', '>', '#', '-', '[', ']', '(', ')', '<', ':',
+];
+
+/// One line as d5 says Discord must be given it: an independent re-statement
+/// of the rule, not a read of the encoder.
+fn discord_defused(text: &str) -> String {
+    let mut out = String::new();
+    for ch in text.chars() {
+        if DISCORD_CONTROLS.contains(&ch) {
+            out.push('\\');
+        }
+        out.push(ch);
+        if ch == '@' {
+            out.push(WORD_JOINER);
+        }
+    }
+    out
+}
+
+fn discord_content(lines: &MessageLines) -> String {
+    encode_discord(lines).0["content"]
+        .as_str()
+        .expect("every Discord message carries content")
+        .to_string()
+}
+
+fn discord_lines(text: &str, excerpt: Option<String>) -> MessageLines {
+    MessageLines {
+        headline: text.to_string(),
+        detail: Some(format!(
+            "New issue in Identity Platform by {text} · Backlog"
+        )),
+        excerpt,
+        link: Some("https://foundry.canzan.dev/team/backend/project/auth/issues/12".to_string()),
+    }
+}
+
+proptest! {
+    /// P-D1 (F3): no text a person writes can ping anyone, mask a link or
+    /// fake a format, and the content always fits Discord's limit. Falsifier:
+    /// a live `@`, a non-empty `allowed_mentions.parse`, or content over 2000
+    /// characters.
+    #[test]
+    fn encode_discord_never_pings_and_always_fits(
+        text in "\\PC{0,5000}|@everyone|@here|<@123>|[x](http://y)|`code`|\\*\\*b\\*\\*",
+        excerpt in proptest::option::of("\\PC{0,4000}"),
+    ) {
+        let message = encode_discord(&discord_lines(&text, excerpt));
+        let parse = message.0["allowed_mentions"]["parse"]
+            .as_array()
+            .map(Vec::len);
+        prop_assert_eq!(parse, Some(0));
+        prop_assert_eq!(message.0["flags"].as_u64(), Some(4));
+        prop_assert_eq!(message.0.get("embeds"), None);
+        let content = message.0["content"].as_str().expect("content");
+        prop_assert!(
+            content.chars().count() <= DISCORD_CONTENT_LIMIT,
+            "{} characters",
+            content.chars().count()
+        );
+        let mut chars = content.chars().peekable();
+        while let Some(ch) = chars.next() {
+            if ch == '@' {
+                prop_assert_eq!(chars.peek(), Some(&WORD_JOINER), "a live @ in {:?}", content);
+            }
+        }
+    }
+
+    /// P-D1, the other half: text short enough to fit reaches the content
+    /// escaped exactly as d5 says, the headline in bold.
+    #[test]
+    fn encode_discord_escapes_every_line_it_is_given(
+        text in "\\PC{0,400}|@everyone \\*\\*bold\\*\\* \\[x\\]\\(http://y\\)",
+    ) {
+        let content = discord_content(&discord_lines(&text, None));
+        prop_assert!(
+            content.contains(&format!("**{}**", discord_defused(&text))),
+            "{:?} is not the bold headline of {:?}",
+            text,
+            content
+        );
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(2000))]
+
+    /// P-D2 (F1'): the Rust rule refines the model. The five laws are
+    /// re-stated from the Quint module, over random bit sets.
+    #[test]
+    fn discord_can_post_satisfies_the_five_permission_laws(
+        base in any::<u64>(),
+        is_owner in any::<bool>(),
+        everyone in (any::<u64>(), any::<u64>()),
+        roles in (any::<u64>(), any::<u64>()),
+        member in (any::<u64>(), any::<u64>()),
+    ) {
+        let overwrite = |(allow, deny): (u64, u64)| Overwrite { allow, deny };
+        let facts = PermissionFacts {
+            base,
+            is_owner,
+            everyone_overwrite: overwrite(everyone),
+            roles_overwrite: overwrite(roles),
+            member_overwrite: overwrite(member),
+        };
+        let both = VIEW_CHANNEL | SEND_MESSAGES;
+        // L1: the owner and ADMINISTRATOR pass every overwrite.
+        for bypass in [
+            PermissionFacts { base: base | ADMINISTRATOR, is_owner: false, ..facts },
+            PermissionFacts { is_owner: true, base: base & !ADMINISTRATOR, ..facts },
+        ] {
+            prop_assert!(discord_can_post(&bypass), "L1 {:?}", bypass);
+        }
+        // L2: without the bypass, a member overwrite denying Send and not
+        // allowing it blocks posting, whatever the roles say.
+        let denied = PermissionFacts {
+            base: base & !ADMINISTRATOR,
+            is_owner: false,
+            member_overwrite: Overwrite { allow: member.0 & !SEND_MESSAGES, deny: member.1 | SEND_MESSAGES },
+            ..facts
+        };
+        prop_assert!(!discord_can_post(&denied), "L2 {:?}", denied);
+        // L3: a member overwrite allowing View and Send permits posting.
+        let allowed = PermissionFacts {
+            base: base & !ADMINISTRATOR,
+            is_owner: false,
+            member_overwrite: Overwrite { allow: member.0 | both, deny: member.1 & !both },
+            ..facts
+        };
+        prop_assert!(discord_can_post(&allowed), "L3 {:?}", allowed);
+        // L4: a role overwrite's allow beats the @everyone deny when the
+        // member overwrite is empty.
+        let role_allows = PermissionFacts {
+            base: base & !ADMINISTRATOR,
+            is_owner: false,
+            everyone_overwrite: Overwrite { allow: 0, deny: everyone.1 },
+            roles_overwrite: Overwrite { allow: both, deny: 0 },
+            member_overwrite: Overwrite::default(),
+        };
+        prop_assert!(discord_can_post(&role_allows), "L4 {:?}", role_allows);
+        // L5: no View in the effective set means no posting.
+        if facts.effective() & VIEW_CHANNEL == 0 {
+            prop_assert!(!discord_can_post(&facts), "L5 {:?}", facts);
+        }
+        // The rule is exactly "can see it and can send in it".
+        let effective = facts.effective();
+        prop_assert_eq!(
+            discord_can_post(&facts),
+            effective & VIEW_CHANNEL != 0 && effective & SEND_MESSAGES != 0
+        );
+    }
+}
+
+proptest! {
+    /// P-D3 (F2): the classifier is total, and every answer outside d6's
+    /// table is transient, never a delivery and never a refusal.
+    #[test]
+    fn classify_discord_is_total_and_unknown_answers_are_transient(
+        status in 100u16..600,
+        code in prop_oneof![
+            Just(0u64),
+            Just(10003),
+            Just(10004),
+            Just(40001),
+            Just(50001),
+            Just(50013),
+            Just(50014),
+            any::<u64>(),
+        ],
+        with_body in any::<bool>(),
+    ) {
+        let body = serde_json::json!({ "code": code, "message": "discord said so" });
+        let answer = DiscordAnswer {
+            status,
+            retry_after: None,
+            body: with_body.then_some(&body),
+        };
+        let outcome = classify_discord(Some(answer));
+        let known = with_body && [10003, 10004, 40001, 50001, 50013, 50014].contains(&code);
+        let expected = if (200..300).contains(&status) {
+            ChannelOutcome::Delivered
+        } else if status == 429 {
+            ChannelOutcome::Transient { reason: ReasonCode::DiscordNoAnswer, retry_after: None }
+        } else if known {
+            match code {
+                10003 => ChannelOutcome::RouteRefused { reason: ReasonCode::ChannelNotFound },
+                10004 => ChannelOutcome::ConnectionRefused { reason: ReasonCode::AppRemoved },
+                50001 | 50013 => ChannelOutcome::RouteRefused { reason: ReasonCode::BotMissingPermission },
+                _ => ChannelOutcome::ConnectionRefused { reason: ReasonCode::TokenRevoked },
+            }
+        } else if status == 401 {
+            ChannelOutcome::ConnectionRefused { reason: ReasonCode::TokenRevoked }
+        } else {
+            ChannelOutcome::Transient { reason: ReasonCode::DiscordNoAnswer, retry_after: None }
+        };
+        prop_assert_eq!(outcome, expected, "status {} code {}", status, code);
+        // No answer at all is transient, always.
+        prop_assert_eq!(
+            classify_discord(None),
+            ChannelOutcome::Transient { reason: ReasonCode::DiscordNoAnswer, retry_after: None }
+        );
+    }
+}
+
+/// ADR-EIP-008 d3 (OD-D2): the admitted channel types are closed, and every
+/// other type — including one a later Discord adds — is no destination.
+#[test]
+fn only_text_and_announcement_discord_channels_are_destinations() {
+    assert_eq!(DiscordChannelType::of(0), Some(DiscordChannelType::Text));
+    assert_eq!(
+        DiscordChannelType::of(5),
+        Some(DiscordChannelType::Announcement)
+    );
+    for refused in [1u64, 2, 3, 4, 10, 11, 12, 13, 14, 15, 16, 1_000] {
+        assert_eq!(DiscordChannelType::of(refused), None, "type {refused}");
+    }
+}

@@ -12,11 +12,13 @@
 //! (`rewire`, DISTILL DIST-4), so handlers read the current value per request.
 
 pub mod config;
+pub mod discord;
 pub mod handlers;
 pub mod key_file;
 pub mod keys;
 pub mod matrix;
 pub mod no_connection;
+pub mod offers;
 pub mod outbound;
 pub mod project_emails;
 pub mod reload;
@@ -30,13 +32,15 @@ pub mod worker;
 
 use crate::rate_limit::RevokeRateLimiter;
 use config::IntegrationSettings;
+use discord::DiscordBot;
 use foundry_auth::secret_box::{SealedSecret, SecretBox, SecretSlot};
-use foundry_integrations::ChannelKind;
+use foundry_integrations::{ChannelKind, CONNECTED_KINDS};
 use foundry_services::integrations::{DestinationCatalogs, UnreadableConnections};
 use foundry_store::integrations::{
     InstanceSnapshot, KeyCheck, SavedSlackApp, SealedConnection, SealedSlot,
 };
 use keys::{CredentialBox, InstanceKeySource, KeyFile, KeyFileRead, KeyMode, Keyring};
+pub use offers::{DiscordOffer, MatrixOffer, SlackOffer};
 use outbound::OutboundHttp;
 use project_emails::ProjectMail;
 use secrecy::{ExposeSecret, SecretString};
@@ -45,36 +49,12 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, RwLock};
 use worker::AdminMail;
 
-/// What `/workspace/integrations` may offer for Slack.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SlackOffer {
-    /// K-2: no Foundry Slack app on this instance.
-    NotSetUp,
-    /// K-20: the app is set up, the secrets key is not (R-3, DD-2).
-    NoSecretsKey,
-    /// K-19: this Foundry cannot read the workspace's saved Slack connection
-    /// (DD-2, judged per connection).
-    Unavailable,
-    Ready,
-}
-
-/// What `/workspace/integrations` may offer for Matrix.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MatrixOffer {
-    /// K-18: no secrets key, so no bot token can be sealed (DD-6).
-    NoSecretsKey,
-    /// K-19: this Foundry cannot read the workspace's saved Matrix
-    /// connection (DD-2, judged per connection), with a key or without.
-    Unavailable,
-    Ready,
-}
-
-/// A chat route's kind as stored or submitted: Matrix, else Slack.
-pub(crate) fn chat_kind(wire: &str) -> ChannelKind {
-    match ChannelKind::from_wire_name(wire) {
-        Some(ChannelKind::Matrix) => ChannelKind::Matrix,
-        _ => ChannelKind::Slack,
-    }
+/// A chat route's kind as a door was given it. A wire name this Foundry does
+/// not know, or one of a kind that takes no chat route, is NO kind: its door
+/// answers the uniform 404 rather than treat it as Slack, so a kind a newer
+/// release writes can never be handled as another kind's (ADR-EIP-008 d1).
+pub(crate) fn chat_kind(wire: &str) -> Option<ChannelKind> {
+    ChannelKind::from_wire_name(wire).filter(|kind| CONNECTED_KINDS.contains(kind))
 }
 
 /// Hand the integrations the composition root's notifier (DDR-23: a lost
@@ -284,6 +264,18 @@ impl Integrations {
             key_file,
             ..Self::try_new(settings)?
         };
+        // ADR-EIP-008 d8: the Discord base URL's shape is read at boot, so an
+        // operator learns of a setting no call can be built from before a
+        // delivery does. It asks Discord nothing and refuses no start: an
+        // unreachable address is a send-time outcome.
+        if let Some(fault) = discord::base_url_fault(&integrations.settings.discord_api_base_url) {
+            tracing::warn!(
+                probe = "discord",
+                setting = config::DISCORD_API_BASE_URL,
+                "{}",
+                fault.words()
+            );
+        }
         let recorded = match integrations.key_check() {
             Some(check) => match store.record_key_check(&check).await {
                 Ok(()) => Some(check),
@@ -636,6 +628,16 @@ impl Integrations {
     }
 
     /// What a workspace whose `unreadable` connections these are is offered
+    /// for Discord (ADR-EIP-008 d2: a bot token must be sealable).
+    pub fn discord_offer(&self, unreadable: UnreadableConnections) -> DiscordOffer {
+        match self.sealing_box() {
+            _ if unreadable.discord => DiscordOffer::Unavailable,
+            None => DiscordOffer::NoSecretsKey,
+            Some(_) => DiscordOffer::Ready,
+        }
+    }
+
+    /// What a workspace whose `unreadable` connections these are is offered
     /// for Slack.
     pub fn slack_offer(&self, unreadable: UnreadableConnections) -> SlackOffer {
         match (&self.slack, self.sealing_box()) {
@@ -736,6 +738,40 @@ impl Integrations {
     pub(crate) fn matrix_bot(&self, connection: &SealedConnection) -> Option<matrix::MatrixBot> {
         let sealed = connection.sealed_credential.clone()?;
         self.matrix_bot_at(connection.id, &connection.external_id, sealed)
+    }
+
+    /// The Discord bot of the connection `connection_id`, when this Foundry
+    /// can open its token. Every call goes to the one operator-set API
+    /// address (ADR-EIP-008 d7).
+    pub(crate) fn discord_bot_at(
+        &self,
+        connection_id: uuid::Uuid,
+        sealed: Vec<u8>,
+    ) -> Option<DiscordBot> {
+        let token = self.open_credential(connection_id, sealed)?;
+        Some(self.discord_bot_with(token))
+    }
+
+    /// A Discord bot holding `token`: what the connect door uses before any
+    /// connection row exists, and what [`Self::discord_bot_at`] opens into.
+    pub(crate) fn discord_bot_with(&self, token: SecretString) -> DiscordBot {
+        DiscordBot::new(
+            self.outbound().clone(),
+            &self.settings.discord_api_base_url,
+            token,
+        )
+    }
+
+    /// The Discord bot of a workspace's connection (route and resume doors):
+    /// it reads that connection's server as the bot user the server knows
+    /// (ADR-EIP-008 d3).
+    pub(crate) fn discord_bot(&self, connection: &SealedConnection) -> Option<DiscordBot> {
+        let sealed = connection.sealed_credential.clone()?;
+        let bot = self.discord_bot_at(connection.id, sealed)?;
+        Some(bot.in_server(
+            &connection.external_id,
+            connection.bot_user_id.as_deref().unwrap_or_default(),
+        ))
     }
 
     /// The Slack bot of a connection, when Slack is set up and this Foundry
@@ -883,6 +919,7 @@ impl DestinationCatalogs for Integrations {
     ) -> Option<Box<dyn foundry_integrations::DestinationCatalog>> {
         match ChannelKind::from_wire_name(kind)? {
             ChannelKind::Matrix => Some(Box::new(self.matrix_bot(connection)?)),
+            ChannelKind::Discord => Some(Box::new(self.discord_bot(connection)?)),
             ChannelKind::Slack => {
                 let sealed = connection.sealed_credential.clone()?;
                 Some(Box::new(self.slack_bot(connection.id, sealed)?))
@@ -1130,7 +1167,7 @@ mod tests {
         ];
         for (app, key, slack, matrix, slack_offer, matrix_offer) in table {
             let integrations = instance(app, key);
-            let unreadable = UnreadableConnections { slack, matrix };
+            let unreadable = UnreadableConnections { slack, matrix, discord: false };
             let case = format!("app {app}, key {key}, unreadable slack {slack} matrix {matrix}");
             assert_eq!(integrations.slack_offer(unreadable), slack_offer, "Slack: {case}");
             assert_eq!(integrations.matrix_offer(unreadable), matrix_offer, "Matrix: {case}");

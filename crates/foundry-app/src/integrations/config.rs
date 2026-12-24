@@ -26,6 +26,11 @@ pub const SLACK_CLIENT_SECRET: &str = "SLACK_CLIENT_SECRET";
 pub const SLACK_SIGNING_SECRET: &str = "SLACK_SIGNING_SECRET";
 pub const SLACK_API_BASE_URL: &str = "SLACK_API_BASE_URL";
 pub const SLACK_AUTHORIZE_URL: &str = "SLACK_AUTHORIZE_URL";
+/// Where this Foundry reaches Discord's REST API (ADR-EIP-008 d7).
+/// Operator-set, so `http` is admitted as well as `https`: the address judge,
+/// not a scheme rule, decides what may be reached (an admin-entered Matrix
+/// homeserver is the one that must be `https`).
+pub const DISCORD_API_BASE_URL: &str = "FOUNDRY_DISCORD_API_BASE_URL";
 pub const PUBLIC_URL: &str = "FOUNDRY_PUBLIC_URL";
 
 pub const POLL_MS: &str = "FOUNDRY_INTEGRATIONS_POLL_MS";
@@ -65,6 +70,7 @@ const SPARE_SECONDS: u64 = 10;
 
 pub const DEFAULT_SLACK_API_BASE_URL: &str = "https://slack.com/api";
 pub const DEFAULT_SLACK_AUTHORIZE_URL: &str = "https://slack.com/oauth/v2/authorize";
+pub const DEFAULT_DISCORD_API_BASE_URL: &str = "https://discord.com/api/v10";
 
 /// Why the settings refuse start. Names settings only, never a value.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -219,6 +225,9 @@ pub struct IntegrationSettings {
     pub slack: Option<SlackSettings>,
     /// Slack's addresses, for the environment's or the saved app.
     pub slack_urls: SlackUrls,
+    /// `FOUNDRY_DISCORD_API_BASE_URL`, without a trailing slash (ADR-EIP-008
+    /// d7): every Discord call of every workspace is built from it.
+    pub discord_api_base_url: String,
     /// Whether `FOUNDRY_PUBLIC_URL` was unset and `public_url` is the
     /// process's own fallback address (I-29).
     pub public_url_fell_back: bool,
@@ -284,6 +293,7 @@ impl IntegrationSettings {
             public_url_fell_back,
             slack: slack_settings(&get, &slack_urls)?,
             slack_urls,
+            discord_api_base_url: discord_api_base_url(&get),
             secrets,
             key_setting,
             data_dir: get(DATA_DIR).map_or_else(|| PathBuf::from(DEFAULT_DATA_DIR), PathBuf::from),
@@ -300,6 +310,7 @@ impl IntegrationSettings {
             public_url_fell_back: false,
             slack: None,
             slack_urls: SlackUrls::default(),
+            discord_api_base_url: DEFAULT_DISCORD_API_BASE_URL.to_string(),
             secrets: None,
             key_setting: None,
             data_dir: PathBuf::from(DEFAULT_DATA_DIR),
@@ -320,6 +331,16 @@ impl IntegrationSettings {
             None => KeyWrapper::File,
         }
     }
+}
+
+/// Where Foundry reaches Discord (ADR-EIP-008 d7): the setting, else
+/// Discord's own address. A trailing slash is dropped, so every path this
+/// Foundry builds joins the same way.
+fn discord_api_base_url(get: &impl Fn(&str) -> Option<String>) -> String {
+    get(DISCORD_API_BASE_URL)
+        .unwrap_or_else(|| DEFAULT_DISCORD_API_BASE_URL.to_string())
+        .trim_end_matches('/')
+        .to_string()
 }
 
 fn slack_settings(

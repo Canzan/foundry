@@ -53,7 +53,18 @@
 //! [`IntegrationRecords`], implemented over the store in `store_impls.rs`
 //! (check-arch `integrations-store-capability`).
 
+pub mod discord;
+mod integration_error;
+pub mod matrix;
 mod store_impls;
+mod unreadable_connections;
+mod workspace_integrations;
+
+pub use discord::{DiscordLine, DiscordLogin};
+pub use integration_error::IntegrationError;
+pub use matrix::{MatrixLine, MatrixLogin};
+pub use unreadable_connections::UnreadableConnections;
+pub use workspace_integrations::WorkspaceIntegrations;
 
 use crate::Principal;
 use foundry_auth::secret_box::SealedSecret;
@@ -77,6 +88,7 @@ use uuid::Uuid;
 /// The connection kinds this module connects.
 pub const SLACK: &str = "slack";
 pub const MATRIX: &str = "matrix";
+pub const DISCORD: &str = "discord";
 
 /// The stored connection states the pages tell apart.
 const LOST: &str = "lost";
@@ -211,52 +223,6 @@ pub const CHAT_EVENTS: [&str; 4] = [
 /// The content levels (D-3).
 pub const CONTENT_LEVELS: [&str; 3] = ["link_only", "summary", "summary_with_comment"];
 
-#[derive(Debug, thiserror::Error)]
-pub enum IntegrationError {
-    /// No right, or nothing there: the uniform 404.
-    #[error("not found")]
-    NotFound,
-    /// The workspace's connection of this kind (`slack`, `matrix`) is saved,
-    /// but this Foundry cannot read it (DD-2): K-19, nothing written.
-    #[error("the {0} connection cannot be read")]
-    Unavailable(String),
-    #[error(transparent)]
-    Store(#[from] StoreError),
-}
-
-/// The workspace integrations page's facts.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct WorkspaceIntegrations {
-    /// K-1 for the workspace's Slack connection, when it has a connected one.
-    pub slack: Option<String>,
-    /// The workspace's Slack connection, when it is lost (K-10's facts).
-    pub slack_lost: Option<LostSlack>,
-    /// The workspace's Matrix connection, when it has a live one.
-    pub matrix: Option<MatrixLine>,
-    /// R-4 activity lines, newest first.
-    pub activity: Vec<String>,
-}
-
-/// A Matrix connection as its workspace's page tells it (US-EIP-08).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MatrixLine {
-    /// "Connected as {bot} on {homeserver host} · by {admin} · {date}".
-    pub connected: String,
-    /// The access token field: "saved {date}" (never the token).
-    pub token_saved: String,
-}
-
-/// What the homeserver said of an accepted bot token (never the token).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MatrixLogin {
-    /// The homeserver's address, as Foundry reaches it.
-    pub homeserver: String,
-    /// Its host, as the page and the activity list name it.
-    pub host: String,
-    /// The bot's user id, from `whoami`.
-    pub bot_user_id: String,
-}
-
 /// A lost Slack connection as its workspace's page tells it (K-10).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LostSlack {
@@ -288,6 +254,8 @@ pub struct ProjectIntegrations {
     pub slack_connection: Option<SealedConnection>,
     /// The workspace's Matrix connection, sealed.
     pub matrix_connection: Option<SealedConnection>,
+    /// The workspace's Discord connection, sealed (ADR-EIP-008 d1).
+    pub discord_connection: Option<SealedConnection>,
     /// Whether the caller is a workspace admin, not only a lead of the
     /// project's team: who is offered the workspace page (ADR-IW-002).
     pub viewer_is_workspace_admin: bool,
@@ -305,6 +273,8 @@ pub struct RouteTarget {
     pub connection: Option<SealedConnection>,
     /// The workspace's Matrix connection.
     pub matrix_connection: Option<SealedConnection>,
+    /// The workspace's Discord connection (ADR-EIP-008 d1).
+    pub discord_connection: Option<SealedConnection>,
     /// The project's lanes, board order: what Issue moved can be limited to.
     pub lanes: Vec<TargetLane>,
     /// Whether the caller is a workspace admin, not only a lead of the
@@ -382,14 +352,6 @@ pub enum RouteAction {
     Delete,
 }
 
-/// Which of a workspace's saved connections this Foundry cannot read (DD-2,
-/// judged per connection: another workspace's keys say nothing of these).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct UnreadableConnections {
-    pub slack: bool,
-    pub matrix: bool,
-}
-
 /// Admins only, else [`IntegrationError::NotFound`].
 pub(crate) async fn require_admin(
     records: &impl IntegrationRecords,
@@ -433,6 +395,7 @@ pub(crate) async fn workspace_view(
     });
     let slack = current.filter(|c| c.state != LOST).map(connected_line);
     let matrix = live(MATRIX).map(matrix_line);
+    let discord = live(DISCORD).map(discord_line);
     let activity = records
         .activity(workspace_id, ACTIVITY_LIMIT)
         .await?
@@ -443,6 +406,7 @@ pub(crate) async fn workspace_view(
         slack,
         slack_lost,
         matrix,
+        discord,
         activity,
     })
 }
@@ -463,6 +427,15 @@ pub(crate) async fn matrix_connection_id(
     principal: &Principal,
 ) -> Result<Uuid, IntegrationError> {
     connection_row_id(records, principal, MATRIX).await
+}
+
+/// The row a new Discord bot token is sealed for: the workspace's existing
+/// Discord connection, or a fresh id.
+pub(crate) async fn discord_connection_id(
+    records: &impl IntegrationRecords,
+    principal: &Principal,
+) -> Result<Uuid, IntegrationError> {
+    connection_row_id(records, principal, DISCORD).await
 }
 
 /// Admins only: the workspace's connection row of `kind`, or a fresh id.
@@ -499,6 +472,37 @@ pub(crate) async fn connect_matrix(
         bot_user_id: Some(login.bot_user_id.clone()),
         label: login.host,
         detail: Some(login.bot_user_id),
+        sealed_credential: sealed.as_bytes().to_vec(),
+        sealed_under,
+        connected_by: principal.user_id(),
+        connected_at: now,
+    };
+    Ok(records.upsert_connection(&connection).await?)
+}
+
+/// Save the workspace's Discord connection and its audit record (admins);
+/// `sealed` was sealed under the key `sealed_under` names (the seal fence).
+/// The server's name is the connection's `label`, so the page line and the
+/// activity line name the server (ADR-EIP-008 d2 and its Copy).
+pub(crate) async fn connect_discord(
+    records: &impl IntegrationRecords,
+    principal: &Principal,
+    login: DiscordLogin,
+    connection_id: Uuid,
+    sealed: SealedSecret,
+    sealed_under: Option<String>,
+    now: OffsetDateTime,
+) -> Result<ConnectionWriteOutcome, IntegrationError> {
+    require_admin(records, principal).await?;
+    let connection = NewConnection {
+        id: connection_id,
+        workspace_id: principal.workspace_id(),
+        kind: DISCORD.to_string(),
+        external_id: login.server_id,
+        app_id: Some(login.app_id),
+        bot_user_id: Some(login.bot_user_id),
+        label: login.server_name,
+        detail: None,
         sealed_credential: sealed.as_bytes().to_vec(),
         sealed_under,
         connected_by: principal.user_id(),
@@ -580,6 +584,7 @@ pub(crate) async fn project_view(
         connections,
         slack_connection: usable_connection(records, principal, SLACK).await?,
         matrix_connection: usable_connection(records, principal, MATRIX).await?,
+        discord_connection: usable_connection(records, principal, DISCORD).await?,
         viewer_is_workspace_admin: access.is_workspace_admin,
     })
 }
@@ -619,6 +624,7 @@ pub(crate) async fn route_target(
     let (project, access) = managed_project(records, principal, team_slug, project_slug).await?;
     let connection = usable_connection(records, principal, SLACK).await?;
     let matrix_connection = usable_connection(records, principal, MATRIX).await?;
+    let discord_connection = usable_connection(records, principal, DISCORD).await?;
     let lanes = records
         .project_lanes(project.id)
         .await?
@@ -636,6 +642,7 @@ pub(crate) async fn route_target(
         key_prefix: project.key_prefix,
         connection,
         matrix_connection,
+        discord_connection,
         lanes,
         viewer_is_workspace_admin: access.is_workspace_admin,
     })
@@ -659,6 +666,7 @@ impl RouteTarget {
         match kind {
             SLACK => self.connection.as_ref(),
             MATRIX => self.matrix_connection.as_ref(),
+            DISCORD => self.discord_connection.as_ref(),
             _ => None,
         }
     }
@@ -693,6 +701,7 @@ pub(crate) async fn unreadable_connections(
     Ok(UnreadableConnections {
         slack: unreadable(usable_connection(records, principal, SLACK).await?),
         matrix: unreadable(usable_connection(records, principal, MATRIX).await?),
+        discord: unreadable(usable_connection(records, principal, DISCORD).await?),
     })
 }
 
@@ -983,6 +992,15 @@ fn matrix_line(connection: &ConnectionRow) -> MatrixLine {
     MatrixLine {
         connected: format!("Connected as {bot} on {}{by} · {date}", connection.label),
         token_saved: format!("saved {date}"),
+    }
+}
+
+/// ADR-EIP-008 d2: the server's name as stored at connect, and the bot-token
+/// field's "saved {date}" (Matrix's wording, kind-free).
+fn discord_line(connection: &ConnectionRow) -> DiscordLine {
+    DiscordLine {
+        server_name: connection.label.clone(),
+        token_saved: format!("saved {}", display_date(connection.connected_at)),
     }
 }
 

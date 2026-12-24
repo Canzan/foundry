@@ -49,9 +49,7 @@
 #   - the 24-hour give-up and the boot probe: inherited behaviour, neither
 #     changed by this kind.
 
-# DISTILL 2026-12-23 scaffolded this feature RED: the whole feature is @pending,
-# so every lane stays green. DELIVER removes the tag slice by slice.
-@discord-integration @di-02 @real-io @pending
+@discord-integration @di-02 @real-io
 Feature: A team lead sends a project's events to a Discord channel
 
   Background:

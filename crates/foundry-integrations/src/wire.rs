@@ -3,9 +3,10 @@
 
 use crate::{ChannelKind, ConnectionState, ContentLevel, ReasonCode};
 
-const CHANNEL_KINDS: [(ChannelKind, &str); 4] = [
+const CHANNEL_KINDS: [(ChannelKind, &str); 5] = [
     (ChannelKind::Slack, "slack"),
     (ChannelKind::Matrix, "matrix"),
+    (ChannelKind::Discord, "discord"),
     (ChannelKind::Email, "email"),
     (ChannelKind::Webhook, "webhook"),
 ];
@@ -24,7 +25,7 @@ const CONTENT_LEVELS: [(ContentLevel, &str); 3] = [
 
 /// `(code, stored name, words)`. `{destination}` stands for the route's
 /// destination label.
-const REASONS: [(ReasonCode, &str, &str); 22] = [
+const REASONS: [(ReasonCode, &str, &str); 24] = [
     (
         ReasonCode::SlackNoAnswer,
         "slack_no_answer",
@@ -74,6 +75,16 @@ const REASONS: [(ReasonCode, &str, &str); 22] = [
         ReasonCode::HomeserverNoAnswer,
         "homeserver_no_answer",
         "the homeserver did not answer",
+    ),
+    (
+        ReasonCode::DiscordNoAnswer,
+        "discord_no_answer",
+        "Discord did not answer",
+    ),
+    (
+        ReasonCode::BotMissingPermission,
+        "bot_missing_permission",
+        "The Foundry bot cannot post in this channel. Give it View Channel and Send Messages",
     ),
     (
         ReasonCode::LaneMissing,
@@ -151,6 +162,7 @@ impl ChannelKind {
         match self {
             ChannelKind::Slack => Some(ReasonCode::SlackNoAnswer),
             ChannelKind::Matrix => Some(ReasonCode::HomeserverNoAnswer),
+            ChannelKind::Discord => Some(ReasonCode::DiscordNoAnswer),
             ChannelKind::Email | ChannelKind::Webhook => None,
         }
     }
@@ -160,6 +172,7 @@ impl ChannelKind {
         match self {
             ChannelKind::Slack => "Slack",
             ChannelKind::Matrix => "Matrix",
+            ChannelKind::Discord => "Discord",
             ChannelKind::Email => "Email",
             ChannelKind::Webhook => "Webhook",
         }

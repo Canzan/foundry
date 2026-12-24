@@ -1,62 +1,24 @@
 //! The workspace integrations page and the disconnect doors, Slack's and
 //! Matrix's (K-1, K-2, K-20, R-4, US-EIP-07).
 
+use super::workspace_page::{DiscordConnected, WorkspacePage};
 use super::{
-    internal_error, refusal, render, unavailable_words, Caller, CANNOT_REMOVE_ACCESS,
-    DISCONNECT_PATH, LOG_TARGET, MATRIX_CONNECT_PATH, MATRIX_DISCONNECT_PATH, MATRIX_TEST_PATH,
-    WORKSPACE_PATH,
+    internal_error, refusal, render, unavailable_words, Caller, ADD_THE_BOT, CANNOT_REMOVE_ACCESS,
+    DISCONNECT_PATH, DISCORD_CONNECT_PATH, DISCORD_DISCONNECT_PATH, LOG_TARGET,
+    MATRIX_CONNECT_PATH, MATRIX_DISCONNECT_PATH, MATRIX_TEST_PATH, WORKSPACE_PATH,
 };
 use crate::csrf::ensure_csrf_cookie;
-use crate::integrations::no_connection::{ConnectionWords, NoConnectionCause, Viewer};
-use crate::integrations::{MatrixOffer, SlackOffer};
+use crate::integrations::no_connection::{NoConnectionCause, Viewer};
+use crate::integrations::{DiscordOffer, MatrixOffer, SlackOffer};
 use crate::AppState;
 use askama::Template;
 use axum::extract::State;
 use axum::http::HeaderMap;
 use axum::response::{IntoResponse, Redirect, Response};
 use foundry_integrations::{ChannelKind, ConnectionLostNotice, ReasonCode};
-use foundry_services::integrations::{LostSlack, MatrixLine, WorkspaceIntegrations};
+use foundry_services::integrations::{LostSlack, WorkspaceIntegrations};
 use foundry_store::integrations::{DisconnectOutcome, DisconnectPreview};
 use tower_sessions::Session;
-
-#[derive(Template)]
-#[template(path = "integrations/workspace.html")]
-struct WorkspacePage {
-    nav: crate::nav::NavContext,
-    notice: Option<String>,
-    /// workspace-owner WO d6: the owner's display name, beside the way in to
-    /// the owner page. `None` for a workspace nobody owns, which shows nothing
-    /// in the owner's place (WO d5).
-    owner: Option<String>,
-    slack_line: Option<String>,
-    /// K-10: the connection was lost; offer to reconnect it.
-    reconnect: bool,
-    /// W-2 or W-3 for Slack, and the ways on it offers, as every door words
-    /// them: the one source for the sentence and its links (ADR-IW-001).
-    slack_no_connection: Option<ConnectionWords>,
-    /// K-19: the saved connection cannot be read by this Foundry (DD-2);
-    /// Disconnect is offered beside it, as a repair.
-    unavailable: bool,
-    /// K-19 for Slack and for Matrix, as every door words it.
-    slack_unavailable_words: String,
-    matrix_unavailable_words: String,
-    /// The Matrix connection line and its token field, when connected.
-    matrix: Option<MatrixLine>,
-    /// Matrix's connect form (Connect Matrix, or Replace token): the secrets
-    /// key is set, so a token can be sealed.
-    matrix_offered: bool,
-    /// K-18 / W-2 Matrix: no secrets key, so no bot token can be sealed; the
-    /// same sentence and offers the route form shows.
-    matrix_no_connection: Option<ConnectionWords>,
-    /// K-19 for Matrix: the saved connection cannot be read by this Foundry
-    /// (DD-2); Disconnect and, with a key, Replace token beside it.
-    matrix_unavailable: bool,
-    matrix_connect_path: &'static str,
-    matrix_test_path: &'static str,
-    matrix_disconnect_path: &'static str,
-    csrf: String,
-    activity: Vec<String>,
-}
 
 #[derive(Template)]
 #[template(path = "integrations/slack_disconnect.html")]
@@ -79,7 +41,7 @@ pub async fn show_workspace(
         Ok(caller) => caller,
         Err(refusal) => return refusal,
     };
-    workspace_page(&state, &caller, &headers, None).await
+    workspace_page(&state, &caller, &headers, None, None).await
 }
 
 pub async fn show_slack_disconnect(
@@ -96,6 +58,14 @@ pub async fn show_matrix_disconnect(
     headers: HeaderMap,
 ) -> Response {
     show_disconnect(&state, &session, &headers, ChannelKind::Matrix).await
+}
+
+pub async fn show_discord_disconnect(
+    State(state): State<AppState>,
+    session: Session,
+    headers: HeaderMap,
+) -> Response {
+    show_disconnect(&state, &session, &headers, ChannelKind::Discord).await
 }
 
 /// The disconnect question for the workspace's connection of `kind`
@@ -138,6 +108,7 @@ async fn show_disconnect(
 fn disconnect_path(kind: ChannelKind) -> &'static str {
     match kind {
         ChannelKind::Matrix => MATRIX_DISCONNECT_PATH,
+        ChannelKind::Discord => DISCORD_DISCONNECT_PATH,
         _ => DISCONNECT_PATH,
     }
 }
@@ -162,6 +133,16 @@ async fn disconnect(
 /// in its rooms).
 pub async fn disconnect_matrix(State(state): State<AppState>, session: Session) -> Response {
     match disconnect(&state, &session, ChannelKind::Matrix).await {
+        Ok(_) => Redirect::to(WORKSPACE_PATH).into_response(),
+        Err(response) => response,
+    }
+}
+
+/// The Discord disconnect (ADR-EIP-008 d2): Foundry forgets the bot's token.
+/// Discord is asked nothing — the bot stays in the server until an admin
+/// removes it there, and no gateway connection exists to close (d9).
+pub async fn disconnect_discord(State(state): State<AppState>, session: Session) -> Response {
+    match disconnect(&state, &session, ChannelKind::Discord).await {
         Ok(_) => Redirect::to(WORKSPACE_PATH).into_response(),
         Err(response) => response,
     }
@@ -217,6 +198,8 @@ fn disconnect_question(
     let verb = if preview.routes == 1 { "stops" } else { "stop" };
     let consequence = match kind {
         ChannelKind::Matrix => "Foundry forgets the bot's access token.".to_string(),
+        // ADR-EIP-008's ratified Copy, 2026-12-22.
+        ChannelKind::Discord => "Foundry forgets the bot's token.".to_string(),
         _ => {
             let owner = if preview.label.ends_with('s') {
                 format!("{}'", preview.label)
@@ -243,11 +226,13 @@ pub(super) async fn workspace_page(
     caller: &Caller,
     headers: &HeaderMap,
     notice: Option<&str>,
+    add_bot: Option<String>,
 ) -> Response {
     let WorkspaceIntegrations {
         slack,
         slack_lost,
         matrix,
+        discord,
         activity,
     } = match caller
         .services
@@ -264,6 +249,7 @@ pub(super) async fn workspace_page(
     let integrations = state.integrations.current();
     let offer = integrations.slack_offer(unreadable);
     let matrix_offer = integrations.matrix_offer(unreadable);
+    let discord_offer = integrations.discord_offer(unreadable);
     let reconnect = slack_lost.is_some();
     let slack = slack.or_else(|| slack_lost.map(|lost| lost_words(ChannelKind::Slack, &lost)));
     // WO d6: who owns this workspace, read for the owner line and its Change
@@ -276,6 +262,10 @@ pub(super) async fn workspace_page(
         }
     };
     let owner = owner.map(|person| person.display_name);
+    // ADR-EIP-008's Copy joins the stored server name to that owner.
+    let discord = discord
+        .as_ref()
+        .map(|line| DiscordConnected::of(line, owner.as_deref()));
     let (csrf, set_cookie) = ensure_csrf_cookie(state, headers);
     let nav = caller.nav(state, csrf.clone()).await;
     // The services view above answers only a workspace admin, so the
@@ -296,6 +286,14 @@ pub(super) async fn workspace_page(
         nav,
         csrf,
         owner,
+        discord,
+        discord_offered: integrations.sealing_box().is_some(),
+        discord_unavailable: discord_offer == DiscordOffer::Unavailable,
+        discord_unavailable_words: unavailable_words(ChannelKind::Discord),
+        discord_connect_path: DISCORD_CONNECT_PATH,
+        discord_disconnect_path: DISCORD_DISCONNECT_PATH,
+        add_bot,
+        add_the_bot: ADD_THE_BOT,
         matrix_offered: integrations.sealing_box().is_some(),
         matrix_no_connection,
         matrix_unavailable: matrix_offer == MatrixOffer::Unavailable,

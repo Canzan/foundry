@@ -92,14 +92,20 @@
 //! nothing; Disconnect and Matrix's Replace token stay open as repairs, and
 //! the Slack disconnect question carries R-13 in place of its last sentence.
 
+mod discord_setup;
 pub mod instance;
 mod matrix_setup;
+mod route_door;
 mod route_form;
+mod route_form_page;
+mod route_line;
 mod routes;
 pub mod secrets_key;
 mod slack_setup;
 mod workspace;
+mod workspace_page;
 
+pub use discord_setup::connect_discord;
 pub use instance::{
     confirm_slack_app, generate_secrets_key, move_to_secrets_key, remove_slack_app, save_slack_app,
     show_instance, show_slack_confirm, show_slack_remove, INSTANCE_PATH, MOVE_PATH, REPLACE_PATH,
@@ -120,8 +126,8 @@ pub use slack_setup::{
 };
 pub(crate) use workspace::lost_words;
 pub use workspace::{
-    disconnect_matrix, disconnect_slack, show_matrix_disconnect, show_slack_disconnect,
-    show_workspace,
+    disconnect_discord, disconnect_matrix, disconnect_slack, show_discord_disconnect,
+    show_matrix_disconnect, show_slack_disconnect, show_workspace,
 };
 
 use crate::bootstrap::{resource_not_found_page, SessionUser};
@@ -149,6 +155,24 @@ pub const MATRIX_DISCONNECT_PATH: &str = "/workspace/integrations/matrix/disconn
 pub const MATRIX_CONNECT_PATH: &str = "/workspace/integrations/matrix";
 /// Test connection: the saved bot is checked at its homeserver; nothing is posted.
 pub const MATRIX_TEST_PATH: &str = "/workspace/integrations/matrix/test";
+/// Discord's two workspace-admin doors (ADR-EIP-008 d2).
+pub const DISCORD_CONNECT_PATH: &str = "/workspace/integrations/discord";
+pub const DISCORD_DISCONNECT_PATH: &str = "/workspace/integrations/discord/disconnect";
+
+/// K-D1 (ADR-EIP-008 d2, ratified by the user on 2026-12-22): the same words
+/// on the web page and in the CLI.
+pub const DISCORD_TOKEN_REFUSED: &str = "Discord did not accept this token";
+/// K-D2 (ratified 2026-12-22).
+pub const DISCORD_TOKEN_IS_A_PERSON: &str = "That token belongs to a person, not a bot. Create a bot in your Discord application and use its token.";
+/// K-D3 (ratified 2026-12-22); the add-bot link goes below it.
+pub const DISCORD_NOT_IN_SERVER: &str = "The bot is not in that server. Add it with the link below";
+/// The words of the add-bot link K-D3 names.
+pub const ADD_THE_BOT: &str = "Add the Foundry bot to your server";
+/// Discord answered nothing usable, or the outbound address policy refused the
+/// API address: nothing is saved, as for an unreachable homeserver.
+pub const DISCORD_UNREACHABLE: &str = "Foundry could not reach Discord. Nothing was saved.";
+/// The Discord connection could not be saved (another server is connected).
+pub const DISCORD_NOT_CONNECTED: &str = "Discord was not connected. Nothing changed.";
 
 /// US-EIP-08: the homeserver answered and refused the bot's token.
 pub const MATRIX_TOKEN_REFUSED: &str =
@@ -190,6 +214,8 @@ pub const TOO_MANY_TESTS: &str = "Too many test messages. Try again in a minute.
 pub const PRIVATE_CHANNELS: &str =
     "Private channels appear here after someone runs /invite @Foundry in them.";
 pub const TEST_SENT: &str = "Test message sent.";
+/// K-D4 (ADR-EIP-008 d3): Discord's other channel types are refused on save.
+pub const DISCORD_WRONG_CHANNEL_TYPE: &str = "Foundry posts to text and announcement channels only";
 pub const CANNOT_POST: &str = "Foundry cannot post to that channel. Choose another.";
 /// K-5, for the chosen `{destination}`.
 pub const AUDIENCE: &str =

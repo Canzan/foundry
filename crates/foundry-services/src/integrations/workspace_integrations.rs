@@ -1,0 +1,20 @@
+//! The workspace integrations page's facts (K-1, K-10, R-4, US-EIP-08).
+
+use super::discord::DiscordLine;
+use super::matrix::MatrixLine;
+use super::LostSlack;
+
+/// The workspace integrations page's facts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkspaceIntegrations {
+    /// K-1 for the workspace's Slack connection, when it has a connected one.
+    pub slack: Option<String>,
+    /// The workspace's Slack connection, when it is lost (K-10's facts).
+    pub slack_lost: Option<LostSlack>,
+    /// The workspace's Matrix connection, when it has a live one.
+    pub matrix: Option<MatrixLine>,
+    /// The workspace's Discord connection, when it has a live one.
+    pub discord: Option<DiscordLine>,
+    /// R-4 activity lines, newest first.
+    pub activity: Vec<String>,
+}

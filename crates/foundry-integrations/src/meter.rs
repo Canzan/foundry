@@ -52,10 +52,18 @@ impl DeliveryOutcome {
 }
 
 /// The kinds deliveries are counted by (a webhook arrives with deliverable C).
-pub const METERED_KINDS: [ChannelKind; 3] =
-    [ChannelKind::Slack, ChannelKind::Matrix, ChannelKind::Email];
+pub const METERED_KINDS: [ChannelKind; 4] = [
+    ChannelKind::Slack,
+    ChannelKind::Matrix,
+    ChannelKind::Discord,
+    ChannelKind::Email,
+];
 /// The kinds that have connections and routes.
-pub const CONNECTED_KINDS: [ChannelKind; 2] = [ChannelKind::Slack, ChannelKind::Matrix];
+pub const CONNECTED_KINDS: [ChannelKind; 3] = [
+    ChannelKind::Slack,
+    ChannelKind::Matrix,
+    ChannelKind::Discord,
+];
 /// The `state` labels of `foundry_integration_routes`.
 pub const ROUTE_STATES: [&str; 2] = ["active", "paused"];
 

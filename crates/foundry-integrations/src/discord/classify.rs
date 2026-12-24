@@ -1,0 +1,177 @@
+//! What Discord's answer to a send means (ADR-EIP-008 d6): a closed table over
+//! Discord's numeric error codes, and everything outside it is Discord not
+//! answering, retried until the 24-hour give-up (proptest P-D3).
+
+use crate::{ChannelOutcome, ReasonCode};
+use std::time::Duration;
+
+/// One answer Discord gave: its status, its `Retry-After` header and its body
+/// (`None` when the body is not JSON at all).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DiscordAnswer<'a> {
+    pub status: u16,
+    pub retry_after: Option<Duration>,
+    pub body: Option<&'a serde_json::Value>,
+}
+
+const TOO_MANY_REQUESTS: u16 = 429;
+const UNAUTHORIZED: u16 = 401;
+
+/// Discord's documented error codes that say something about the destination
+/// or the credential; every other code says nothing (d6's default).
+const REFUSALS: [(u64, ChannelOutcome); 5] = [
+    (40001, connection(ReasonCode::TokenRevoked)),
+    (50014, connection(ReasonCode::TokenRevoked)),
+    (10004, connection(ReasonCode::AppRemoved)),
+    (10003, route(ReasonCode::ChannelNotFound)),
+    (50001, route(ReasonCode::BotMissingPermission)),
+];
+
+/// 50013 (Missing Permissions) means the same as 50001 (Missing Access) for a
+/// send: the bot may not post there.
+const MISSING_PERMISSIONS: u64 = 50013;
+
+const fn route(reason: ReasonCode) -> ChannelOutcome {
+    ChannelOutcome::RouteRefused { reason }
+}
+
+const fn connection(reason: ReasonCode) -> ChannelOutcome {
+    ChannelOutcome::ConnectionRefused { reason }
+}
+
+fn no_answer(retry_after: Option<Duration>) -> ChannelOutcome {
+    ChannelOutcome::Transient {
+        reason: ReasonCode::DiscordNoAnswer,
+        retry_after,
+    }
+}
+
+/// The wait a 429 asks for: the body's `retry_after` (seconds, a float)
+/// first, else the `Retry-After` header (R-D5: a body that is not JSON leaves
+/// the header, and no answer at all leaves the backoff).
+fn slow_down(answer: &DiscordAnswer<'_>) -> ChannelOutcome {
+    let from_body = answer
+        .body
+        .and_then(|body| body.get("retry_after"))
+        .and_then(serde_json::Value::as_f64)
+        .filter(|seconds| seconds.is_finite() && *seconds >= 0.0)
+        .map(Duration::from_secs_f64);
+    no_answer(from_body.or(answer.retry_after))
+}
+
+/// One answer to a Discord call, `None` when Discord gave none. Total over
+/// every status and every code: an answer no row names is transient.
+pub fn classify_discord(answer: Option<DiscordAnswer<'_>>) -> ChannelOutcome {
+    let Some(answer) = answer else {
+        return no_answer(None);
+    };
+    if (200..300).contains(&answer.status) {
+        return ChannelOutcome::Delivered;
+    }
+    if answer.status == TOO_MANY_REQUESTS {
+        return slow_down(&answer);
+    }
+    let code = answer
+        .body
+        .and_then(|body| body.get("code"))
+        .and_then(serde_json::Value::as_u64);
+    if code == Some(MISSING_PERMISSIONS) {
+        return route(ReasonCode::BotMissingPermission);
+    }
+    if let Some(outcome) = code.and_then(|code| {
+        REFUSALS
+            .iter()
+            .find(|(known, _)| *known == code)
+            .map(|(_, outcome)| *outcome)
+    }) {
+        return outcome;
+    }
+    if answer.status == UNAUTHORIZED {
+        return connection(ReasonCode::TokenRevoked);
+    }
+    no_answer(None)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn answered(status: u16, code: u64) -> ChannelOutcome {
+        let body = json!({ "code": code, "message": "discord said so" });
+        classify_discord(Some(DiscordAnswer {
+            status,
+            retry_after: None,
+            body: Some(&body),
+        }))
+    }
+
+    /// ADR-EIP-008 d6, row by row.
+    #[test]
+    fn the_table_reads_every_answer_discord_documents() {
+        assert_eq!(answered(200, 0), ChannelOutcome::Delivered);
+        assert_eq!(
+            answered(401, 40001),
+            ChannelOutcome::ConnectionRefused {
+                reason: ReasonCode::TokenRevoked
+            }
+        );
+        assert_eq!(
+            answered(401, 50014),
+            ChannelOutcome::ConnectionRefused {
+                reason: ReasonCode::TokenRevoked
+            }
+        );
+        assert_eq!(
+            answered(404, 10004),
+            ChannelOutcome::ConnectionRefused {
+                reason: ReasonCode::AppRemoved
+            }
+        );
+        assert_eq!(
+            answered(404, 10003),
+            ChannelOutcome::RouteRefused {
+                reason: ReasonCode::ChannelNotFound
+            }
+        );
+        for code in [50001, 50013] {
+            assert_eq!(
+                answered(403, code),
+                ChannelOutcome::RouteRefused {
+                    reason: ReasonCode::BotMissingPermission
+                }
+            );
+        }
+        // 401 with no code Foundry knows is still the credential's refusal.
+        assert_eq!(
+            answered(401, 0),
+            ChannelOutcome::ConnectionRefused {
+                reason: ReasonCode::TokenRevoked
+            }
+        );
+        assert_eq!(answered(500, 0), no_answer(None));
+        assert_eq!(classify_discord(None), no_answer(None));
+    }
+
+    /// A 429's wait: the body's seconds first, then the header.
+    #[test]
+    fn a_slow_down_waits_what_discord_asked_for() {
+        let body = json!({ "retry_after": 1.5, "global": false });
+        assert_eq!(
+            classify_discord(Some(DiscordAnswer {
+                status: 429,
+                retry_after: Some(Duration::from_secs(9)),
+                body: Some(&body),
+            })),
+            no_answer(Some(Duration::from_millis(1500)))
+        );
+        assert_eq!(
+            classify_discord(Some(DiscordAnswer {
+                status: 429,
+                retry_after: Some(Duration::from_secs(9)),
+                body: None,
+            })),
+            no_answer(Some(Duration::from_secs(9)))
+        );
+    }
+}
