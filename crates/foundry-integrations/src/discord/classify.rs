@@ -92,6 +92,20 @@ pub fn classify_discord(answer: Option<DiscordAnswer<'_>>) -> ChannelOutcome {
     no_answer(None)
 }
 
+/// What a refused *read* of Discord means, in the same words d6 gives a send:
+/// the outcome's own reason. A read has no "delivered" outcome to report — a
+/// 2xx that carries no usable body is Discord not answering the question — so
+/// the catalogue and the sender share one table and one owner (ADR-EIP-008
+/// d6; the caller passes `None` when Discord gave no answer at all).
+pub fn discord_read_reason(answer: Option<DiscordAnswer<'_>>) -> ReasonCode {
+    match classify_discord(answer) {
+        ChannelOutcome::Delivered => ReasonCode::DiscordNoAnswer,
+        ChannelOutcome::Transient { reason, .. }
+        | ChannelOutcome::RouteRefused { reason }
+        | ChannelOutcome::ConnectionRefused { reason } => reason,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -151,6 +165,40 @@ mod tests {
         );
         assert_eq!(answered(500, 0), no_answer(None));
         assert_eq!(classify_discord(None), no_answer(None));
+    }
+
+    /// A read of the catalogue reads d6's table too: every row the adapter
+    /// used to re-state, plus an answer with nothing usable in it.
+    #[test]
+    fn a_read_reads_the_same_table_as_a_send() {
+        let read = |status: u16, code: u64| {
+            let body = json!({ "code": code, "message": "discord said so" });
+            discord_read_reason(Some(DiscordAnswer {
+                status,
+                retry_after: None,
+                body: Some(&body),
+            }))
+        };
+        assert_eq!(read(401, 40001), ReasonCode::TokenRevoked);
+        assert_eq!(read(401, 50014), ReasonCode::TokenRevoked);
+        // A 401 with a code Foundry does not know is still the credential's.
+        assert_eq!(read(401, 0), ReasonCode::TokenRevoked);
+        assert_eq!(read(404, 10004), ReasonCode::AppRemoved);
+        assert_eq!(read(404, 10003), ReasonCode::ChannelNotFound);
+        assert_eq!(read(403, 50001), ReasonCode::BotMissingPermission);
+        assert_eq!(read(403, 50013), ReasonCode::BotMissingPermission);
+        assert_eq!(read(500, 0), ReasonCode::DiscordNoAnswer);
+        assert_eq!(read(403, 0), ReasonCode::DiscordNoAnswer);
+        assert_eq!(discord_read_reason(None), ReasonCode::DiscordNoAnswer);
+        // A 2xx the reader could make nothing of: no answer to its question.
+        assert_eq!(
+            discord_read_reason(Some(DiscordAnswer {
+                status: 204,
+                retry_after: None,
+                body: None,
+            })),
+            ReasonCode::DiscordNoAnswer
+        );
     }
 
     /// A 429's wait: the body's seconds first, then the header.

@@ -8,7 +8,7 @@ use super::{
     MATRIX_CONNECT_PATH, MATRIX_DISCONNECT_PATH, MATRIX_TEST_PATH, WORKSPACE_PATH,
 };
 use crate::csrf::ensure_csrf_cookie;
-use crate::integrations::no_connection::{NoConnectionCause, Viewer};
+use crate::integrations::no_connection::{ConnectionWords, NoConnectionCause, Viewer};
 use crate::integrations::{DiscordOffer, MatrixOffer, SlackOffer};
 use crate::AppState;
 use askama::Template;
@@ -282,12 +282,23 @@ pub(super) async fn workspace_page(
     let slack_no_connection = no_connection(NoConnectionCause::of_slack(offer, slack.is_some()));
     let matrix_no_connection =
         no_connection(NoConnectionCause::of_matrix(matrix_offer, matrix.is_some()));
+    // E7: Discord explains its absence in Matrix's words. I-19 is not offered
+    // a third time beside it: Discord's W-2 shows only without a secrets key,
+    // where Matrix's W-2 shows too and carries that link already, and
+    // US-IIS-04's oracle pins this page's links.
+    let discord_no_connection = NoConnectionCause::of_discord(discord_offer, discord.is_some())
+        .filter(|cause| cause.awaits_this_foundry())
+        .map(|cause| ConnectionWords {
+            words: cause.sentence(true),
+            fixes: Vec::new(),
+        });
     let page = WorkspacePage {
         nav,
         csrf,
         owner,
         discord,
         discord_offered: integrations.sealing_box().is_some(),
+        discord_no_connection,
         discord_unavailable: discord_offer == DiscordOffer::Unavailable,
         discord_unavailable_words: unavailable_words(ChannelKind::Discord),
         discord_connect_path: DISCORD_CONNECT_PATH,

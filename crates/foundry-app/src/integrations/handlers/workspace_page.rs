@@ -48,6 +48,11 @@ pub(super) struct WorkspacePage {
     /// Discord's connect form (Connect Discord, or Replace token): a bot
     /// token can be sealed here (ADR-EIP-008 d2).
     pub(super) discord_offered: bool,
+    /// W-2 Discord: no secrets key, so no bot token can be sealed; the
+    /// sentence stands in the connect form's place (ADR-EIP-008 d2, the
+    /// Matrix shape). It offers no link: in that state Matrix's own W-2 is
+    /// on the page with I-19 beside it (US-IIS-04).
+    pub(super) discord_no_connection: Option<ConnectionWords>,
     /// K-19 for Discord: the saved connection cannot be read by this Foundry
     /// (DD-2); Disconnect stays beside it as the repair.
     pub(super) discord_unavailable: bool,

@@ -54,6 +54,12 @@ use worker::AdminMail;
 /// answers the uniform 404 rather than treat it as Slack, so a kind a newer
 /// release writes can never be handled as another kind's (ADR-EIP-008 d1).
 pub(crate) fn chat_kind(wire: &str) -> Option<ChannelKind> {
+    // No kind at all is the Slack form, which posted none before Matrix
+    // came (and a saved Matrix route's Send test, which posts only its id).
+    // Only a kind that is named and unknown is refused (ADR-EIP-008 d1).
+    if wire.trim().is_empty() {
+        return Some(ChannelKind::Slack);
+    }
     ChannelKind::from_wire_name(wire).filter(|kind| CONNECTED_KINDS.contains(kind))
 }
 

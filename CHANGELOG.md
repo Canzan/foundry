@@ -7,6 +7,21 @@ minor-version breaking changes, flagged with a `BREAKING` heading.
 
 ## [Unreleased]
 
+### Added
+
+- **Discord integration.** A workspace admin connects the workspace's own
+  Discord bot on the integrations page with a bot token and a server ID,
+  and Foundry shows the link that adds the bot to the server. Project
+  routes post to the server's text and announcement channels; other
+  channel types are refused. A message never pings anyone. A refusal
+  Discord names pauses the route with Foundry's own words and a
+  **Resume** that re-checks the channel, a rate limit waits the time
+  Discord asks for, and a revoked token emails the workspace admins.
+  `foundry integrations discord connect|test`, `route create --kind
+  discord` and `disconnect discord` do the same from the command line.
+  **`FOUNDRY_DISCORD_API_BASE_URL`** (default
+  `https://discord.com/api/v10`) points Foundry at a stand-in Discord.
+
 ## [v0.28.0] - 2026-12-23
 
 ### Added

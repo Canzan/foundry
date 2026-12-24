@@ -111,6 +111,30 @@ operator: `FOUNDRY_INSTANCE_KEY` in `foundry-app-secrets`.
    Matrix is ready and a workspace admin connects that workspace's own
    Matrix bot on the workspace integrations page.
 
+### How to set up Discord
+
+Discord needs nothing from the operator but the secrets key above: once
+it exists, a workspace admin connects that workspace's own bot on the
+workspace integrations page. The admin needs two things from Discord:
+
+1. A **bot token**: open the Discord developer portal, create an
+   application, add a bot to it and copy the bot's token.
+2. The **server ID**: turn on Developer Mode in Discord, right-click the
+   server and copy its ID.
+
+The admin enters both on the workspace integrations page. Foundry then
+shows a link that adds the bot to the server; following it is what gives
+the bot access. Routes then post to the server's text and announcement
+channels.
+
+**`FOUNDRY_DISCORD_API_BASE_URL`** (ConfigMap; default
+`https://discord.com/api/v10`): where Foundry sends every Discord call.
+Leave it unset against real Discord. Set it only to point Foundry at a
+stand-in Discord (a test or an internal mirror); `http` and `https` are
+both accepted. Every call still passes the outbound address policy, so a
+value that resolves to a private address also needs that address in
+`FOUNDRY_OUTBOUND_ALLOW`.
+
 These manifests mount **no volume** at `FOUNDRY_DATA_DIR`
 (`/var/lib/foundry`). Without an operator key a pod would make its own
 key file there, and a per-pod `emptyDir` would give each replica a

@@ -202,8 +202,9 @@ impl RouteDoor {
         })
     }
 
-    /// The channels the picker offers: Slack's list, or for a preview only the
-    /// channel the form names, since a preview asks Slack nothing.
+    /// The channels the picker offers: the kind's own catalogue list, or for
+    /// a preview only the channel the form names, since a preview asks the
+    /// catalogue nothing.
     async fn channels(&self, form: &RouteForm, answer: &FormAnswer) -> Vec<Destination> {
         if let Some(destination) = &self.editing {
             return vec![destination.clone()];
@@ -219,27 +220,29 @@ impl RouteDoor {
                 .into_iter()
                 .collect();
         }
-        if self.kind == ChannelKind::Discord {
-            return match &self.discord {
-                Some(bot) if answer.asks_slack() => {
-                    bot.list_destinations().await.unwrap_or_default()
-                }
-                Some(_) if !form.destination.is_empty() => vec![Destination {
-                    reference: DestinationRef(form.destination.clone()),
-                    label: form.destination_label(),
-                    shared_with_another_organisation: false,
-                }],
-                _ => Vec::new(),
-            };
-        }
-        match &self.bot {
-            Some(bot) if answer.asks_slack() => bot.list_destinations().await.unwrap_or_default(),
+        match self.catalogue() {
+            Some(catalogue) if answer.asks_the_catalogue() => {
+                catalogue.list_destinations().await.unwrap_or_default()
+            }
             Some(_) if !form.destination.is_empty() => vec![Destination {
                 reference: DestinationRef(form.destination.clone()),
                 label: form.destination_label(),
                 shared_with_another_organisation: false,
             }],
             _ => Vec::new(),
+        }
+    }
+
+    /// The catalogue the form's kind asks for its channels: the workspace's
+    /// Discord bot for a Discord form, its Slack bot otherwise, and `None`
+    /// where there is no connection of that kind this Foundry can open.
+    fn catalogue(&self) -> Option<&dyn DestinationCatalog> {
+        match self.kind {
+            ChannelKind::Discord => self
+                .discord
+                .as_ref()
+                .map(|bot| bot as &dyn DestinationCatalog),
+            _ => self.bot.as_ref().map(|bot| bot as &dyn DestinationCatalog),
         }
     }
 

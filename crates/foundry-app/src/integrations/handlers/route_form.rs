@@ -98,7 +98,7 @@ impl FormAnswer {
         Self::with(None, StatusCode::UNPROCESSABLE_ENTITY)
     }
 
-    /// A preview: it never asks Slack for the channel list (DDR-25).
+    /// A preview: it never asks the channel catalogue for the list (DDR-25).
     pub(super) fn preview(lines: Option<MessageLines>) -> Self {
         Self {
             preview: Some(lines),
@@ -106,7 +106,9 @@ impl FormAnswer {
         }
     }
 
-    pub(super) fn asks_slack(&self) -> bool {
+    /// Whether this answer's form asks the kind's catalogue for its channels:
+    /// a preview never does (DDR-25).
+    pub(super) fn asks_the_catalogue(&self) -> bool {
         self.preview.is_none()
     }
 }

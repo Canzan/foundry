@@ -23,16 +23,18 @@
 //!   the channels the bot can post in and Resume re-checks one;
 //! - [`DeliveryChannel::deliver`] sends one `content` message with the
 //!   delivery id as its `nonce` (d5), and `classify_discord` reads the
-//!   answer (d6).
+//!   answer; a catalogue read asks the same table through
+//!   [`discord_read_reason`] (d6).
 //!
 //! The token stays inside the bot; no log line carries it.
 
 use super::outbound::{OutboundError, OutboundHttp};
 use async_trait::async_trait;
 use foundry_integrations::{
-    classify_discord, discord_can_post, ChannelKind, ChannelOutcome, DeliveryChannel, DeliveryKey,
-    Destination, DestinationCatalog, DestinationCheck, DestinationEnrolment, DestinationRef,
-    DiscordAnswer, DiscordChannelType, EncodedMessage, Overwrite, PermissionFacts, ReasonCode,
+    classify_discord, discord_can_post, discord_read_reason, ChannelKind, ChannelOutcome,
+    DeliveryChannel, DeliveryKey, Destination, DestinationCatalog, DestinationCheck,
+    DestinationEnrolment, DestinationRef, DiscordAnswer, DiscordChannelType, EncodedMessage,
+    Overwrite, PermissionFacts, ReasonCode,
 };
 use secrecy::{ExposeSecret, SecretString};
 use serde_json::{json, Value};
@@ -276,24 +278,6 @@ impl DiscordBot {
     }
 }
 
-/// What a refused read of Discord means for the catalogue: the credential,
-/// the server, or nothing Foundry can use (ADR-EIP-008 d6's words, read from
-/// a GET rather than a send).
-fn read_reason(answer: &Answer) -> ReasonCode {
-    let (status, body) = answer;
-    let code = body
-        .as_ref()
-        .and_then(|body| body.get("code"))
-        .and_then(Value::as_u64);
-    match (status, code) {
-        (401, _) | (_, Some(40001 | 50014)) => ReasonCode::TokenRevoked,
-        (_, Some(10004)) => ReasonCode::AppRemoved,
-        (_, Some(10003)) => ReasonCode::ChannelNotFound,
-        (_, Some(50001 | 50013)) => ReasonCode::BotMissingPermission,
-        _ => ReasonCode::DiscordNoAnswer,
-    }
-}
-
 /// One permission bit set as Discord writes it: a decimal string.
 fn bits(value: &Value) -> u64 {
     value
@@ -304,12 +288,17 @@ fn bits(value: &Value) -> u64 {
 }
 
 impl DiscordBot {
-    /// A read that must answer 200 with a JSON body, else why not.
+    /// A read that must answer 200 with a JSON body, else why not: the reason
+    /// comes from d6's one table in the pure core ([`discord_read_reason`]).
     async fn read(&self, path: &str) -> Result<Value, ReasonCode> {
         match self.get(path).await {
             Err(_) => Err(ReasonCode::DiscordNoAnswer),
             Ok((200, Some(body))) => Ok(body),
-            Ok(answer) => Err(read_reason(&answer)),
+            Ok((status, body)) => Err(discord_read_reason(Some(DiscordAnswer {
+                status,
+                retry_after: None,
+                body: body.as_ref(),
+            }))),
         }
     }
 

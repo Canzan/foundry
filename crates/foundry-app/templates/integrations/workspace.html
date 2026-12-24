@@ -47,7 +47,6 @@
   <p>{{ refusal.words }}{% for fix in refusal.fixes %} <a href="{{ fix.href }}">{{ fix.label }}</a>{% endfor %}</p>
   {% endif %}
 </section>
-{% if discord_offered || discord.is_some() %}
 <section data-integration="discord">
   <h2>Discord</h2>
   {% if discord_unavailable %}
@@ -73,9 +72,10 @@
   {% if let Some(link) = add_bot %}
   <p><a data-add-bot href="{{ link }}">{{ add_the_bot }}</a></p>
   {% endif %}
+  {% else if let Some(refusal) = discord_no_connection %}
+  <p>{{ refusal.words }}{% for fix in refusal.fixes %} <a href="{{ fix.href }}">{{ fix.label }}</a>{% endfor %}</p>
   {% endif %}
 </section>
-{% endif %}
 <section>
   <h2>Activity</h2>
   <ul data-integration-activity>

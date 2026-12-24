@@ -9,7 +9,7 @@ mod encode;
 mod permissions;
 
 pub use channel_type::DiscordChannelType;
-pub use classify::{classify_discord, DiscordAnswer};
+pub use classify::{classify_discord, discord_read_reason, DiscordAnswer};
 pub use encode::{encode_discord, DISCORD_CONTENT_LIMIT, SUPPRESS_EMBEDS};
 pub use permissions::{
     discord_can_post, Overwrite, PermissionFacts, ADMINISTRATOR, SEND_MESSAGES, VIEW_CHANNEL,

@@ -62,9 +62,9 @@ mod wire;
 
 pub use classify::{classify_matrix, classify_slack, MatrixAnswer, SlackAnswer};
 pub use discord::{
-    classify_discord, discord_can_post, encode_discord, DiscordAnswer, DiscordChannelType,
-    Overwrite, PermissionFacts, ADMINISTRATOR, DISCORD_CONTENT_LIMIT, SEND_MESSAGES,
-    SUPPRESS_EMBEDS, VIEW_CHANNEL,
+    classify_discord, discord_can_post, discord_read_reason, encode_discord, DiscordAnswer,
+    DiscordChannelType, Overwrite, PermissionFacts, ADMINISTRATOR, DISCORD_CONTENT_LIMIT,
+    SEND_MESSAGES, SUPPRESS_EMBEDS, VIEW_CHANNEL,
 };
 pub use dispatch::{DispatchPlan, OutboxRow, PlannedDelivery};
 pub use email::{

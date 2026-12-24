@@ -38,7 +38,7 @@ use crate::integrations::store_capabilities::{
 use crate::integrations::Integrations;
 use command::Command;
 use foundry_integrations::{
-    DestinationEnrolment, DestinationRef, EmailScope, EventKind, ReasonCode,
+    ChannelKind, DestinationEnrolment, DestinationRef, EmailScope, EventKind, ReasonCode,
 };
 use foundry_services::integrations::{
     DestinationCatalogs, DiscordLogin, EmailChoiceInput, IntegrationError, RouteAction, RouteDraft,
@@ -60,7 +60,7 @@ const USAGE: &str = "usage:
   foundry integrations matrix test --workspace <id|name> --as <email>
   foundry integrations discord connect --workspace <id|name> --server <id> --as <email>   (bot token on stdin)
   foundry integrations discord test --workspace <id|name> --as <email>
-  foundry integrations disconnect <slack|matrix> --workspace <id|name> --as <email> [--yes]
+  foundry integrations disconnect <slack|matrix|discord> --workspace <id|name> --as <email> [--yes]
   foundry integrations email list --as <email>
   foundry integrations email save --as <email> --project <uuid> --event <event> --scope <all|mine>
   foundry integrations email stop --as <email> --project <uuid> --event <event>
@@ -156,8 +156,10 @@ fn plan(args: &[String]) -> Result<Command, String> {
             })
         }
         ["disconnect", kind, rest @ ..] => {
-            if *kind != "slack" && *kind != "matrix" {
-                return Err(format!("disconnect takes slack or matrix, not {kind:?}"));
+            if ![SLACK, MATRIX, DISCORD].contains(kind) {
+                return Err(format!(
+                    "disconnect takes slack, matrix or discord, not {kind:?}"
+                ));
             }
             let flags = Flags::parse(rest)?;
             Ok(Command::Disconnect {
@@ -687,7 +689,7 @@ async fn disconnect(
             println!("outcome: disconnected, {cancelled} pending deliveries cancelled");
             println!(
                 "note: the vendor-side token is not revoked here; revoke it in {}",
-                if kind == "slack" { "Slack" } else { "Matrix" }
+                ChannelKind::from_wire_name(kind).map_or(kind, |kind| kind.display_name())
             );
             println!("status: OK");
             0
@@ -1604,9 +1606,30 @@ mod tests {
     }
 
     #[test]
-    fn disconnect_takes_only_slack_or_matrix() {
+    fn disconnect_takes_only_a_chat_kind() {
         let err = plan(&words("disconnect teams --workspace W --as a@b.c")).unwrap_err();
-        assert!(err.contains("slack or matrix"), "{err}");
+        assert!(err.contains("slack, matrix or discord"), "{err}");
+    }
+
+    /// The operator disconnects Discord as they disconnect Slack and Matrix:
+    /// the same verb, the same flags (the web door's parity, ADR-EIP-008 d7).
+    #[test]
+    fn disconnect_takes_each_chat_kind() {
+        for kind in [SLACK, MATRIX, DISCORD] {
+            let command = plan(&words(&format!(
+                "disconnect {kind} --workspace Canzan --as a@b.c --yes"
+            )))
+            .unwrap();
+            assert_eq!(
+                command,
+                Command::Disconnect {
+                    kind: kind.to_string(),
+                    workspace: "Canzan".into(),
+                    email: "a@b.c".into(),
+                    confirmed: true,
+                }
+            );
+        }
     }
 
     #[test]

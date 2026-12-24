@@ -204,18 +204,21 @@ pub fn project_lines(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::integrations::{MatrixOffer, SlackOffer};
+    use crate::integrations::{DiscordOffer, MatrixOffer, SlackOffer};
 
     const W2_SLACK: &str =
         "Slack is not set up on this Foundry yet. An instance operator adds the Foundry Slack app once.";
     const W2_MATRIX: &str =
         "Matrix is not set up on this Foundry yet. An instance operator sets it up once.";
+    const W2_DISCORD: &str =
+        "Discord is not set up on this Foundry yet. An instance operator sets it up once.";
     const W3: &str =
         "Slack cannot be connected on this Foundry yet: an instance operator needs to set the secrets key.";
     const K4: &str =
         "This workspace has no chat connection yet. Ask a workspace admin to connect Slack or Matrix.";
     const K19_SLACK: &str = "Slack is unavailable: this Foundry cannot read its saved connection. An instance operator needs to check the secrets key.";
     const K19_MATRIX: &str = "Matrix is unavailable: this Foundry cannot read its saved connection. An instance operator needs to check the secrets key.";
+    const K19_DISCORD: &str = "Discord is unavailable: this Foundry cannot read its saved connection. An instance operator needs to check the secrets key.";
     /// The links a row offers, in order: W-2 Slack's guide, I-19, both, none.
     const SETUP: &[(&str, &str)] =
         &[("How to set up Slack", "/workspace/integrations/slack/setup")];
@@ -237,6 +240,7 @@ mod tests {
     enum Offer {
         Slack(SlackOffer),
         Matrix(MatrixOffer),
+        Discord(DiscordOffer),
     }
 
     /// What a viewer reads: the words, and the fix links' labels and hrefs in
@@ -257,8 +261,9 @@ mod tests {
     /// they are offered in order. `None` words: the form shows.
     #[rustfmt::skip]
     fn table() -> Vec<(Offer, bool, Viewer, Option<Read>)> {
+        use DiscordOffer as D;
         use MatrixOffer as M;
-        use Offer::{Matrix, Slack};
+        use Offer::{Discord, Matrix, Slack};
         use SlackOffer as S;
         let read = |words: &str, links: &[(&str, &str)]| {
             Some((
@@ -329,6 +334,30 @@ mod tests {
             (Matrix(M::Ready), CONNECTED, LEAD, None),
             (Matrix(M::Ready), CONNECTED, INSTANCE_ADMIN, None),
             (Matrix(M::Ready), CONNECTED, BOTH, None),
+            (Discord(D::NoSecretsKey), NONE, ADMIN, read(W2_DISCORD, NOTHING)),
+            (Discord(D::NoSecretsKey), NONE, LEAD, read(W2_DISCORD, NOTHING)),
+            (Discord(D::NoSecretsKey), NONE, INSTANCE_ADMIN, read(W2_DISCORD, INSTANCE)),
+            (Discord(D::NoSecretsKey), NONE, BOTH, read(W2_DISCORD, INSTANCE)),
+            (Discord(D::NoSecretsKey), CONNECTED, ADMIN, read(W2_DISCORD, NOTHING)),
+            (Discord(D::NoSecretsKey), CONNECTED, LEAD, read(W2_DISCORD, NOTHING)),
+            (Discord(D::NoSecretsKey), CONNECTED, INSTANCE_ADMIN, read(W2_DISCORD, INSTANCE)),
+            (Discord(D::NoSecretsKey), CONNECTED, BOTH, read(W2_DISCORD, INSTANCE)),
+            (Discord(D::Unavailable), NONE, ADMIN, read(K19_DISCORD, NOTHING)),
+            (Discord(D::Unavailable), NONE, LEAD, read(K19_DISCORD, NOTHING)),
+            (Discord(D::Unavailable), NONE, INSTANCE_ADMIN, read(K19_DISCORD, NOTHING)),
+            (Discord(D::Unavailable), NONE, BOTH, read(K19_DISCORD, NOTHING)),
+            (Discord(D::Unavailable), CONNECTED, ADMIN, read(K19_DISCORD, NOTHING)),
+            (Discord(D::Unavailable), CONNECTED, LEAD, read(K19_DISCORD, NOTHING)),
+            (Discord(D::Unavailable), CONNECTED, INSTANCE_ADMIN, read(K19_DISCORD, NOTHING)),
+            (Discord(D::Unavailable), CONNECTED, BOTH, read(K19_DISCORD, NOTHING)),
+            (Discord(D::Ready), NONE, ADMIN, connect("Discord")),
+            (Discord(D::Ready), NONE, LEAD, read(K4, NOTHING)),
+            (Discord(D::Ready), NONE, INSTANCE_ADMIN, read(K4, NOTHING)),
+            (Discord(D::Ready), NONE, BOTH, connect("Discord")),
+            (Discord(D::Ready), CONNECTED, ADMIN, None),
+            (Discord(D::Ready), CONNECTED, LEAD, None),
+            (Discord(D::Ready), CONNECTED, INSTANCE_ADMIN, None),
+            (Discord(D::Ready), CONNECTED, BOTH, None),
         ]
     }
 
@@ -344,13 +373,14 @@ mod tests {
         match offer {
             Offer::Slack(offer) => NoConnectionCause::of_slack(offer, connected),
             Offer::Matrix(offer) => NoConnectionCause::of_matrix(offer, connected),
+            Offer::Discord(offer) => NoConnectionCause::of_discord(offer, connected),
         }
     }
 
     #[test]
     fn every_offer_connection_and_role_reads_its_locked_words() {
         let rows = table();
-        assert_eq!(rows.len(), 4 * 2 * 4 + 3 * 2 * 4);
+        assert_eq!(rows.len(), 4 * 2 * 4 + 3 * 2 * 4 + 3 * 2 * 4);
         for (offer, connected, viewer, expected) in rows {
             let read = cause(offer, connected).map(|cause| {
                 let said = cause.words(viewer);
@@ -498,5 +528,22 @@ mod tests {
         let words = NoConnectionCause::NoSecretsKey(ChannelKind::Matrix).words(ADMIN);
         assert_eq!(words.words, W2_MATRIX);
         assert_eq!(words.fixes, Vec::new());
+    }
+
+    /// E7: without a secrets key Discord explains its absence as Matrix does,
+    /// and an instance admin is offered the setup it needs (ADR-EIP-008 d2).
+    #[test]
+    fn a_discord_no_secrets_key_cause_reads_discord_not_set_up() {
+        let words = NoConnectionCause::NoSecretsKey(ChannelKind::Discord).words(ADMIN);
+        assert_eq!(words.words, W2_DISCORD);
+        assert_eq!(words.fixes, Vec::new());
+        let seen = NoConnectionCause::of_discord(DiscordOffer::NoSecretsKey, false)
+            .expect("no key, no connection")
+            .words(INSTANCE_ADMIN);
+        assert_eq!(seen.words, W2_DISCORD);
+        assert_eq!(
+            labelled(seen.fixes),
+            vec![(SET_UP_INTEGRATIONS.to_string(), INSTANCE_PATH.to_string())]
+        );
     }
 }
