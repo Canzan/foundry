@@ -204,7 +204,7 @@ pub const OTHER_SLACK_WORKSPACE: &str =
     "This is a different Slack workspace ({approved}). Routes stay paused. Reconnect to {connected}, or disconnect.";
 /// K-4.
 pub const NO_CHAT_CONNECTION: &str =
-    "This workspace has no chat connection yet. Ask a workspace admin to connect Slack or Matrix.";
+    "This workspace has no chat connection yet. Ask a workspace admin to connect Slack, Matrix or Discord.";
 /// K-19, for the connection's `{kind}` (DD-2; R-2).
 pub const UNAVAILABLE: &str = "{kind} is unavailable: this Foundry cannot read its saved connection. An instance operator needs to check the secrets key.";
 /// R-13, for the Slack workspace's name in the possessive, `{owner}`: the

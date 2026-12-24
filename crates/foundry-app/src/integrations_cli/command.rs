@@ -31,9 +31,11 @@ pub(super) enum Command {
         email: String,
         server: String,
     },
+    /// With `channel`, one test message goes to that channel.
     DiscordTest {
         workspace: String,
         email: String,
+        channel: Option<String>,
     },
     /// The Slack app's client secret and signing secret are read from standard
     /// input, one per line; a blank line keeps the saved secret.

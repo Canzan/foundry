@@ -856,6 +856,24 @@ async fn when_cli_test(world: &mut FoundryWorld) {
     world.discord.cli = Some(result);
 }
 
+#[when(regex = r"^the operator sends a Discord test message to (#[\w-]+) from the command line$")]
+async fn when_cli_test_message(world: &mut FoundryWorld, channel: String) {
+    eip::capture_before(world).await;
+    let destination = api(world).channel_id(&channel);
+    let result = run_cli(
+        world,
+        &["integrations", "discord", "test"],
+        &[
+            ("--workspace", tm::HOME),
+            ("--as", "priya@canzan.dev"),
+            ("--channel", &destination),
+        ],
+        None,
+    )
+    .await;
+    world.discord.cli = Some(result);
+}
+
 #[when(
     regex = r"^the operator creates a Discord route from (Identity Platform) to (#[\w-]+) from the command line$"
 )]
@@ -929,6 +947,24 @@ async fn then_cli_test_reports(world: &mut FoundryWorld) {
          WHY: the command contract is `key: value` lines and a trailing status, and a \
          connection test posts nothing, as Matrix's does (integrations_cli.rs). \
          HOW: print `posted: nothing` and `status: OK`; it printed {out:?}"
+    );
+}
+
+#[then(regex = r"^the command succeeds and reports that it posted to (#[\w-]+)$")]
+async fn then_cli_test_posted(world: &mut FoundryWorld, channel: String) {
+    let (code, out, err) = cli_result(world);
+    assert_eq!(
+        code, 0,
+        "WHAT: the command answered {code}. \
+         WHY: `foundry integrations discord test --channel` posts one test message \
+         (owner decision, EXAMINE E24). \
+         HOW: accept --channel; it printed {out:?} / {err:?}"
+    );
+    assert!(
+        out.contains(&format!("posted: {channel}")) && out.contains("status: OK"),
+        "WHAT: the command does not print `posted: {channel}`. \
+         WHY: the operator must read where the test message went. \
+         HOW: print the channel's name; it printed {out:?}"
     );
 }
 

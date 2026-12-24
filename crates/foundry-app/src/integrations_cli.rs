@@ -38,7 +38,8 @@ use crate::integrations::store_capabilities::{
 use crate::integrations::Integrations;
 use command::Command;
 use foundry_integrations::{
-    ChannelKind, DestinationEnrolment, DestinationRef, EmailScope, EventKind, ReasonCode,
+    connection_test_message, encode_discord, ChannelKind, ChannelOutcome, DestinationEnrolment,
+    DestinationRef, EmailScope, EventKind, ReasonCode,
 };
 use foundry_services::integrations::{
     DestinationCatalogs, DiscordLogin, EmailChoiceInput, IntegrationError, RouteAction, RouteDraft,
@@ -59,7 +60,7 @@ const USAGE: &str = "usage:
   foundry integrations matrix connect --workspace <id|name> --homeserver <url> --as <email>   (token on stdin)
   foundry integrations matrix test --workspace <id|name> --as <email>
   foundry integrations discord connect --workspace <id|name> --server <id> --as <email>   (bot token on stdin)
-  foundry integrations discord test --workspace <id|name> --as <email>
+  foundry integrations discord test --workspace <id|name> --as <email> [--channel <id>]   (with --channel: posts one test message)
   foundry integrations disconnect <slack|matrix|discord> --workspace <id|name> --as <email> [--yes]
   foundry integrations email list --as <email>
   foundry integrations email save --as <email> --project <uuid> --event <event> --scope <all|mine>
@@ -140,6 +141,7 @@ fn plan(args: &[String]) -> Result<Command, String> {
             Ok(Command::DiscordTest {
                 workspace: flags.required("--workspace")?,
                 email: flags.required("--as")?,
+                channel: flags.optional("--channel").map(str::to_string),
             })
         }
         ["secrets-key", "create", rest @ ..] => {
@@ -413,12 +415,16 @@ async fn perform(command: Command, store: Store) -> i32 {
             },
             Err(code) => code,
         },
-        Command::DiscordTest { workspace, email } => {
-            match principal(&store, &workspace, &email).await {
-                Ok(principal) => discord_test(&services, &store, &principal, name).await,
-                Err(code) => code,
+        Command::DiscordTest {
+            workspace,
+            email,
+            channel,
+        } => match principal(&store, &workspace, &email).await {
+            Ok(principal) => {
+                discord_test(&services, &store, &principal, channel.as_deref(), name).await
             }
-        }
+            Err(code) => code,
+        },
         Command::SecretsKeyCreate { email } => match user_id(&store, &email).await {
             Ok(actor) => secrets_key_create(&store, actor, name).await,
             Err(code) => code,
@@ -452,6 +458,13 @@ async fn perform(command: Command, store: Store) -> i32 {
                                 println!("matrix-token: {}", matrix.token_saved);
                             }
                             None => println!("matrix: not connected"),
+                        }
+                        match view.discord {
+                            Some(discord) => {
+                                println!("discord: {}", discord.server_name);
+                                println!("discord-token: {}", discord.token_saved);
+                            }
+                            None => println!("discord: not connected"),
                         }
                         println!("status: OK");
                         0
@@ -1033,12 +1046,15 @@ async fn discord_connect(
     3
 }
 
-/// The saved bot asks Discord who it is. Nothing is posted and nothing is
-/// saved, as the Matrix test does.
+/// The saved bot asks Discord who it is. Without `channel` nothing is posted,
+/// as the Matrix test does; with it, the channel check a route makes runs and
+/// one test message goes there, as the route form's Send test does (K-7). A
+/// test is no delivery: nothing is saved.
 async fn discord_test(
     services: &Services,
     store: &Arc<Store>,
     principal: &Principal,
+    channel: Option<&str>,
     name: &str,
 ) -> i32 {
     let connection = match services.workspace_discord_connection(principal).await {
@@ -1064,9 +1080,35 @@ async fn discord_test(
         Ok(identity) => {
             println!("server: {}", connection.external_id);
             println!("bot: {}", identity.user_id);
-            println!("posted: nothing");
-            println!("status: OK");
-            0
+            let Some(channel) = channel else {
+                println!("posted: nothing");
+                println!("status: OK");
+                return 0;
+            };
+            let destination = match bot.postable_channel(channel).await {
+                Ok(destination) => destination,
+                Err(refusal) => {
+                    eprintln!("{name}: {}", channel_words(refusal, channel));
+                    return 4;
+                }
+            };
+            let message = encode_discord(&connection_test_message());
+            match bot.send_test(&destination.reference, &message).await {
+                ChannelOutcome::Delivered => {
+                    println!("posted: {}", destination.label);
+                    println!("status: OK");
+                    0
+                }
+                ChannelOutcome::Transient { reason, .. }
+                | ChannelOutcome::RouteRefused { reason }
+                | ChannelOutcome::ConnectionRefused { reason } => {
+                    eprintln!(
+                        "{name}: the test message was not delivered: {}",
+                        reason.words(&destination.label)
+                    );
+                    4
+                }
+            }
         }
         Err(refusal) => {
             eprintln!("{name}: {}", discord_refusal_words(refusal));

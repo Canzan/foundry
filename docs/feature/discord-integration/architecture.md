@@ -299,3 +299,14 @@ the workspace owner" (feature 01) is `@pending`, and its Given step says why. Th
   `BotMissingPermission`. The type moved to `ports/destination_check.rs`.
 - Prefactoring: the S1 and S2 moves share commit `7982d0f` with the behaviour change, because the host did not commit between
   them. The final review compared the largest move line by line and found no change of behaviour.
+
+## Owner decisions after EXAMINE (2026-12-24)
+
+- E24: `foundry integrations discord test` keeps the check-only answer (`posted: nothing`) without `--channel`. With
+  `--channel <id>` it runs the route's channel check and posts one test message (`connection_test_message` in
+  `message.rs`, the one change to that file), printing `posted: #<channel>`. Feature 04 gained the scenario "The operator
+  sends a Discord test message from the command line". The Matrix CLI test is unchanged.
+- E6: the K-4 sentence reads "Ask a workspace admin to connect Slack, Matrix or Discord." and the K-19 link
+  "Connect Slack, Matrix or Discord in workspace integrations" (`CONNECT_CHAT`). integrations-wayfinding, eip-01 and
+  iis:669 were changed to the new words.
+- `foundry integrations workspace status` prints `discord:` and `discord-token:` lines (EXAMINE referral).

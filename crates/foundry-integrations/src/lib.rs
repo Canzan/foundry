@@ -75,8 +75,8 @@ pub use event::EventKind;
 pub use history::DeliveryRecord;
 pub use kinds::{ChannelKind, ChannelOutcome, ConnectionState, ContentLevel, ReasonCode};
 pub use message::{
-    compose, encode_matrix, encode_slack, escape_slack, issue_url, test_message, EventView,
-    MessageLines, EXCERPT_CHARACTERS, OPEN_IN_FOUNDRY,
+    compose, connection_test_message, encode_matrix, encode_slack, escape_slack, issue_url,
+    test_message, EventView, MessageLines, EXCERPT_CHARACTERS, OPEN_IN_FOUNDRY,
 };
 pub use meter::{
     connection_census, delivery_labels, delivery_series, route_census, DeliveryOutcome, Series,

@@ -19,7 +19,8 @@
 #   - `foundry integrations discord connect` saves the connection the pages
 #     save, reading the bot token from standard input, never from an argument;
 #   - `foundry integrations discord test` checks the saved bot and posts
-#     nothing;
+#     nothing; with `--channel` it posts one test message to that channel
+#     (owner decision 2026-12-24, EXAMINE E24);
 #   - `foundry integrations route create --kind discord` saves a route the
 #     project's page then lists;
 #   - /admin/instance/integrations names Discord beside Slack and Matrix;
@@ -65,6 +66,14 @@ Feature: An operator runs Discord from the command line and sees it in the insta
     When the operator tests the Discord connection from the command line
     Then the command succeeds and reports that nothing was posted
     And no Discord channel holds a message
+
+  @eip-metrics @driving_port @contract-shape:bounded-change
+  Scenario: The operator sends a Discord test message from the command line
+    Given the operator has connected Discord from the command line
+    When the operator sends a Discord test message to #dev-log from the command line
+    Then the command succeeds and reports that it posted to #dev-log
+    And #dev-log holds exactly 1 Discord message
+    And #dev-log shows a Discord message reading "Test message from Foundry. Routes to this channel will post here."
 
   @eip-metrics @driving_port @contract-shape:bounded-change
   Scenario: The operator creates a Discord route from the command line

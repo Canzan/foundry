@@ -104,7 +104,7 @@ Feature: Integrations are reachable, and refusals say what is missing
     And Canzan Labs has no Slack or Matrix connection
     When Priya opens a new <kind> route for Identity Platform
     Then Priya does not read "Ask a workspace admin"
-    And Priya does not read "Slack or Matrix"
+    And Priya does not read "Slack, Matrix or Discord"
 
     Examples:
       | instance                                        | kind   |
@@ -119,7 +119,7 @@ Feature: Integrations are reachable, and refusals say what is missing
     Given the instance has the Foundry Slack app set up
     And Canzan Labs has no Slack or Matrix connection
     When Lena opens a new <kind> route for Identity Platform
-    Then Lena reads "This workspace has no chat connection yet. Ask a workspace admin to connect Slack or Matrix."
+    Then Lena reads "This workspace has no chat connection yet. Ask a workspace admin to connect Slack, Matrix or Discord."
     And Lena is offered no way to fix it here
 
     Examples:
@@ -172,7 +172,7 @@ Feature: Integrations are reachable, and refusals say what is missing
       | the Foundry Slack app set up                    | Priya  | previews          | Slack  | This workspace has no Slack connection yet.                                                        |
       | the Foundry Slack app set up                    | Priya  | saves             | Slack  | This workspace has no Slack connection yet.                                                        |
       | the Foundry Slack app set up                    | Priya  | sends a test from | Slack  | This workspace has no Slack connection yet.                                                        |
-      | the Foundry Slack app set up                    | Lena   | saves             | Slack  | This workspace has no chat connection yet. Ask a workspace admin to connect Slack or Matrix.       |
+      | the Foundry Slack app set up                    | Lena   | saves             | Slack  | This workspace has no chat connection yet. Ask a workspace admin to connect Slack, Matrix or Discord.       |
       | no secrets key                                  | Priya  | previews          | Matrix | Matrix is not set up on this Foundry yet. An instance operator sets it up once.                    |
       | no secrets key                                  | Priya  | saves             | Matrix | Matrix is not set up on this Foundry yet. An instance operator sets it up once.                    |
       | the Foundry Slack app set up                    | Priya  | previews          | Matrix | This workspace has no Matrix connection yet.                                                       |
@@ -205,7 +205,7 @@ Feature: Integrations are reachable, and refusals say what is missing
     When Priya opens Identity Platform's integrations page
     Then Priya reads "This workspace has no chat connection yet."
     And Priya does not read "Ask a workspace admin"
-    And following "Connect Slack or Matrix in workspace integrations" lands Priya on the workspace integrations page
+    And following "Connect Slack, Matrix or Discord in workspace integrations" lands Priya on the workspace integrations page
     And Priya is offered a "New route" link
 
   @us-iw-03 @error
@@ -213,7 +213,7 @@ Feature: Integrations are reachable, and refusals say what is missing
     Given the instance has the Foundry Slack app set up
     And Canzan Labs has no Slack or Matrix connection
     When Lena opens Identity Platform's integrations page
-    Then Lena reads "This workspace has no chat connection yet. Ask a workspace admin to connect Slack or Matrix."
+    Then Lena reads "This workspace has no chat connection yet. Ask a workspace admin to connect Slack, Matrix or Discord."
     And Lena is offered no way to fix it here
     And Lena is offered a "New route" link
 

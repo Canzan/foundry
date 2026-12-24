@@ -130,7 +130,7 @@ Feature: A team lead sends a project's new issues to a Slack channel and sees th
   Scenario: A lead without a chat connection is told who can add one
     Given Canzan Labs has no Slack or Matrix connection
     When Lena chooses New route on Identity Platform's integrations page
-    Then Lena reads "This workspace has no chat connection yet. Ask a workspace admin to connect Slack or Matrix."
+    Then Lena reads "This workspace has no chat connection yet. Ask a workspace admin to connect Slack, Matrix or Discord."
 
   @error @contract-shape:unbounded-preservation
   Scenario Outline: Only the team's leads and workspace admins configure a project's routes

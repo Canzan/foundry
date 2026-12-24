@@ -172,6 +172,17 @@ pub fn test_message(project_name: &str, key_prefix: &str) -> MessageLines {
     }
 }
 
+/// The message a connection test from the command line posts: it names no
+/// project, because it tests the connection and not a route.
+pub fn connection_test_message() -> MessageLines {
+    MessageLines {
+        headline: "Test message from Foundry. Routes to this channel will post here.".to_string(),
+        detail: None,
+        excerpt: None,
+        link: None,
+    }
+}
+
 /// Slack's `chat.postMessage` body without the channel: every line a
 /// `plain_text` object, escaped, with `parse: none` and `link_names: false`,
 /// so no text can mention anyone; the button carries the issue's address.

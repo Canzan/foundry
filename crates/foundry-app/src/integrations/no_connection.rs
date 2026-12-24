@@ -55,7 +55,7 @@ pub const MANAGE_WORKSPACE_INTEGRATIONS: &str = "Manage workspace integrations";
 /// W-7: told to a workspace admin when the workspace has no chat connection.
 pub const NO_CHAT_CONNECTION_YET: &str = "This workspace has no chat connection yet.";
 /// W-7's fix.
-pub const CONNECT_SLACK_OR_MATRIX: &str = "Connect Slack or Matrix in workspace integrations";
+pub const CONNECT_CHAT: &str = "Connect Slack, Matrix or Discord in workspace integrations";
 
 /// What a viewer reads about a connection, in a refused form's place or as a
 /// project page's connection line: the words, and the ways on they are
@@ -185,7 +185,7 @@ pub fn project_lines(
         let line = if viewer.manages_the_workspace() {
             ConnectionWords {
                 words: NO_CHAT_CONNECTION_YET.to_string(),
-                fixes: vec![FixLink::new(CONNECT_SLACK_OR_MATRIX, WORKSPACE_PATH)],
+                fixes: vec![FixLink::new(CONNECT_CHAT, WORKSPACE_PATH)],
             }
         } else {
             ConnectionWords {
@@ -215,7 +215,7 @@ mod tests {
     const W3: &str =
         "Slack cannot be connected on this Foundry yet: an instance operator needs to set the secrets key.";
     const K4: &str =
-        "This workspace has no chat connection yet. Ask a workspace admin to connect Slack or Matrix.";
+        "This workspace has no chat connection yet. Ask a workspace admin to connect Slack, Matrix or Discord.";
     const K19_SLACK: &str = "Slack is unavailable: this Foundry cannot read its saved connection. An instance operator needs to check the secrets key.";
     const K19_MATRIX: &str = "Matrix is unavailable: this Foundry cannot read its saved connection. An instance operator needs to check the secrets key.";
     const K19_DISCORD: &str = "Discord is unavailable: this Foundry cannot read its saved connection. An instance operator needs to check the secrets key.";
@@ -396,7 +396,10 @@ mod tests {
                     !words.contains("Ask a workspace admin"),
                     "{offer:?}: {words}"
                 );
-                assert!(!words.contains("Slack or Matrix"), "{offer:?}: {words}");
+                assert!(
+                    !words.contains("Slack, Matrix or Discord"),
+                    "{offer:?}: {words}"
+                );
             }
         }
     }
@@ -410,7 +413,7 @@ mod tests {
     const MANAGE: Option<(&str, &str)> =
         Some(("Manage workspace integrations", "/workspace/integrations"));
     const CONNECT_EITHER: Option<(&str, &str)> = Some((
-        "Connect Slack or Matrix in workspace integrations",
+        "Connect Slack, Matrix or Discord in workspace integrations",
         "/workspace/integrations",
     ));
 

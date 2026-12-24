@@ -18,9 +18,17 @@ minor-version breaking changes, flagged with a `BREAKING` heading.
   **Resume** that re-checks the channel, a rate limit waits the time
   Discord asks for, and a revoked token emails the workspace admins.
   `foundry integrations discord connect|test`, `route create --kind
-  discord` and `disconnect discord` do the same from the command line.
+  discord` and `disconnect discord` do the same from the command line;
+  `discord test --channel <id>` also posts one test message, and
+  `workspace status` names the Discord connection.
   **`FOUNDRY_DISCORD_API_BASE_URL`** (default
   `https://discord.com/api/v10`) points Foundry at a stand-in Discord.
+
+### Changed
+
+- A route form with no chat connection now says "Ask a workspace admin to
+  connect Slack, Matrix or Discord.", and its link reads "Connect Slack,
+  Matrix or Discord in workspace integrations".
 
 ## [v0.28.0] - 2026-12-23
 
