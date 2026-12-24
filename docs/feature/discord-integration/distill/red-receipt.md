@@ -126,3 +126,13 @@ Product change in S3 (from the same investigation): `DiscordBot::post` now reads
 
 Host run on the S3 tree: di-03 12 scenarios (12 passed), 151 steps; di-02 15 scenarios (15 passed), 164 steps; clippy
 `-D warnings` clean; `cargo fmt --check` clean.
+
+## S4: one oracle edit (DELIVER host, 2026-12-23)
+
+On the S4 candidate, di-04 gave 6 scenarios (5 passed, 1 failed). The failure was `And Priya reads "Canzan Labs HQ"` in "The
+operator connects Discord from the command line". The only `When` runs the `foundry` binary and opens no page, so `then_reads`
+read the last page fetched, the Background's project page, which was rendered before the connect. Classification: **oracle
+defect**, not RED: no product change can put the server name into a page rendered before the connection existed.
+
+Oracle edit (host, for the final reviewer): `When Priya opens the workspace integrations page` now comes before `Then Priya reads
+"Canzan Labs HQ"`. No assertion changed. Host run: di-04 6 scenarios (6 passed), 55 steps (55 passed).

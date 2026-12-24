@@ -94,6 +94,7 @@
 
 mod discord_setup;
 pub mod instance;
+pub mod instance_page_state;
 mod matrix_setup;
 mod route_door;
 mod route_form;
@@ -106,6 +107,9 @@ mod workspace;
 mod workspace_page;
 
 pub use discord_setup::connect_discord;
+/// K-D1 to K-D3 in the words the connect page gives them: the operator
+/// command answers a refusal with the same sentence (ADR-EIP-008 Copy).
+pub(crate) use discord_setup::refusal_words as discord_refusal_words;
 pub use instance::{
     confirm_slack_app, generate_secrets_key, move_to_secrets_key, remove_slack_app, save_slack_app,
     show_instance, show_slack_confirm, show_slack_remove, INSTANCE_PATH, MOVE_PATH, REPLACE_PATH,

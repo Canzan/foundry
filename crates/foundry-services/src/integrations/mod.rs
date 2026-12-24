@@ -376,6 +376,16 @@ pub(crate) async fn workspace_matrix_connection(
     usable_connection(records, principal, MATRIX).await
 }
 
+/// The workspace's Discord connection, for an admin's test of it (admins
+/// only): the Matrix shape (ADR-EIP-008 d1).
+pub(crate) async fn workspace_discord_connection(
+    records: &impl IntegrationRecords,
+    principal: &Principal,
+) -> Result<Option<SealedConnection>, IntegrationError> {
+    require_admin(records, principal).await?;
+    usable_connection(records, principal, DISCORD).await
+}
+
 pub(crate) async fn workspace_view(
     records: &impl IntegrationRecords,
     principal: &Principal,

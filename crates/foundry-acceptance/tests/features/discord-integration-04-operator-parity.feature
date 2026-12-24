@@ -31,9 +31,7 @@
 # the instance page is read for the kind's display name only, so the sentence
 # that page will carry stays the instance-integration-setup feature's to fix.
 
-# DISTILL 2026-12-23 scaffolded this feature RED: the whole feature is @pending,
-# so every lane stays green. DELIVER removes the tag slice by slice.
-@discord-integration @di-04 @real-io @pending
+@discord-integration @di-04 @real-io
 Feature: An operator runs Discord from the command line and sees it in the instance's signals
 
   Background:
@@ -52,7 +50,8 @@ Feature: An operator runs Discord from the command line and sees it in the insta
     When the operator connects Discord from the command line
     Then the command succeeds and reports the server "Canzan Labs HQ"
     And the command's output carries no token
-    And Priya reads "Canzan Labs HQ"
+    When Priya opens the workspace integrations page
+    Then Priya reads "Canzan Labs HQ"
 
   @eip-metrics @error @contract-shape:unbounded-preservation
   Scenario: The command line refuses a token Discord does not accept

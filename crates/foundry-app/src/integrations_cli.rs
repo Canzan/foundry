@@ -15,10 +15,18 @@
 //! codes: 0 done; 2 usage or no match; 3 database or integration settings
 //! unavailable; 4 a connection cannot be read (check the secrets key).
 
-use crate::admin_cli::{resolve_workspace_selector, run_with_store};
+mod command;
+
+use crate::admin_cli::resolve_workspace_selector;
 use crate::integrations::config::IntegrationSettings;
+use crate::integrations::discord::{
+    authorize_url, ChannelRefusal, ConnectRefusal as DiscordRefusal,
+};
 use crate::integrations::handlers::instance::{app_in_effect_of, SubmissionDoor};
 use crate::integrations::handlers::secrets_key::KeyOffer;
+use crate::integrations::handlers::{
+    discord_refusal_words, CANNOT_POST, DISCORD_WRONG_CHANNEL_TYPE,
+};
 use crate::integrations::key_file::InstanceKeyFile;
 use crate::integrations::keys::plan_generate;
 use crate::integrations::matrix::{ConnectRefusal, RoomRefusal};
@@ -28,12 +36,13 @@ use crate::integrations::store_capabilities::{
     InstanceKeyWrites, ResealRefused, StoreCapabilities,
 };
 use crate::integrations::Integrations;
+use command::Command;
 use foundry_integrations::{
     DestinationEnrolment, DestinationRef, EmailScope, EventKind, ReasonCode,
 };
 use foundry_services::integrations::{
-    DestinationCatalogs, EmailChoiceInput, IntegrationError, RouteAction, RouteDraft,
-    RouteEditDraft, MATRIX, SLACK,
+    DestinationCatalogs, DiscordLogin, EmailChoiceInput, IntegrationError, RouteAction, RouteDraft,
+    RouteEditDraft, DISCORD, MATRIX, SLACK,
 };
 use foundry_services::{Principal, Services};
 use foundry_store::integrations::{
@@ -49,11 +58,13 @@ const USAGE: &str = "usage:
   foundry integrations workspace status --workspace <id|name> --as <email>
   foundry integrations matrix connect --workspace <id|name> --homeserver <url> --as <email>   (token on stdin)
   foundry integrations matrix test --workspace <id|name> --as <email>
+  foundry integrations discord connect --workspace <id|name> --server <id> --as <email>   (bot token on stdin)
+  foundry integrations discord test --workspace <id|name> --as <email>
   foundry integrations disconnect <slack|matrix> --workspace <id|name> --as <email> [--yes]
   foundry integrations email list --as <email>
   foundry integrations email save --as <email> --project <uuid> --event <event> --scope <all|mine>
   foundry integrations email stop --as <email> --project <uuid> --event <event>
-  foundry integrations route create --workspace <id|name> --team <slug> --project <slug> --kind <slack|matrix> --destination <ref> --events <a,b> --content-level <level> [--lanes <a,b>] [--shared-confirmed] --as <email>
+  foundry integrations route create --workspace <id|name> --team <slug> --project <slug> --kind <slack|matrix|discord> --destination <ref> --events <a,b> --content-level <level> [--lanes <a,b>] [--shared-confirmed] --as <email>
   foundry integrations route list --workspace <id|name> --team <slug> --project <slug> --as <email>
   foundry integrations route history --workspace <id|name> --team <slug> --project <slug> --route <uuid> --as <email>
   foundry integrations route <pause|resume|delete> --workspace <id|name> --team <slug> --project <slug> --route <uuid> --as <email>
@@ -69,84 +80,6 @@ pub fn run(args: &[String]) -> i32 {
             2
         }
     }
-}
-
-/// A parsed command, ready to run against the live database.
-#[derive(Debug, PartialEq, Eq)]
-enum Command {
-    WorkspaceStatus {
-        workspace: String,
-        email: String,
-    },
-    /// The bot token is read from standard input, never from the arguments.
-    MatrixConnect {
-        workspace: String,
-        email: String,
-        homeserver: String,
-    },
-    MatrixTest {
-        workspace: String,
-        email: String,
-    },
-    /// The Slack app's client secret and signing secret are read from standard
-    /// input, one per line; a blank line keeps the saved secret.
-    SlackAppSave {
-        email: String,
-        client_id: String,
-    },
-    /// Generate the secrets key, or move stored credentials under it: whichever
-    /// the instance's key mode needs. Changes nothing when a key is already stored.
-    SecretsKeyCreate {
-        email: String,
-    },
-    Disconnect {
-        kind: String,
-        workspace: String,
-        email: String,
-        confirmed: bool,
-    },
-    EmailList {
-        email: String,
-    },
-    EmailSave {
-        email: String,
-        project: Uuid,
-        event: EventKind,
-        scope: EmailScope,
-    },
-    EmailStop {
-        email: String,
-        project: Uuid,
-        event: String,
-    },
-    /// A Matrix route: the room is joined and read, and saved only when it is
-    /// unencrypted. A Slack route needs a channel the bot can post to; a channel
-    /// shared with another organisation needs `shared_confirmed`.
-    RouteCreate {
-        scope: ProjectScope,
-        kind: String,
-        destination: String,
-        events: Vec<String>,
-        content_level: String,
-        lanes: Vec<String>,
-        shared_confirmed: bool,
-        email: String,
-    },
-    RouteList {
-        scope: ProjectScope,
-        email: String,
-    },
-    RouteHistory {
-        scope: ProjectScope,
-        route: Uuid,
-        email: String,
-    },
-    RouteChange {
-        scope: ProjectScope,
-        route: Uuid,
-        action: ChangeKind,
-        email: String,
-    },
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -166,37 +99,6 @@ enum ChangeKind {
         content_level: String,
         lanes: Vec<String>,
     },
-}
-
-impl Command {
-    /// The command's name as its messages print it.
-    fn name(&self) -> &'static str {
-        match self {
-            Command::WorkspaceStatus { .. } => "foundry integrations workspace status",
-            Command::MatrixConnect { .. } => "foundry integrations matrix connect",
-            Command::MatrixTest { .. } => "foundry integrations matrix test",
-            Command::SecretsKeyCreate { .. } => "foundry integrations secrets-key create",
-            Command::SlackAppSave { .. } => "foundry integrations slack app save",
-            Command::Disconnect { .. } => "foundry integrations disconnect",
-            Command::EmailList { .. } => "foundry integrations email list",
-            Command::EmailSave { .. } => "foundry integrations email save",
-            Command::RouteCreate { .. } => "foundry integrations route create",
-            Command::EmailStop { .. } => "foundry integrations email stop",
-            Command::RouteList { .. } => "foundry integrations route list",
-            Command::RouteHistory { .. } => "foundry integrations route history",
-            Command::RouteChange { action, .. } => match action {
-                ChangeKind::Pause => "foundry integrations route pause",
-                ChangeKind::Resume => "foundry integrations route resume",
-                ChangeKind::Delete => "foundry integrations route delete",
-                ChangeKind::Edit { .. } => "foundry integrations route edit",
-            },
-        }
-    }
-
-    fn execute(self) -> i32 {
-        let name = self.name();
-        run_with_store(name, move |store| async move { perform(self, store).await })
-    }
 }
 
 /// Parse the words after `integrations` into a [`Command`].
@@ -221,6 +123,21 @@ fn plan(args: &[String]) -> Result<Command, String> {
         ["matrix", "test", rest @ ..] => {
             let flags = Flags::parse(rest)?;
             Ok(Command::MatrixTest {
+                workspace: flags.required("--workspace")?,
+                email: flags.required("--as")?,
+            })
+        }
+        ["discord", "connect", rest @ ..] => {
+            let flags = Flags::parse(rest)?;
+            Ok(Command::DiscordConnect {
+                workspace: flags.required("--workspace")?,
+                email: flags.required("--as")?,
+                server: flags.required("--server")?,
+            })
+        }
+        ["discord", "test", rest @ ..] => {
+            let flags = Flags::parse(rest)?;
+            Ok(Command::DiscordTest {
                 workspace: flags.required("--workspace")?,
                 email: flags.required("--as")?,
             })
@@ -467,7 +384,7 @@ async fn perform(command: Command, store: Store) -> i32 {
             email,
             homeserver,
         } => match principal(&store, &workspace, &email).await {
-            Ok(principal) => match read_token() {
+            Ok(principal) => match read_token(name) {
                 Ok(token) => {
                     matrix_connect(&services, &store, principal, &homeserver, token, name).await
                 }
@@ -478,6 +395,25 @@ async fn perform(command: Command, store: Store) -> i32 {
         Command::MatrixTest { workspace, email } => {
             match principal(&store, &workspace, &email).await {
                 Ok(principal) => matrix_test(&services, &store, &principal, name).await,
+                Err(code) => code,
+            }
+        }
+        Command::DiscordConnect {
+            workspace,
+            email,
+            server,
+        } => match principal(&store, &workspace, &email).await {
+            Ok(principal) => match read_token(name) {
+                Ok(token) => {
+                    discord_connect(&services, &store, principal, &server, token, name).await
+                }
+                Err(code) => code,
+            },
+            Err(code) => code,
+        },
+        Command::DiscordTest { workspace, email } => {
+            match principal(&store, &workspace, &email).await {
+                Ok(principal) => discord_test(&services, &store, &principal, name).await,
                 Err(code) => code,
             }
         }
@@ -566,8 +502,20 @@ async fn perform(command: Command, store: Store) -> i32 {
                 )
                 .await
             }
+            Ok(principal) if kind == "discord" => {
+                route_create_discord(
+                    &services,
+                    &store,
+                    &principal,
+                    &scope,
+                    &destination,
+                    (events, content_level, lanes),
+                    name,
+                )
+                .await
+            }
             Ok(_) => {
-                eprintln!("{name}: --kind must be slack or matrix");
+                eprintln!("{name}: --kind must be slack, matrix or discord");
                 2
             }
             Err(code) => code,
@@ -811,19 +759,17 @@ async fn boot(store: Arc<Store>) -> Result<Integrations, i32> {
 
 /// The bot token, read from standard input (trailing newline dropped). Exit 2
 /// when nothing was given.
-fn read_token() -> Result<String, i32> {
+fn read_token(name: &str) -> Result<String, i32> {
     let mut raw = String::new();
     if std::io::Read::read_to_string(&mut std::io::stdin(), &mut raw).is_err() {
-        eprintln!(
-            "foundry integrations matrix connect: could not read the token from standard input"
-        );
+        eprintln!("{name}: could not read the token from standard input");
         return Err(2);
     }
     let token = raw.trim_end_matches(['\r', '\n']).to_string();
     if token.trim().is_empty() {
         eprintln!(
-            "foundry integrations matrix connect: pipe the bot access token on standard input, \
-             for example: printf '%s' \"$TOKEN\" | foundry integrations matrix connect ..."
+            "{name}: pipe the bot access token on standard input, \
+             for example: printf '%s' \"$TOKEN\" | {name} ..."
         );
         return Err(2);
     }
@@ -982,6 +928,231 @@ async fn matrix_test(
             );
             4
         }
+    }
+}
+
+/// Check the bot token and the server at Discord, seal the token for its row
+/// and save the workspace's Discord connection, as the connect page does
+/// (ADR-EIP-008 d2). Every refusal answers in the page's own words (K-D1 to
+/// K-D3) and saves nothing. A sealing key that changed under the save is
+/// reloaded once.
+async fn discord_connect(
+    services: &Services,
+    store: &Arc<Store>,
+    principal: Principal,
+    server_id: &str,
+    token: String,
+    name: &str,
+) -> i32 {
+    let mut integrations = match boot(store.clone()).await {
+        Ok(integrations) => integrations,
+        Err(code) => return code,
+    };
+    for attempt in 0..2 {
+        let Some(sealing) = integrations.sealing_box() else {
+            eprintln!(
+                "{name}: no secrets key is set; run foundry integrations secrets-key create first"
+            );
+            return 4;
+        };
+        let secret = secrecy::SecretString::from(token.clone());
+        let bot = integrations.discord_bot_with(secret.clone());
+        let identity = match bot.whoami().await {
+            Ok(identity) => identity,
+            Err(refusal) => {
+                eprintln!("{name}: {}", discord_refusal_words(refusal));
+                return 4;
+            }
+        };
+        let server = match bot.server(server_id).await {
+            Ok(server) => server,
+            Err(refusal) => {
+                eprintln!("{name}: {}", discord_refusal_words(refusal));
+                if refusal == DiscordRefusal::NotInServer {
+                    eprintln!(
+                        "{name}: add the bot with {}",
+                        authorize_url(&identity.application_id)
+                    );
+                }
+                return 4;
+            }
+        };
+        let connection_id = match services.discord_connection_id(&principal).await {
+            Ok(id) => id,
+            Err(err) => return fail(name, err),
+        };
+        let Ok(sealed) = sealing.seal(
+            &secret,
+            &crate::integrations::credential_slot(connection_id),
+        ) else {
+            eprintln!("{name}: could not seal the bot token");
+            return 3;
+        };
+        let login = DiscordLogin {
+            server_id: server.id.clone(),
+            server_name: server.name.clone(),
+            bot_user_id: identity.user_id,
+            app_id: identity.application_id,
+        };
+        let outcome = services
+            .connect_discord(
+                &principal,
+                login,
+                connection_id,
+                sealed,
+                integrations.sealed_under(),
+                OffsetDateTime::now_utc(),
+            )
+            .await;
+        match outcome {
+            Ok(
+                foundry_store::integrations::ConnectionWriteOutcome::Connected
+                | foundry_store::integrations::ConnectionWriteOutcome::Reconnected,
+            ) => {
+                println!("discord: connected");
+                println!("server: {} · {}", server.name, server.id);
+                println!("status: OK");
+                return 0;
+            }
+            Ok(foundry_store::integrations::ConnectionWriteOutcome::StaleKey) if attempt == 0 => {
+                integrations = match boot(store.clone()).await {
+                    Ok(integrations) => integrations,
+                    Err(code) => return code,
+                };
+            }
+            Ok(other) => {
+                eprintln!("{name}: nothing was saved ({other:?})");
+                return 4;
+            }
+            Err(err) => return fail(name, err),
+        }
+    }
+    eprintln!("{name}: the instance key changed during the save; run the command again");
+    3
+}
+
+/// The saved bot asks Discord who it is. Nothing is posted and nothing is
+/// saved, as the Matrix test does.
+async fn discord_test(
+    services: &Services,
+    store: &Arc<Store>,
+    principal: &Principal,
+    name: &str,
+) -> i32 {
+    let connection = match services.workspace_discord_connection(principal).await {
+        Ok(Some(connection)) => connection,
+        Ok(None) => {
+            println!("discord: not connected");
+            println!("status: not-connected");
+            return 2;
+        }
+        Err(err) => return fail(name, err),
+    };
+    let integrations = match boot(store.clone()).await {
+        Ok(integrations) => integrations,
+        Err(code) => return code,
+    };
+    let Some(bot) = integrations.discord_bot(&connection) else {
+        eprintln!(
+            "{name}: this Foundry cannot open the saved Discord bot token; check the secrets key"
+        );
+        return 4;
+    };
+    match bot.whoami().await {
+        Ok(identity) => {
+            println!("server: {}", connection.external_id);
+            println!("bot: {}", identity.user_id);
+            println!("posted: nothing");
+            println!("status: OK");
+            0
+        }
+        Err(refusal) => {
+            eprintln!("{name}: {}", discord_refusal_words(refusal));
+            4
+        }
+    }
+}
+
+/// Save a Discord route to a channel the bot can post in, as the project page
+/// does: the same channel check decides it (ADR-EIP-008 d3), so a channel of
+/// another type and one the permission rule refuses answer in the page's words
+/// and nothing is written.
+async fn route_create_discord(
+    services: &Services,
+    store: &Arc<Store>,
+    principal: &Principal,
+    scope: &ProjectScope,
+    channel: &str,
+    (events, content_level, lanes): (Vec<String>, String, Vec<String>),
+    name: &str,
+) -> i32 {
+    let view = match services
+        .project_integrations(principal, &scope.team, &scope.project)
+        .await
+    {
+        Ok(view) => view,
+        Err(err) => return fail(name, err),
+    };
+    let Some(connection) = view.discord_connection else {
+        eprintln!("{name}: Discord is not connected on this workspace");
+        return 4;
+    };
+    let integrations = match boot(store.clone()).await {
+        Ok(integrations) => integrations,
+        Err(code) => return code,
+    };
+    let Some(bot) = integrations.discord_bot(&connection) else {
+        eprintln!(
+            "{name}: this Foundry cannot open the saved Discord bot token; check the secrets key"
+        );
+        return 4;
+    };
+    let destination = match bot.postable_channel(channel).await {
+        Ok(destination) => destination,
+        Err(refusal) => {
+            eprintln!("{name}: {}", channel_words(refusal, channel));
+            return 4;
+        }
+    };
+    let label = destination.label.clone();
+    let draft = RouteDraft {
+        kind: DISCORD.to_string(),
+        destination_ref: destination.reference.0,
+        destination_label: destination.label,
+        events,
+        content_level,
+        lanes,
+        shared_confirmed: false,
+    };
+    match services
+        .create_route(
+            principal,
+            &scope.team,
+            &scope.project,
+            draft,
+            OffsetDateTime::now_utc(),
+        )
+        .await
+    {
+        Ok(route) => {
+            println!("route: {route}");
+            println!("channel: {label}");
+            println!("status: OK");
+            0
+        }
+        Err(err) => fail(name, err),
+    }
+}
+
+/// What a refused Discord channel means, in the words the route form uses.
+fn channel_words(refusal: ChannelRefusal, channel: &str) -> String {
+    match refusal {
+        ChannelRefusal::WrongType => DISCORD_WRONG_CHANNEL_TYPE.to_string(),
+        ChannelRefusal::CannotPost => CANNOT_POST.to_string(),
+        ChannelRefusal::NoAnswer(reason) => format!(
+            "the Discord channel could not be checked: {}",
+            reason.words(channel)
+        ),
     }
 }
 

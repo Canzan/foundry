@@ -62,6 +62,7 @@
 //! reads W-2 from the shipped cause afterwards. A remove while the
 //! environment's app is in effect changes nothing and answers the page.
 
+pub use super::instance_page_state::PageState;
 use super::secrets_key::{key_door, KeyOffer, NO_SECRETS_KEY, SECRETS_KEY_GENERATED};
 use super::{reinstall, render};
 use crate::bootstrap::SessionUser;
@@ -165,7 +166,7 @@ const REMOVE_MANY: &str = "Remove the Slack app from this Foundry? {n} workspace
 const SLACK_APP_REMOVED: &str = "Removed. Slack is not set up on this Foundry.";
 /// The Slack app form's own control where no app saved here is in effect:
 /// the first save of an app.
-const SAVE_SLACK_APP: &str = "Save Slack app";
+pub(super) const SAVE_SLACK_APP: &str = "Save Slack app";
 /// I-17: saved while the environment's app is in effect.
 const SLACK_SAVED_ENVIRONMENT_WINS: &str = "Saved. The app in Foundry's environment stays in effect until SLACK_CLIENT_ID, SLACK_CLIENT_SECRET and SLACK_SIGNING_SECRET are removed from it and Foundry restarts; then this one is used.";
 /// I-13: a saved app no held key opens.
@@ -183,6 +184,10 @@ const SAVE_ATTEMPTS: usize = 2;
 const SAVE_TURNED_BACK: &str = super::NOT_CONNECTED;
 /// How many activity lines the page lists.
 const ACTIVITY_LINES: i64 = 20;
+/// I-9.
+const DISCORD_READY: &str = "Discord: ready. Each workspace admin enters their Discord bot token and server ID on the workspace's Integrations page.";
+/// Discord's I-9: it seals a bot token, so it waits for the secrets key.
+const DISCORD_NEEDS_KEY: &str = "Discord: off. To turn it on, set up the secrets key above. Then workspace admins connect their own Discord bot.";
 /// I-9.
 const MATRIX_NEEDS_KEY: &str = "Matrix: off. To turn it on, set up the secrets key above. Then workspace admins connect their own Matrix bot.";
 
@@ -595,45 +600,6 @@ pub(super) struct PageFactsRead {
     pub(super) live_opener: Option<bool>,
 }
 
-/// What the page shows and offers. Never a key, a key id or a secret.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PageState {
-    /// I-25, or I-27 / I-31 in its place; none when no key file was made
-    /// (`Withheld`): the mode's own line says what is wrong.
-    pub instance_key: Option<String>,
-    /// I-2, I-2e, I-2e0, I-3, I-4 or I-26; none without an instance key.
-    pub secrets_key: Option<&'static str>,
-    /// The one sentence appended to the I-26 restore words while another live
-    /// Foundry server still opens the stored key, which it never rewrites
-    /// (US-IIS-07 AC 2).
-    pub secrets_key_appended: Option<&'static str>,
-    pub offer: Option<KeyOffer>,
-    /// The way out of a stored secrets key this Foundry cannot open
-    /// (US-IIS-07 AC 2, I-26): where she reads what starting over discards
-    /// before anything is discarded. Never beside `offer`'s Replace: the two
-    /// belong to different states of the stored key (L7).
-    pub start_over: Option<StartOverWay>,
-    /// I-8 or I-9.
-    pub matrix: &'static str,
-    /// I-5: with a secrets key and no Slack app.
-    pub slack: Option<SlackSetup>,
-    /// I-6: the saved app in effect.
-    pub saved_slack: Option<SavedSlackLines>,
-    /// I-13: a saved app this Foundry cannot read.
-    pub saved_unreadable: Option<&'static str>,
-    /// I-7: the environment's app in effect.
-    pub environment_slack: Option<String>,
-    /// The Slack app form: wherever credentials seal - under I-5, I-7, I-13
-    /// and beside I-6, where it is the replace form (US-IIS-05 AC 1).
-    pub slack_form: bool,
-    /// The client ID of the app in effect (I-6, I-7), which the form offers.
-    pub current_client_id: Option<String>,
-    /// The controls the page offers over the app in effect (US-IIS-05):
-    /// Replace, which the Slack app form's own control carries, and Remove,
-    /// which opens the door that reads I-15 first.
-    pub slack_offers: Vec<SlackOffer>,
-}
-
 /// The way out the page offers under I-26: the door it opens and the words
 /// Priya reads on it. It opens a page and decides nothing, as Remove's and
 /// Replace's controls do.
@@ -641,34 +607,6 @@ pub struct PageState {
 pub struct StartOverWay {
     pub door: &'static str,
     pub label: &'static str,
-}
-
-impl PageState {
-    /// Whether the page offers `offer` over the app in effect.
-    pub fn offers(&self, offer: SlackOffer) -> bool {
-        self.slack_offers.contains(&offer)
-    }
-
-    /// The Slack app form's own control: over the app saved here it is the
-    /// Replace control (US-IIS-05 AC 1); anywhere else the form enters an
-    /// app for the first time.
-    pub fn slack_form_control(&self) -> &'static str {
-        match self.offers(SlackOffer::Replace) {
-            true => SlackOffer::Replace.label(),
-            false => SAVE_SLACK_APP,
-        }
-    }
-
-    /// The client ID the Slack app form holds: what a refused save typed
-    /// (I-11, I-12), else the client ID of the app in effect, so a rotation
-    /// of its secrets needs no retyping (US-IIS-05 AC 1).
-    pub fn form_client_id<'page>(&'page self, typed: &'page str) -> &'page str {
-        if typed.is_empty() {
-            self.current_client_id.as_deref().unwrap_or_default()
-        } else {
-            typed
-        }
-    }
 }
 
 /// The page of `facts` (pure and total).
@@ -707,6 +645,11 @@ pub fn page_state(facts: &PageFacts) -> PageState {
             MATRIX_READY
         } else {
             MATRIX_NEEDS_KEY
+        },
+        discord: if facts.mode.seals() {
+            DISCORD_READY
+        } else {
+            DISCORD_NEEDS_KEY
         },
         slack_form: facts.mode.seals(),
         current_client_id: client_id_in_effect(

@@ -141,8 +141,9 @@ async fn save_discord(
     Err(plain(DISCORD_NOT_CONNECTED))
 }
 
-/// ADR-EIP-008 d2's refusals, in the words the user ratified on 2026-12-22.
-fn refusal_words(refusal: ConnectRefusal) -> &'static str {
+/// ADR-EIP-008 d2's refusals, in the words the user ratified on 2026-12-22:
+/// one owner for the web door and the operator command alike (K-D1).
+pub(crate) fn refusal_words(refusal: ConnectRefusal) -> &'static str {
     match refusal {
         ConnectRefusal::TokenRefused => DISCORD_TOKEN_REFUSED,
         ConnectRefusal::NotABot => DISCORD_TOKEN_IS_A_PERSON,
