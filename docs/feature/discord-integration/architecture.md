@@ -286,3 +286,16 @@ separate small feature, **before Discord S1**:
 
 It needs its own DESIGN and DISTILL. Until it lands, the scenario "The Discord connection names the server and
 the workspace owner" (feature 01) is `@pending`, and its Given step says why. The rest of S1 does not depend on it.
+
+## Amendment in DELIVER (2026-12-23)
+
+- Reuse row "Never-ping encoding" and impact row `message.rs`: `encode_discord` does **not** reuse `defuse_mentions`, and
+  `message.rs` is unchanged. Matrix joins U+2060 on both sides of `@`. The approved Discord oracle (`defused()` in the steps)
+  joins it after `@` only, so `discord/encode.rs` owns its own escape-then-join pass. There are now two owners of the
+  never-ping rule, one for each vendor's format: Matrix's in `message.rs`, Discord's in `discord/encode.rs`. P-D1 guards
+  Discord's.
+- Value graph row S2: the message is plain `content` (ADR-EIP-008 d5), not an embed.
+- Impact row `ports.rs`: `DestinationCheck::clears` needed no new arm. Its default arm already gives `can_post` for
+  `BotMissingPermission`. The type moved to `ports/destination_check.rs`.
+- Prefactoring: the S1 and S2 moves share commit `7982d0f` with the behaviour change, because the host did not commit between
+  them. The final review compared the largest move line by line and found no change of behaviour.

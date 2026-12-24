@@ -136,3 +136,11 @@ defect**, not RED: no product change can put the server name into a page rendere
 
 Oracle edit (host, for the final reviewer): `When Priya opens the workspace integrations page` now comes before `Then Priya reads
 "Canzan Labs HQ"`. No assertion changed. Host run: di-04 6 scenarios (6 passed), 55 steps (55 passed).
+
+## A fourth oracle edit, found by the final review (recorded by the host, 2026-12-23)
+
+In S1 the crafter changed the step `given_workspace_owner` (`feature_discord_integration.rs`) from a `panic!` to the
+public `foundry doctor set-owner` door, and removed the `@pending` of "The Discord connection names the server and the
+workspace owner". That scenario was pending on the workspace-owner feature, so it was never observed RED. The step
+now uses the real owner door. The assertions did not change. The scenario's RED is the S1 baseline: before S1, the
+connect door answered 404 (see the first receipt). The final review accepted the substance and asked for this record.
