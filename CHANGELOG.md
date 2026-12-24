@@ -7,6 +7,8 @@ minor-version breaking changes, flagged with a `BREAKING` heading.
 
 ## [Unreleased]
 
+## [v0.29.0] - 2026-12-24
+
 ### Added
 
 - **Discord integration.** A workspace admin connects the workspace's own
