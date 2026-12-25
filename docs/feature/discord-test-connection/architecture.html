@@ -189,7 +189,7 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 
 <h4>D6</h4>
 
-<pre><code>The two outcomes the promises do not name keep the Matrix door&#x27;s sentences in Discord&#x27;s words: Discord is not connected on this workspace. Nothing was posted. and This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted. Neither is observed by a slice oracle, as Matrix&#x27;s two are not.
+<pre><code>The two outcomes the promises do not name keep the Matrix door&#x27;s sentences in Discord&#x27;s words: Discord is not connected on this workspace. Nothing was posted. and This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted. The not-connected sentence is observed by the S2 acceptance oracle; the cannot-open-token sentence is observed by the door module&#x27;s own test, because no public door can put a workspace in that state.
 </code></pre>
 
 <h4>D7</h4>
@@ -215,6 +215,11 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 <h4>D11</h4>
 
 <pre><code>The control sits inside the Discord section of the integrations page, next to Disconnect Discord, and posts to the Discord test path, so a workspace with both Matrix and Discord connected offers two distinct Test connection controls that an oracle tells apart by section and form action.
+</code></pre>
+
+<h4>D12</h4>
+
+<pre><code>Evidence for the cannot-open-token arm: the door module&#x27;s own six-arm test, written by the crafter in crates/foundry-app/src/integrations/handlers/discord_test.rs beside the code it covers, as the Discord adapter already keeps its tests. It drives the pure step from an outcome to its notice over all six arms, and for the not-connected and cannot-open-token arms it also observes that the outcome is built before any bot exists, so no Discord call is made and no message can be sent: the outcome type carries no destination. It runs in the default suite with cargo test -p foundry-app --lib discord, which is already a verification command of S1 and S2. No page scenario can reach that arm, because replacing the secrets key re-seals every stored credential (crates/foundry-app/src/admin_cli.rs:687), so the acceptance oracles observe the other five arms and this test observes the sixth.
 </code></pre>
 
 <h3>Constraints</h3>
@@ -257,6 +262,11 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 <h4>K8</h4>
 
 <pre><code>The user approved on 2026-12-25 (option 1): the button placement beside Disconnect Discord, shown only while Discord is connected, and the four messages word for word as in P1 and P2. The design follows the Matrix Test connection (POST /workspace/integrations/matrix/test).
+</code></pre>
+
+<h4>K9</h4>
+
+<pre><code>The user confirmed on 2026-12-25: (1) with no Discord connection the test reads &#x27;Discord is not connected on this workspace. Nothing was posted.&#x27; and with a saved token this Foundry cannot open it reads &#x27;This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted.&#x27;; (2) a rate-limited Discord (HTTP 429) reads &#x27;Foundry could not reach Discord. Nothing was posted.&#x27;; (3) a saved token that now answers a person reads the rejected-token sentence of P2; (4) the server name in both sentences is the one stored at connect.
 </code></pre>
 
 <h3>Reuse</h3>
@@ -324,13 +334,13 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 <pre><code>Consulted owner, not a target: it is the shape the owner named. It is not extended, because one door holding two vendors&#x27; failure tables is what ADR-EIP-001 forbids; its module stays Matrix&#x27;s.
 </code></pre>
 
-<p>ConnectRefused</p>
+<p>DiscordNotice</p>
 
 <p>crates/foundry-app/src/integrations/handlers/discord_setup.rs:30</p>
 
-<p>Extend</p>
+<p>Reuse</p>
 
-<pre><code>Already the {words, add_bot} pair the page takes; renamed DiscordNotice so the test door can share the one carrier instead of declaring a second of the same shape.
+<pre><code>The {words, add_bot} pair the page takes; both Discord doors share this one carrier instead of a second type of the same shape.
 </code></pre>
 
 <p>refusal_words</p>
@@ -656,7 +666,11 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 
 <h5>Evidence</h5>
 
-<p>None.</p>
+<p>crates/foundry-acceptance/tests/features/discord-integration-05-test-connection.feature</p>
+
+<p>crates/foundry-acceptance/tests/features/discord-integration-06-test-connection-refusals.feature</p>
+
+<p>crates/foundry-app/src/integrations/handlers/discord_test.rs</p>
 
 <h4>L2</h4>
 
@@ -695,7 +709,11 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 
 <h5>Evidence</h5>
 
-<p>None.</p>
+<p>crates/foundry-acceptance/tests/features/discord-integration-05-test-connection.feature</p>
+
+<p>crates/foundry-acceptance/tests/features/discord-integration-06-test-connection-refusals.feature</p>
+
+<p>crates/foundry-app/src/integrations/handlers/discord_test.rs</p>
 
 <h4>L3</h4>
 

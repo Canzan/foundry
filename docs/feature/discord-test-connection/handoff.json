@@ -276,10 +276,10 @@
 "counters": {
 "B": 6,
 "C": 1,
-"D": 11,
+"D": 12,
 "E": 7,
-"F": 238,
-"K": 8,
+"F": 241,
+"K": 9,
 "L": 3,
 "P": 2,
 "S": 2,
@@ -419,6 +419,10 @@
 {
 "id": "K8",
 "text": "F8"
+},
+{
+"id": "K9",
+"text": "F176"
 }
 ],
 "constructors": [
@@ -458,7 +462,7 @@
 },
 {
 "id": "D6",
-"text": "F14"
+"text": "F239"
 },
 {
 "id": "D7",
@@ -479,6 +483,10 @@
 {
 "id": "D11",
 "text": "F19"
+},
+{
+"id": "D12",
+"text": "F240"
 }
 ],
 "equality": [
@@ -563,6 +571,11 @@
 ],
 "laws": [
 {
+"evidence": [
+"crates/foundry-acceptance/tests/features/discord-integration-05-test-connection.feature",
+"crates/foundry-acceptance/tests/features/discord-integration-06-test-connection-refusals.feature",
+"crates/foundry-app/src/integrations/handlers/discord_test.rs"
+],
 "id": "L1",
 "kind": "Invariant",
 "layer": "Application",
@@ -582,6 +595,11 @@
 }
 },
 {
+"evidence": [
+"crates/foundry-acceptance/tests/features/discord-integration-05-test-connection.feature",
+"crates/foundry-acceptance/tests/features/discord-integration-06-test-connection-refusals.feature",
+"crates/foundry-app/src/integrations/handlers/discord_test.rs"
+],
 "id": "L2",
 "kind": "Invariant",
 "layer": "Application",
@@ -687,10 +705,10 @@
 "symbol": "test_matrix"
 },
 {
-"decision": "Extend",
+"decision": "Reuse",
 "locator": "crates/foundry-app/src/integrations/handlers/discord_setup.rs:30",
-"reason": "F34",
-"symbol": "ConnectRefused"
+"reason": "F241",
+"symbol": "DiscordNotice"
 },
 {
 "decision": "Reuse",
@@ -1025,7 +1043,6 @@
 "F137": "Second stressor walk over the finished design, from assumptions not used to derive it: two admins press Test connection at the same moment; the workspace is disconnected in another tab between render and POST; Discord answers 429; the stored server name is very long or carries markup",
 "F138": "In all four, nothing is posted and nothing is written, and each admin reads a sentence from the closed set",
 "F139": "Two concurrent tests make two independent pairs of GET calls; the disconnected case reads the not-connected sentence; the 429 reads as could not reach Discord; a long or marked-up name is interpolated and HTML-escaped by the template",
-"F14": "The two outcomes the promises do not name keep the Matrix door's sentences in Discord's words: Discord is not connected on this workspace. Nothing was posted. and This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted. Neither is observed by a slice oracle, as Matrix's two are not.",
 "F140": "A shared counter or cached verdict between the two admins, a rate-limit answer presented as a working connection, and unescaped markup on the page",
 "F141": "The 429 wording is admitted copy, not a modelled arm; the walk is a design walkthrough, not an executed check",
 "F142": "Keep the existing general law that a foundry-app door scopes every tenant-scoped store read by the resolved acting workspace and never by a workspace id taken from request input: the new door reads only the session principal, so the law must still pass over the whole crate, this module included.",
@@ -1131,7 +1148,10 @@
 "F236": "The outcome reads: This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted. - with no add-bot link, and nothing is posted.",
 "F237": "An admin whose Foundry can no longer open the saved token is told the test did not run and that nothing was posted, and is not sent after the add-bot link.",
 "F238": "No page a person reads drives this outcome: only a sealing-key change between the page render and the POST reaches it, so the words are read at the door's own closed outcome set and not through the integrations page.",
+"F239": "The two outcomes the promises do not name keep the Matrix door's sentences in Discord's words: Discord is not connected on this workspace. Nothing was posted. and This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted. The not-connected sentence is observed by the S2 acceptance oracle; the cannot-open-token sentence is observed by the door module's own test, because no public door can put a workspace in that state.",
 "F24": "Out of scope, by the owner: no CLI form of Test connection and no change to the route-level Send test. The operator command foundry integrations discord test keeps its present output.",
+"F240": "Evidence for the cannot-open-token arm: the door module's own six-arm test, written by the crafter in crates/foundry-app/src/integrations/handlers/discord_test.rs beside the code it covers, as the Discord adapter already keeps its tests. It drives the pure step from an outcome to its notice over all six arms, and for the not-connected and cannot-open-token arms it also observes that the outcome is built before any bot exists, so no Discord call is made and no message can be sent: the outcome type carries no destination. It runs in the default suite with cargo test -p foundry-app --lib discord, which is already a verification command of S1 and S2. No page scenario can reach that arm, because replacing the secrets key re-seals every stored credential (crates/foundry-app/src/admin_cli.rs:687), so the acceptance oracles observe the other five arms and this test observes the sixth.",
+"F241": "The {words, add_bot} pair the page takes; both Discord doors share this one carrier instead of a second type of the same shape.",
 "F25": "No page and no notice carries Discord's own words (ADR-EIP-001 d1): every sentence comes from Foundry's constants, and the acceptance double marks its refusal bodies with a raw-text sentinel that must appear nowhere on the page.",
 "F26": "Test budget: both oracles run in the default lane with the in-process Discord double and no container, inside the per-test default budget and this feature's share of the 300 s default suite; the six-arm words test is a pure unit test. No derogation is requested.",
 "F27": "Already the admin-gated read of the workspace's sealed Discord connection, added for exactly an admin's test of it and consumed today by the operator command; the door needs no new read.",
@@ -1142,7 +1162,6 @@
 "F31": "The one builder of the add-bot link, asking for exactly the two permission bits; the test's bot-not-in-server words need the same link the connect refusal shows.",
 "F32": "Already renders the page with an optional notice and an optional add-bot link, which is exactly what the test door answers; the Matrix test door returns through it too.",
 "F33": "Consulted owner, not a target: it is the shape the owner named. It is not extended, because one door holding two vendors' failure tables is what ADR-EIP-001 forbids; its module stays Matrix's.",
-"F34": "Already the {words, add_bot} pair the page takes; renamed DiscordNotice so the test door can share the one carrier instead of declaring a second of the same shape.",
 "F35": "The connect door's ratified refusal words; S1 answers its non-works outcomes with them so the door is total before S2 pins the test words.",
 "F36": "The stored server name is the only name available in the bot-not-in-server arm; the one query already selects that table, so the row carries label instead of a second read of the whole workspace view.",
 "F37": "No candidate owns the test door's closed outcome set: matrix_setup owns Matrix's vendor table, discord_setup owns connect and its refusals, and routes owns the route-level Send test. A new door module keeps one concern per file.",

@@ -41,7 +41,7 @@ The outcome carrier: a closed sum DiscordTestOutcome in a new module crates/foun
 #### D6
 
 ```text
-The two outcomes the promises do not name keep the Matrix door's sentences in Discord's words: Discord is not connected on this workspace. Nothing was posted. and This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted. Neither is observed by a slice oracle, as Matrix's two are not.
+The two outcomes the promises do not name keep the Matrix door's sentences in Discord's words: Discord is not connected on this workspace. Nothing was posted. and This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted. The not-connected sentence is observed by the S2 acceptance oracle; the cannot-open-token sentence is observed by the door module's own test, because no public door can put a workspace in that state.
 ```
 
 #### D7
@@ -72,6 +72,12 @@ No formal model. No model for a Test connection posting nothing and reading the 
 
 ```text
 The control sits inside the Discord section of the integrations page, next to Disconnect Discord, and posts to the Discord test path, so a workspace with both Matrix and Discord connected offers two distinct Test connection controls that an oracle tells apart by section and form action.
+```
+
+#### D12
+
+```text
+Evidence for the cannot-open-token arm: the door module's own six-arm test, written by the crafter in crates/foundry-app/src/integrations/handlers/discord_test.rs beside the code it covers, as the Discord adapter already keeps its tests. It drives the pure step from an outcome to its notice over all six arms, and for the not-connected and cannot-open-token arms it also observes that the outcome is built before any bot exists, so no Discord call is made and no message can be sent: the outcome type carries no destination. It runs in the default suite with cargo test -p foundry-app --lib discord, which is already a verification command of S1 and S2. No page scenario can reach that arm, because replacing the secrets key re-seals every stored credential (crates/foundry-app/src/admin_cli.rs:687), so the acceptance oracles observe the other five arms and this test observes the sixth.
 ```
 
 ### Constraints
@@ -122,6 +128,12 @@ Test budget: both oracles run in the default lane with the in-process Discord do
 
 ```text
 The user approved on 2026-12-25 (option 1): the button placement beside Disconnect Discord, shown only while Discord is connected, and the four messages word for word as in P1 and P2. The design follows the Matrix Test connection (POST /workspace/integrations/matrix/test).
+```
+
+#### K9
+
+```text
+The user confirmed on 2026-12-25: (1) with no Discord connection the test reads 'Discord is not connected on this workspace. Nothing was posted.' and with a saved token this Foundry cannot open it reads 'This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted.'; (2) a rate-limited Discord (HTTP 429) reads 'Foundry could not reach Discord. Nothing was posted.'; (3) a saved token that now answers a person reads the rejected-token sentence of P2; (4) the server name in both sentences is the one stored at connect.
 ```
 
 ### Reuse
@@ -196,14 +208,14 @@ Reuse
 Consulted owner, not a target: it is the shape the owner named. It is not extended, because one door holding two vendors' failure tables is what ADR-EIP-001 forbids; its module stays Matrix's.
 ```
 
-ConnectRefused
+DiscordNotice
 
 crates\/foundry\-app\/src\/integrations\/handlers\/discord\_setup\.rs\:30
 
-Extend
+Reuse
 
 ```text
-Already the {words, add_bot} pair the page takes; renamed DiscordNotice so the test door can share the one carrier instead of declaring a second of the same shape.
+The {words, add_bot} pair the page takes; both Discord doors share this one carrier instead of a second type of the same shape.
 ```
 
 refusal\_words
@@ -578,7 +590,11 @@ The outcome set is closed and finite, so one example per arm covers it exhaustiv
 
 ##### Evidence
 
-None.
+crates\/foundry\-acceptance\/tests\/features\/discord\-integration\-05\-test\-connection\.feature
+
+crates\/foundry\-acceptance\/tests\/features\/discord\-integration\-06\-test\-connection\-refusals\.feature
+
+crates\/foundry\-app\/src\/integrations\/handlers\/discord\_test\.rs
 
 #### L2
 
@@ -624,7 +640,11 @@ Six outcomes, six sentences: a table over the sum type is exhaustive, and the pa
 
 ##### Evidence
 
-None.
+crates\/foundry\-acceptance\/tests\/features\/discord\-integration\-05\-test\-connection\.feature
+
+crates\/foundry\-acceptance\/tests\/features\/discord\-integration\-06\-test\-connection\-refusals\.feature
+
+crates\/foundry\-app\/src\/integrations\/handlers\/discord\_test\.rs
 
 #### L3
 
