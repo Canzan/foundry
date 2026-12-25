@@ -137,6 +137,17 @@ Feature: Every app page is framed the same way and its forms read as ordered sec
       | a desk    |
       | her phone |
 
+  @needs-browser @real-io @page-frame
+  Scenario: The new-route buttons on a project's integrations page stand apart
+    # Bugfix: New route, New Matrix route and New Discord route were inline
+    # pills one space apart, underlined, with no room before the route list, so
+    # they read as one clumped control. The reading is the painted box of each
+    # button, so a fix that only adds whitespace in the markup still fails.
+    Given she is signed in and reading Foundry on a desk
+    When she opens her project's integrations page
+    Then no two new-route buttons sit closer than 8px and none is underlined
+    And the routes start at least 8px below the new-route buttons
+
   @real-io @driving_port
   Scenario: Every place the rail offers her is a page this reading covers
     # Y1: the frame stays the only padded box only for the pages somebody reads.

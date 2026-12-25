@@ -7,6 +7,12 @@ minor-version breaking changes, flagged with a `BREAKING` heading.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The new-route buttons on a project's integrations page** (New route, New
+  Matrix route, New Discord route) stand apart as separate buttons, with no
+  underline and room before the route list, instead of clumped together.
+
 ## [v0.29.0] - 2026-12-24
 
 ### Added

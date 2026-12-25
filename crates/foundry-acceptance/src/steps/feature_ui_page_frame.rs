@@ -53,6 +53,7 @@ const LEE_EMAIL: &str = "lee@acme.com";
 
 const BOARD_PATH: &str = "/team/backend/project/sandbox";
 const REPORT_PATH: &str = "/team/backend/project/sandbox/report";
+const PROJECT_INTEGRATIONS_PATH: &str = "/team/backend/project/sandbox/integrations";
 /// The instance dashboard, at the address its own rail destination opens.
 const INSTANCE_PATH: &str = "/admin/instance/workspaces";
 
@@ -3646,5 +3647,102 @@ async fn then_the_search_panel_is_in_its_own_block(world: &mut FoundryWorld) {
         "WHAT: the search panel is drawn above the New issue control it is inserted after. WHY: \
          laid out as a row item it would sit beside the control instead of under it. Reading: \
          {panel}"
+    );
+}
+
+/// The painted box of each new-route button on a project's integrations page,
+/// and the top of the route list under them.
+const NEW_ROUTE_BUTTONS_READING: &str = r#"
+const buttons = [...document.querySelectorAll('a.button[href*="/routes/new"]')].map(el => {
+  const r = el.getBoundingClientRect();
+  return {
+    label: (el.textContent || '').trim(),
+    left: r.left, right: r.right, top: r.top, bottom: r.bottom,
+    decoration: getComputedStyle(el).textDecorationLine
+  };
+});
+const routes = document.querySelector('[data-routes]');
+return {
+  path: window.location.pathname,
+  buttons,
+  routesTop: routes ? routes.getBoundingClientRect().top : null
+};
+"#;
+
+/// The least gap between two boxes: 0 when they overlap or touch.
+fn box_gap(a: &serde_json::Value, b: &serde_json::Value) -> f64 {
+    let dx = (num(b, "left") - num(a, "right")).max(num(a, "left") - num(b, "right"));
+    let dy = (num(b, "top") - num(a, "bottom")).max(num(a, "top") - num(b, "bottom"));
+    dx.max(dy).max(0.0)
+}
+
+const NEW_ROUTE_GAP_PX: f64 = 8.0;
+
+#[when(regex = r"^she opens her project's integrations page$")]
+async fn when_she_opens_her_project_integrations_page(world: &mut FoundryWorld) {
+    goto(world, PROJECT_INTEGRATIONS_PATH).await;
+    wait_until_on(browser_of(world), PROJECT_INTEGRATIONS_PATH).await;
+    let reading = read_with(browser_of(world), NEW_ROUTE_BUTTONS_READING).await;
+    remember(world, serde_json::json!({ "newRoutes": reading }));
+}
+
+fn new_route_buttons(world: &FoundryWorld) -> (serde_json::Value, Vec<serde_json::Value>) {
+    let reading = recalled(world)["newRoutes"].clone();
+    let buttons = reading["buttons"].as_array().cloned().unwrap_or_default();
+    assert_eq!(
+        buttons.len(),
+        3,
+        "WHAT: the integrations page shows {n} new-route buttons. WHY: the reading is about \
+         New route, New Matrix route and New Discord route; with fewer it judges nothing. \
+         Reading: {reading}",
+        n = buttons.len()
+    );
+    (reading, buttons)
+}
+
+#[then(regex = r"^no two new-route buttons sit closer than 8px and none is underlined$")]
+async fn then_new_route_buttons_stand_apart(world: &mut FoundryWorld) {
+    let (reading, buttons) = new_route_buttons(world);
+    let mut close: Vec<String> = Vec::new();
+    for (i, a) in buttons.iter().enumerate() {
+        for b in &buttons[i + 1..] {
+            let gap = box_gap(a, b);
+            if gap < NEW_ROUTE_GAP_PX - SLACK_PX {
+                close.push(format!(
+                    "{:?} and {:?} are {gap:.1}px apart",
+                    text(a, "label"),
+                    text(b, "label")
+                ));
+            }
+        }
+    }
+    let underlined: Vec<String> = buttons
+        .iter()
+        .filter(|b| text(b, "decoration").contains("underline"))
+        .map(|b| text(b, "label"))
+        .collect();
+    assert!(
+        close.is_empty() && underlined.is_empty(),
+        "WHAT: the new-route buttons are clumped: {close:?}; underlined: {underlined:?}. WHY: \
+         pills that almost touch read as one control, and an underline marks a link, not a \
+         button. HOW: lay the buttons out as a row with a gap of at least \
+         {NEW_ROUTE_GAP_PX}px and no underline. Reading: {reading}"
+    );
+}
+
+#[then(regex = r"^the routes start at least 8px below the new-route buttons$")]
+async fn then_routes_start_below_new_route_buttons(world: &mut FoundryWorld) {
+    let (reading, buttons) = new_route_buttons(world);
+    let lowest = buttons
+        .iter()
+        .map(|b| num(b, "bottom"))
+        .fold(f64::NEG_INFINITY, f64::max);
+    let routes_top = num(&reading, "routesTop");
+    assert!(
+        routes_top.is_finite() && routes_top - lowest >= NEW_ROUTE_GAP_PX - SLACK_PX,
+        "WHAT: the route list starts {gap:.1}px below the new-route buttons. WHY: with no room \
+         between them the buttons run into the routes they create. HOW: give the button row a \
+         bottom margin of at least {NEW_ROUTE_GAP_PX}px. Reading: {reading}",
+        gap = routes_top - lowest
     );
 }
