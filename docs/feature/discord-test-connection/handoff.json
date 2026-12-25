@@ -278,7 +278,7 @@
 "C": 1,
 "D": 12,
 "E": 7,
-"F": 280,
+"F": 287,
 "K": 9,
 "L": 3,
 "P": 2,
@@ -973,10 +973,18 @@
 },
 "E6": {
 "observations": [
-"F249"
+"F281",
+"F282",
+"F283"
 ],
 "reason": "F250",
-"verdict": "not_examined"
+"verdict": "not_examined",
+"waiver": {
+"by": "F276",
+"coverage": "F279",
+"reason": "F278",
+"waived_at": "F277"
+}
 },
 "E7": {
 "observations": [
@@ -1215,42 +1223,23 @@
 "F246": "Discord ledger before and after the six page tests: the stand-in had received 9 requests before them, of which number 9 was the pre-existing route delivery POST /api/v10/channels/C0DEVLOG00000000001/messages from the seeded state. The six Test connection submissions produced only requests 10 to 20, every one of them a GET (/users/@me, /guilds/4100000000111222333, /guilds/4100000000111222333/members/4100000000999888777). No POST, and no call to any channel, message, reaction or thread endpoint, was made by any Test connection, successful or failing.",
 "F247": "POST workspace/integrations/discord/test with the stand-in answering 401 code 40001 to the saved token (discord-posting token-revoked): the page carries the single notice \"Discord did not accept the saved bot token. Replace the token to fix it. Nothing was posted.\" and names no other cause; the ledger shows GET /api/v10/users/@me -> 401 code 40001 and nothing else for that submission. The raw-text sentinel discord-raw-leak-sentinel appears nowhere on the page, and no add-bot link is shown.",
 "F248": "POST workspace/integrations/discord/test with the stand-in answering 404 code 10004 Unknown Guild (discord-posting bot-removed): the page carries the single notice \"The bot is not in Canzan Labs HQ. Add it with the link below. Nothing was posted.\", with the stored server name and not its id, and the Discord section then offers the link \"Add the Foundry bot to your server\" -> https://discord.com/oauth2/authorize?client_id=4100000000444555666&scope=bot&permissions=3072 (the stored application id; permissions 3072 = 1024 view-channel + 2048 send-messages). That link is absent from all five other captures. The notice sits in the page notice area at the top and the link sits lower, at the end of the Discord section after the Replace token form, which is where the notice words \"the link below\" point.",
-"F249": "No public control of the stand-in Discord makes it stop answering: discord-posting offers answering, token-revoked, bot-removed, no-permission, channel-gone and slow-down only, with no Discord counterpart of slack-posting not-answering. The three states that touch neither the token nor the guild read (slow-down 429 on sends, channel-gone 404 code 10003 on channel reads, no-permission 403 code 50013 on channel reads) each answered Test connection with \"Connection works. Foundry reached Discord and the bot answered as Foundry in Canzan Labs HQ. Nothing was posted.\", because the check reads only /users/@me and the guild, both answered 200 in those states. So no capture of a Discord that does not answer the Test connection could be taken.",
 "F25": "No page and no notice carries Discord's own words (ADR-EIP-001 d1): every sentence comes from Foundry's constants, and the acceptance double marks its refusal bodies with a raw-text sentinel that must appear nowhere on the page.",
 "F250": "unobservable",
-"F251": "The public harness has no Discord state that stops answering, so the promised sentence \"Foundry could not reach Discord. Nothing was posted.\" for Test connection could not be observed at all.",
-"F252": "E6 is a must row of P2 and stays unexamined; discord-posting changes only how Discord answers, and the three states that do not touch the token or the guild (slow-down, channel-gone, no-permission) all read \"Connection works.\", because the check reads only /users/@me and the guild.",
-"F253": "Add a Discord not-answering state to the public harness, as slack-posting not-answering already is for Slack, then this row can be examined. The evidence-capture owner is the acceptance designer.",
-"F254": "examine-foundry discord-posting; POST /workspace/integrations/discord/test",
-"F255": "nwdes examine probe cannot start the examination state: it ends a command at 60 seconds and examine-foundry start needs minutes (release build in the Lima VM plus a throwaway postgres).",
-"F256": "No suite is declared for this candidate, so the only way to reach a running Foundry was to start the same committed public script from examiner Bash; a later examiner who only uses probe will find every observation out of reach.",
-"F257": "Declare the project suite in .nwave/examine.json that starts the server, runs its checks and stops it, or raise that commands timeout, then rebuild the examine prompt.",
-"F258": ".nwave/examine.json; scripts/examine-foundry start discord-connected",
-"F259": "The command-line refusal for a rejected token says what failed but not how to fix it: \"foundry integrations discord test: Discord did not accept this token\" (exit 4), without the pages \"Replace the token to fix it.\"",
 "F26": "Test budget: both oracles run in the default lane with the in-process Discord double and no container, inside the per-test default budget and this feature's share of the 300 s default suite; the six-arm words test is a pure unit test. No derogation is requested.",
-"F260": "Standing request EXA-2: every refusal a user can reach says what failed, why, and how to fix it. Expected the page advice to be present; observed only the cause.",
-"F261": "Add the repair step to the command-line refusal, in the same words as the page.",
-"F262": "foundry integrations discord test, Discord answering 401 code 40001",
-"F263": "foundry integrations discord test --help is answered by a refusal, \"--workspace is required\" with exit 2, not by help output; the usage block it prints does name the verb and what --channel does.",
-"F264": "Standing request EXA-1: the public help of every changed verb runs and says what the verb does. Expected --help to run and explain; observed a refusal that happens to carry the usage.",
-"F265": "Let --help print the usage and exit 0 before the required-flag check.",
-"F266": "foundry integrations discord test --help",
-"F267": "In the bot-removed case the add-bot link is correct but not next to the sentence: the notice sits at the top of the page and the link sits at the end of the Discord section, after the Replace token form, below the Slack and Matrix sections.",
-"F268": "E5 asks for the link directly after the text; the notice words \"Add it with the link below\" do point there and the link appears in no other state, with the right application id and exactly view-channel and send-messages (permissions 3072), so the row holds, but the user scrolls past two other sections to reach it.",
-"F269": "If the shorter path matters, repeat the add-bot link in the notice itself; otherwise keep it and this note records the distance.",
 "F27": "Already the admin-gated read of the workspace's sealed Discord connection, added for exactly an admin's test of it and consumed today by the operator command; the door needs no new read.",
-"F270": "POST /workspace/integrations/discord/test, Discord answering 404 code 10004",
-"F271": "The command-line door of the same check, foundry integrations discord test (without --channel), answers \"status: OK\" and exit 0 while the bot is no longer in the saved server; it calls only GET /users/@me and never asks about the server or the bot membership. The page door, in the identical state, says \"The bot is not in Canzan Labs HQ.\"",
-"F272": "A workspace admin who checks the connection from the command line is told the connection is fine when it is broken, so routes will keep failing with no signal; the two doors of the same promise answer the same question differently. The public changelog says these command-line verbs \"do the same from the command line\".",
-"F273": "Make the command-line test check the saved token and the bot membership, as the page test does, and have it refuse with the same cause when the bot is not in the server; alternatively say in its output what it did not check. State explicitly which door this Feature owns.",
-"F274": "foundry integrations discord test --workspace \"Canzan Labs\" --as priya.raman@example.org, with Discord answering 404 code 10004 for the saved server",
-"F275": "Command-line door of the same check: foundry integrations discord test --workspace \"Canzan Labs\" --as priya.raman@example.org, run with replica 1 settings while the stand-in answers 404 code 10004 Unknown Guild to everything about the server (discord-posting bot-removed). It printed on stdout: server: 4100000000111222333 / bot: 4100000000999888777 / posted: nothing / status: OK, printed nothing on stderr and exited 0. The ledger shows one request for that run, GET /api/v10/users/@me -> 200, and no guild or member call at all. The same command in the answering state prints the same OK block. The page door in that identical state says the bot is not in Canzan Labs HQ.",
 "F276": "the product owner (the user, 2026-12-25)",
 "F277": "2026-12-25T23:41:33Z",
 "F278": "The public examine harness has no state in which the stand-in Discord stops answering, so a user cannot reach the could-not-reach sentence from the outside. The user chose to waive the row instead of adding a harness state.",
 "F279": "crates/foundry-acceptance/tests/features/discord-integration-06-test-connection-refusals.feature (the no-usable-answer example of the refusal outline reads 'Foundry could not reach Discord. Nothing was posted.' exclusively, with nothing posted) and the six-arm words test in crates/foundry-app/src/integrations/handlers/discord_test.rs (cargo test -p foundry-app --lib discord).",
 "F28": "Opens the sealed token and binds the bot to the connection's server and bot user; returns None exactly in the state whose words say the token cannot be opened.",
 "F280": "The user decided on 2026-12-25: the examiner's finding that 'foundry integrations discord test' prints 'status: OK' and exits 0 when the bot is not in the saved server (a defect present since v0.29.0) stays outside this Request, whose scope excludes the command-line form; it is fixed next in its own bugfix. The command-line refusal wording (no 'Replace the token to fix it.') and its --help behaviour go with that bugfix.",
+"F281": "Public harness control refuses a non-answering Discord: 'nwdes examine probe --workspace W -- examine-foundry discord-posting not-answering' answered: examine-foundry: discord-posting takes answering, token-revoked, bot-removed, no-permission, channel-gone or slow-down, not not-answering. The same driver does offer 'slack-posting not-answering' for Slack, so the stand-in Discord that the public surface FOUNDRY_DISCORD_API_BASE_URL points at cannot be made to stop answering from the user side.",
+"F282": "No running page was reachable in this examination: 'nwdes examine probe --workspace W -- examine-foundry start discord-connected' was ended by the probe timeout (ProbeTimedOut: examine-foundry did not exit within 60 seconds), and every following driver call answered 'no probe instance is running'. The packet declares no suite, so no admitted path starts the server; the workspace integrations page and its Test connection control could not be loaded at all.",
+"F283": "The nearest reachable state is not the E6 stimulus: the driver's only Discord failure states are token-revoked, bot-removed, no-permission, channel-gone and slow-down. slow-down is a Discord that does answer (HTTP 429), so even if the page had loaded it could not show the behaviour of a Discord that does not answer, and the published CHANGELOG text for Test connection names no reachability control a user could use instead.",
+"F284": "The public examination surface has no way to make the stand-in Discord stop answering, and no admitted way to start the server.",
+"F285": "E6 is the only promised Test connection outcome a user cannot be shown from the public side: discord-posting offers answering, token-revoked, bot-removed, no-permission, channel-gone and slow-down, where slow-down is an answering Discord, and examine-foundry start is killed by the 60-second probe timeout with no declared suite to start the server.",
+"F286": "Add a non-answering Discord state to the driver's discord-posting control, as slack-posting already has, and declare a suite in .nwave/examine.json that starts the server, runs the check and stops it.",
+"F287": "examine-foundry discord-posting / examine-foundry start discord-connected",
 "F29": "It is the one parser of GET /users/@me and the token check the connect door already makes; the works words need the bot's name, so BotIdentity gains username. No second caller of that endpoint is created.",
 "F3": "On the workspace integrations page a connected Discord offers Test connection beside Disconnect Discord; choosing it checks the saved bot token and that the bot is still in the server, posts nothing, and reads: Connection works. Foundry reached Discord and the bot answered as {bot name} in {server name}. Nothing was posted.",
 "F30": "Already answers the bot-is-in-the-server question with 403 or 404 as not-in-server, which is the second half of the check and the arm that carries the add-bot link.",
@@ -1330,46 +1319,12 @@
 "F99": "the add-bot anchor under the notice on the workspace integrations page"
 },
 "outside": {
-"findings": [
-{
-"floor": "silent-wrong",
-"how": "F273",
-"locator": "F274",
-"observation": "F275",
-"what": "F271",
-"why": "F272"
-}
-],
 "notes": [
 {
-"how": "F253",
-"locator": "F254",
-"what": "F251",
-"why": "F252"
-},
-{
-"how": "F257",
-"locator": "F258",
-"what": "F255",
-"why": "F256"
-},
-{
-"how": "F261",
-"locator": "F262",
-"what": "F259",
-"why": "F260"
-},
-{
-"how": "F265",
-"locator": "F266",
-"what": "F263",
-"why": "F264"
-},
-{
-"how": "F269",
-"locator": "F270",
-"what": "F267",
-"why": "F268"
+"how": "F286",
+"locator": "F287",
+"what": "F284",
+"why": "F285"
 }
 ]
 },

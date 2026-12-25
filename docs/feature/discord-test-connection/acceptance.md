@@ -733,7 +733,15 @@ not_examined
 #### Observations
 
 ```text
-No public control of the stand-in Discord makes it stop answering: discord-posting offers answering, token-revoked, bot-removed, no-permission, channel-gone and slow-down only, with no Discord counterpart of slack-posting not-answering. The three states that touch neither the token nor the guild read (slow-down 429 on sends, channel-gone 404 code 10003 on channel reads, no-permission 403 code 50013 on channel reads) each answered Test connection with "Connection works. Foundry reached Discord and the bot answered as Foundry in Canzan Labs HQ. Nothing was posted.", because the check reads only /users/@me and the guild, both answered 200 in those states. So no capture of a Discord that does not answer the Test connection could be taken.
+Public harness control refuses a non-answering Discord: 'nwdes examine probe --workspace W -- examine-foundry discord-posting not-answering' answered: examine-foundry: discord-posting takes answering, token-revoked, bot-removed, no-permission, channel-gone or slow-down, not not-answering. The same driver does offer 'slack-posting not-answering' for Slack, so the stand-in Discord that the public surface FOUNDRY_DISCORD_API_BASE_URL points at cannot be made to stop answering from the user side.
+```
+
+```text
+No running page was reachable in this examination: 'nwdes examine probe --workspace W -- examine-foundry start discord-connected' was ended by the probe timeout (ProbeTimedOut: examine-foundry did not exit within 60 seconds), and every following driver call answered 'no probe instance is running'. The packet declares no suite, so no admitted path starts the server; the workspace integrations page and its Test connection control could not be loaded at all.
+```
+
+```text
+The nearest reachable state is not the E6 stimulus: the driver's only Discord failure states are token-revoked, bot-removed, no-permission, channel-gone and slow-down. slow-down is a Discord that does answer (HTTP 429), so even if the page had loaded it could not show the behaviour of a Discord that does not answer, and the published CHANGELOG text for Test connection names no reachability control a user could use instead.
 ```
 
 ```text
@@ -742,7 +750,21 @@ unobservable
 
 #### Waiver
 
-None.
+```text
+the product owner (the user, 2026-12-25)
+```
+
+```text
+2026-12-25T23:41:33Z
+```
+
+```text
+The public examine harness has no state in which the stand-in Discord stops answering, so a user cannot reach the could-not-reach sentence from the outside. The user chose to waive the row instead of adding a harness state.
+```
+
+```text
+crates/foundry-acceptance/tests/features/discord-integration-06-test-connection-refusals.feature (the no-usable-answer example of the refusal outline reads 'Foundry could not reach Discord. Nothing was posted.' exclusively, with nothing posted) and the six-arm words test in crates/foundry-app/src/integrations/handlers/discord_test.rs (cargo test -p foundry-app --lib discord).
+```
 
 ### E7
 
