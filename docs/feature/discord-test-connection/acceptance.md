@@ -469,7 +469,7 @@ The sealing key changes between the page render and the test, so this Foundry ca
 ```
 
 ```text
-The outcome reads: This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted. - with no add-bot link, and nothing is posted.
+The outcome reads: This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted. - with no add-bot link, and it is built before any bot exists, so no call reaches Discord and no message can be sent.
 ```
 
 ```text
@@ -482,10 +482,10 @@ Tested
 
 crates\/foundry\-app\/src\/integrations\/handlers\/discord\_test\.rs
 
-the door\'s own closed\-outcome words test over every Test connection outcome
+the door\'s own six\-arm test from each outcome to the notice it reads
 
 ```text
-No page a person reads drives this outcome: only a sealing-key change between the page render and the POST reaches it, so the words are read at the door's own closed outcome set and not through the integrations page.
+The test is the crafter's to write and does not exist before craft: the design declares it as the evidence of this arm, run by cargo test -p foundry-app --lib discord, because no page scenario reaches the arm - replacing the secrets key re-seals every stored credential - so the record reads covered only once craft has written it.
 ```
 
 ###### Obligations
