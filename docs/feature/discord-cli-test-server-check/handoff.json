@@ -1,0 +1,129 @@
+{
+"counters": {
+"E": 5,
+"F": 18,
+"P": 1,
+"S": 1
+},
+"design": {
+"paradigm": "procedural",
+"slices": {
+"S1": {
+"oracle": "crates/foundry-acceptance/tests/features/discord-integration-04-operator-parity.feature",
+"public_oracle": {
+"expected": "F8",
+"falsifier": "F7",
+"promises": [
+"P1"
+],
+"stimulus": "F5"
+},
+"supports": [
+"crates/foundry-acceptance/src/steps/feature_discord_integration.rs",
+"crates/foundry-acceptance/src/support/discord_api.rs"
+],
+"targets": [
+{
+"change": "Extend",
+"path": "crates/foundry-app/src/integrations_cli.rs"
+}
+],
+"verification": [
+"scripts/test-in-lima.sh bash -c 'export CARGO_BUILD_JOBS=4; cargo build -q --release -p foundry-app --bin foundry && FOUNDRY_ACCEPTANCE_TAGS=di-04 timeout 2400 cargo test -q -p foundry-acceptance --release --test acceptance'"
+]
+}
+}
+},
+"expectations": {
+"rows": [
+{
+"id": "E1",
+"lacuna": "F10",
+"promises": [
+"P1"
+],
+"text": "F9"
+},
+{
+"id": "E2",
+"lacuna": "F12",
+"promises": [
+"P1"
+],
+"text": "F11"
+},
+{
+"id": "E3",
+"lacuna": "F14",
+"promises": [
+"P1"
+],
+"text": "F13"
+},
+{
+"id": "E4",
+"lacuna": "F16",
+"promises": [
+"P1"
+],
+"text": "F15"
+},
+{
+"id": "E5",
+"lacuna": "F18",
+"promises": [
+"P1"
+],
+"text": "F17"
+}
+]
+},
+"facts": {
+"F1": "foundry integrations discord test prints 'status: OK' and exits 0 when the bot is not in the saved server: it asks Discord only GET /users/@me and never checks the saved server (examiner finding on discord-test-connection, 2026-12-25; the user chose a separate bugfix).",
+"F10": "The oracle sees the failed outcome, not why the command failed: a run that stops earlier for an unrelated reason (an unreachable stand-in, a configuration error) produces the same non-OK output and exit code, so the oracle cannot show that the result came from asking Discord about the saved server.",
+"F11": "In that same run the command tells the user the cause in words: the printed text says that the bot is not in the saved Discord server, instead of a general error or an empty failure.",
+"F12": "The oracle compares text it captured; it does not see whether that text reaches the stream the user reads, or whether a user who did not write the product understands the sentence without more help.",
+"F13": "The cause the test command gives for this case agrees with the cause the connect command and the workspace page give for the same situation, so a user who meets the problem on one surface recognizes it on the others.",
+"F14": "The oracle can compare only the surfaces it runs in the same check; it does not see the workspace page as a user sees it, and it does not see a later change that moves one surface's wording away from the others.",
+"F15": "With a working Discord connection (the saved token is accepted and the bot is in the saved server), 'foundry integrations discord test' still prints 'status: OK' and exits with success, as before this change.",
+"F16": "The oracle observes a small number of good configurations through a stand-in Discord; it does not see every working installation, so it cannot show that an unusual but valid server or a bot with fewer permissions still reports OK.",
+"F17": "The new membership cause does not replace the causes the command already reports: when the saved token is rejected, or Discord cannot be reached, the command still names that cause and not the missing-membership cause.",
+"F18": "The oracle sees the cases it sets up; it does not see a real Discord that answers with an error the product did not plan for, which could be reported as a missing membership.",
+"F2": "An operator who checks Discord from the command line learns that the bot is not in the saved server, instead of reading OK for a broken connection.",
+"F3": "foundry integrations discord test fails and names the cause when the bot is not in the saved Discord server, as the connect command and the workspace page do, and keeps status: OK for a working connection.",
+"F4": "An operator runs foundry integrations discord test on a workspace whose saved Discord server the bot is no longer in, and the command says so and fails, instead of printing status: OK.",
+"F5": "With Discord connected for Canzan Labs and Discord answering 404 Unknown Guild for the saved server, the operator runs: foundry integrations discord test --workspace 'Canzan Labs' --as <admin> (no --channel).",
+"F7": "The command prints status: OK or exits 0 while Discord answers Unknown Guild for the saved server, or it never asks Discord about the saved server.",
+"F8": "The command exits 4 and prints no status: OK line. Standard error carries the words the connect command uses when the bot is not in that server, then the add-bot line with the authorize link for the saved bot's application. Discord is asked about the saved server, and nothing is posted. With the bot still in the server, the command keeps printing posted: nothing and status: OK, exit 0.",
+"F9": "When the saved Discord bot is not a member of the saved Discord server, 'foundry integrations discord test' reports a failure the user can see: it does not print 'status: OK' and it does not exit with success."
+},
+"product": {
+"promises": [
+{
+"id": "P1",
+"kind": "Outcome",
+"text": "F3"
+}
+],
+"slices": [
+{
+"id": "S1",
+"observation": "F4",
+"promises": [
+"P1"
+]
+}
+]
+},
+"request": "F1",
+"schema": "nwdes.handoff",
+"scope": {
+"id": "discord-cli-test-server-check",
+"kind": "Feature"
+},
+"version": 4,
+"work": {
+"size": "S",
+"value": "F2"
+}
+}
