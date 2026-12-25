@@ -967,10 +967,15 @@ pub fn build_router(state: AppState) -> Router {
             get(integrations::handlers::show_matrix_disconnect)
                 .post(integrations::handlers::disconnect_matrix),
         )
-        // ADR-EIP-008 d2: Discord's two workspace-admin doors.
+        // ADR-EIP-008 d2 and discord-test-connection D1: Discord's three
+        // workspace-admin doors.
         .route(
             integrations::handlers::DISCORD_CONNECT_PATH,
             post(integrations::handlers::connect_discord),
+        )
+        .route(
+            integrations::handlers::DISCORD_TEST_PATH,
+            post(integrations::handlers::test_discord),
         )
         .route(
             integrations::handlers::DISCORD_DISCONNECT_PATH,

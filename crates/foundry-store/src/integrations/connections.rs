@@ -154,6 +154,10 @@ pub struct SealedConnection {
     /// The vendor's id for what is connected (a Slack team id, a Matrix
     /// homeserver's address).
     pub external_id: String,
+    /// The name stored at connect (a Discord server's name, a Slack
+    /// workspace's): the one name a door can read without asking the vendor
+    /// again, and the one the connection line already shows.
+    pub label: String,
     /// The bot's vendor id (a Slack bot user, a Matrix user id).
     pub bot_user_id: Option<String>,
     /// `None` only for a disconnected connection.
@@ -170,7 +174,14 @@ impl std::fmt::Debug for SealedConnection {
 }
 
 /// `workspace_connections`' row as Postgres answers it.
-type SealedConnectionTuple = (Uuid, String, String, Option<String>, Option<Vec<u8>>);
+type SealedConnectionTuple = (
+    Uuid,
+    String,
+    String,
+    String,
+    Option<String>,
+    Option<Vec<u8>>,
+);
 type ConnectionTuple = (
     StoredKind,
     String,
@@ -479,7 +490,7 @@ impl Store {
         kind: &str,
     ) -> Result<Option<SealedConnection>, StoreError> {
         let row: Option<SealedConnectionTuple> = sqlx::query_as(
-            "SELECT id, state, external_id, bot_user_id, sealed_credential
+            "SELECT id, state, external_id, label, bot_user_id, sealed_credential
                FROM integration_connections
               WHERE workspace_id = $1 AND kind = $2",
         )
@@ -488,10 +499,11 @@ impl Store {
         .fetch_optional(&self.pool)
         .await?;
         Ok(row.map(
-            |(id, state, external_id, bot_user_id, sealed_credential)| SealedConnection {
+            |(id, state, external_id, label, bot_user_id, sealed_credential)| SealedConnection {
                 id,
                 state,
                 external_id,
+                label,
                 bot_user_id,
                 sealed_credential,
             },

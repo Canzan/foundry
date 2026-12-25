@@ -79,6 +79,11 @@
 //! - `GET`/`POST /workspace/integrations/matrix/disconnect`: the same door
 //!   for Matrix (user decision 2026-10-25): the bot's access token is
 //!   forgotten and the routes pause; the bot stays in its rooms.
+//! - `POST /workspace/integrations/discord/test`: Test connection for the
+//!   workspace's saved Discord bot (admins, discord-test-connection D1): it
+//!   asks Discord who the bot is and whether it is still in the stored
+//!   server, answers the integrations page with the words of what came back,
+//!   and posts and writes nothing.
 //! - `POST /integrations/slack/events`: Slack's Events API (DDR-11,
 //!   ADR-EIP-005 decision 6), a machine post with no session, believed only
 //!   when Slack signed it (401 otherwise): it answers Slack's address check
@@ -93,6 +98,7 @@
 //! the Slack disconnect question carries R-13 in place of its last sentence.
 
 mod discord_setup;
+mod discord_test;
 pub mod instance;
 pub mod instance_page_state;
 mod matrix_setup;
@@ -110,6 +116,7 @@ pub use discord_setup::connect_discord;
 /// K-D1 to K-D3 in the words the connect page gives them: the operator
 /// command answers a refusal with the same sentence (ADR-EIP-008 Copy).
 pub(crate) use discord_setup::refusal_words as discord_refusal_words;
+pub use discord_test::test_discord;
 pub use instance::{
     confirm_slack_app, generate_secrets_key, move_to_secrets_key, remove_slack_app, save_slack_app,
     show_instance, show_slack_confirm, show_slack_remove, INSTANCE_PATH, MOVE_PATH, REPLACE_PATH,
@@ -159,9 +166,12 @@ pub const MATRIX_DISCONNECT_PATH: &str = "/workspace/integrations/matrix/disconn
 pub const MATRIX_CONNECT_PATH: &str = "/workspace/integrations/matrix";
 /// Test connection: the saved bot is checked at its homeserver; nothing is posted.
 pub const MATRIX_TEST_PATH: &str = "/workspace/integrations/matrix/test";
-/// Discord's two workspace-admin doors (ADR-EIP-008 d2).
+/// Discord's three workspace-admin doors (ADR-EIP-008 d2;
+/// discord-test-connection D1).
 pub const DISCORD_CONNECT_PATH: &str = "/workspace/integrations/discord";
 pub const DISCORD_DISCONNECT_PATH: &str = "/workspace/integrations/discord/disconnect";
+/// Test connection: the saved bot is checked at Discord; nothing is posted.
+pub const DISCORD_TEST_PATH: &str = "/workspace/integrations/discord/test";
 
 /// K-D1 (ADR-EIP-008 d2, ratified by the user on 2026-12-22): the same words
 /// on the web page and in the CLI.

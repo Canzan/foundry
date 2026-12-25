@@ -52,7 +52,11 @@
   {% if discord_unavailable %}
   <p data-connection="discord">{{ discord_unavailable_words }} <a href="{{ discord_disconnect_path }}">Disconnect Discord</a></p>
   {% else %}
-  {% if let Some(line) = discord %}<p data-connection="discord">{{ line.connected }} <a href="{{ discord_disconnect_path }}">Disconnect Discord</a></p>{% endif %}
+  {% if let Some(line) = discord %}<p data-connection="discord">{{ line.connected }} <a href="{{ discord_disconnect_path }}">Disconnect Discord</a></p>
+  <form method="post" action="{{ discord_test_path }}">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <p><button type="submit">Test connection</button></p>
+  </form>{% endif %}
   {% endif %}
   {% if discord_offered %}
   <form method="post" action="{{ discord_connect_path }}">

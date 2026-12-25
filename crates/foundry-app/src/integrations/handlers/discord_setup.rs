@@ -23,9 +23,11 @@ use foundry_services::integrations::DiscordLogin;
 use foundry_store::integrations::ConnectionWriteOutcome;
 use tower_sessions::Session;
 
-/// What a refused connect tells the admin: the words, and the add-bot link to
+/// What a Discord door tells the admin: the words, and the add-bot link to
 /// put under them when Foundry knows which application to install (K-D3).
-pub(super) struct ConnectRefused {
+/// One carrier for both doors — connect and Test connection — so the pair is
+/// declared once (discord-test-connection D8).
+pub(super) struct DiscordNotice {
     pub(super) words: String,
     pub(super) add_bot: Option<String>,
 }
@@ -73,8 +75,8 @@ async fn save_discord(
     caller: &Caller,
     server_id: &str,
     token: String,
-) -> Result<(), ConnectRefused> {
-    let plain = |words: &str| ConnectRefused {
+) -> Result<(), DiscordNotice> {
+    let plain = |words: &str| DiscordNotice {
         words: words.to_string(),
         add_bot: None,
     };
@@ -92,7 +94,7 @@ async fn save_discord(
     // Foundry's bot (ADR-EIP-008 d2).
     let server = bot.server(server_id).await.map_err(|refusal| {
         tracing::warn!(target: LOG_TARGET, reason = ?refusal, "discord connect: server refused");
-        ConnectRefused {
+        DiscordNotice {
             words: refusal_words(refusal).to_string(),
             add_bot: (refusal == ConnectRefusal::NotInServer)
                 .then(|| authorize_url(&identity.application_id)),

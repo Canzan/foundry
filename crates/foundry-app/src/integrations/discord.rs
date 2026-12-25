@@ -72,6 +72,10 @@ pub enum ConnectRefusal {
 pub struct BotIdentity {
     /// The bot user's id (`GET /users/@me`).
     pub user_id: String,
+    /// The bot's name as Discord answers it on this call (`username`): the
+    /// name a Test connection reads back to the admin
+    /// (discord-test-connection D3).
+    pub username: String,
     /// The application the bot belongs to: the add-bot link is built from it.
     pub application_id: String,
 }
@@ -242,6 +246,13 @@ impl DiscordBot {
                     .as_str()
                     .ok_or(ConnectRefusal::Unreachable)?
                     .to_string();
+                // A bot user always carries a name; without it a Test
+                // connection has no bot to name, so the answer is not usable
+                // (discord-test-connection D3), as a missing application is.
+                let username = body["username"]
+                    .as_str()
+                    .ok_or(ConnectRefusal::Unreachable)?
+                    .to_string();
                 // A bot user always carries its application; without it no
                 // add-bot link can be built, so the answer is not usable.
                 let application_id = body["application_id"]
@@ -250,6 +261,7 @@ impl DiscordBot {
                     .to_string();
                 Ok(BotIdentity {
                     user_id,
+                    username,
                     application_id,
                 })
             }

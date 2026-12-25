@@ -4,7 +4,7 @@
 use super::workspace_page::{DiscordConnected, WorkspacePage};
 use super::{
     internal_error, refusal, render, unavailable_words, Caller, ADD_THE_BOT, CANNOT_REMOVE_ACCESS,
-    DISCONNECT_PATH, DISCORD_CONNECT_PATH, DISCORD_DISCONNECT_PATH, LOG_TARGET,
+    DISCONNECT_PATH, DISCORD_CONNECT_PATH, DISCORD_DISCONNECT_PATH, DISCORD_TEST_PATH, LOG_TARGET,
     MATRIX_CONNECT_PATH, MATRIX_DISCONNECT_PATH, MATRIX_TEST_PATH, WORKSPACE_PATH,
 };
 use crate::csrf::ensure_csrf_cookie;
@@ -302,6 +302,7 @@ pub(super) async fn workspace_page(
         discord_unavailable: discord_offer == DiscordOffer::Unavailable,
         discord_unavailable_words: unavailable_words(ChannelKind::Discord),
         discord_connect_path: DISCORD_CONNECT_PATH,
+        discord_test_path: DISCORD_TEST_PATH,
         discord_disconnect_path: DISCORD_DISCONNECT_PATH,
         add_bot,
         add_the_bot: ADD_THE_BOT,

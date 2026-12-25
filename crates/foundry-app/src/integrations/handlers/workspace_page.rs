@@ -58,6 +58,9 @@ pub(super) struct WorkspacePage {
     pub(super) discord_unavailable: bool,
     pub(super) discord_unavailable_words: String,
     pub(super) discord_connect_path: &'static str,
+    /// Test connection's door, posted to from the connected arm alone
+    /// (discord-test-connection D11).
+    pub(super) discord_test_path: &'static str,
     pub(super) discord_disconnect_path: &'static str,
     /// K-D3's add-bot link, under the refusal that named it.
     pub(super) add_bot: Option<String>,

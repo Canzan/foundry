@@ -7,6 +7,13 @@ minor-version breaking changes, flagged with a `BREAKING` heading.
 
 ## [Unreleased]
 
+### Added
+
+- **Test connection for Discord.** A workspace admin can check a connected
+  Discord bot from the workspace integrations page. Test connection, beside
+  Disconnect Discord, asks Discord who the bot is and whether it is in the
+  saved server, and says so on the page. It posts nothing.
+
 ### Fixed
 
 - **The new-route buttons on a project's integrations page** (New route, New
