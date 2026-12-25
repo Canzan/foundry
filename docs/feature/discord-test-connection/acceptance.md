@@ -640,7 +640,23 @@ None.
 
 ### Waivers
 
-None.
+#### E6
+
+```text
+the product owner (the user, 2026-12-25)
+```
+
+```text
+2026-12-25T23:41:33Z
+```
+
+```text
+The public examine harness has no state in which the stand-in Discord stops answering, so a user cannot reach the could-not-reach sentence from the outside. The user chose to waive the row instead of adding a harness state.
+```
+
+```text
+crates/foundry-acceptance/tests/features/discord-integration-06-test-connection-refusals.feature (the no-usable-answer example of the refusal outline reads 'Foundry could not reach Discord. Nothing was posted.' exclusively, with nothing posted) and the six-arm words test in crates/foundry-app/src/integrations/handlers/discord_test.rs (cargo test -p foundry-app --lib discord).
+```
 
 ## Charter
 

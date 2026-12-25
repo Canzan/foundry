@@ -72,6 +72,15 @@ The user confirmed on 2026-12-25: (1) with no Discord connection the test reads 
 Confirmed
 
 
+```text
+The user decided on 2026-12-25: the examiner's finding that 'foundry integrations discord test' prints 'status: OK' and exits 0 when the bot is not in the saved server (a defect present since v0.29.0) stays outside this Request, whose scope excludes the command-line form; it is fixed next in its own bugfix. The command-line refusal wording (no 'Replace the token to fix it.') and its --help behaviour go with that bugfix.
+```
+
+#### Status
+
+Confirmed
+
+
 ## Journey
 
 None.

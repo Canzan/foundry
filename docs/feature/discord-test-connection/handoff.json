@@ -278,7 +278,7 @@
 "C": 1,
 "D": 12,
 "E": 7,
-"F": 275,
+"F": 280,
 "K": 9,
 "L": 3,
 "P": 2,
@@ -1045,7 +1045,15 @@
 ],
 "text": "F174"
 }
-]
+],
+"waivers": {
+"E6": {
+"by": "F276",
+"coverage": "F279",
+"reason": "F278",
+"waived_at": "F277"
+}
+}
 },
 "facts": {
 "F1": "add a \"Test connection\" button like matrix has",
@@ -1237,7 +1245,12 @@
 "F273": "Make the command-line test check the saved token and the bot membership, as the page test does, and have it refuse with the same cause when the bot is not in the server; alternatively say in its output what it did not check. State explicitly which door this Feature owns.",
 "F274": "foundry integrations discord test --workspace \"Canzan Labs\" --as priya.raman@example.org, with Discord answering 404 code 10004 for the saved server",
 "F275": "Command-line door of the same check: foundry integrations discord test --workspace \"Canzan Labs\" --as priya.raman@example.org, run with replica 1 settings while the stand-in answers 404 code 10004 Unknown Guild to everything about the server (discord-posting bot-removed). It printed on stdout: server: 4100000000111222333 / bot: 4100000000999888777 / posted: nothing / status: OK, printed nothing on stderr and exited 0. The ledger shows one request for that run, GET /api/v10/users/@me -> 200, and no guild or member call at all. The same command in the answering state prints the same OK block. The page door in that identical state says the bot is not in Canzan Labs HQ.",
+"F276": "the product owner (the user, 2026-12-25)",
+"F277": "2026-12-25T23:41:33Z",
+"F278": "The public examine harness has no state in which the stand-in Discord stops answering, so a user cannot reach the could-not-reach sentence from the outside. The user chose to waive the row instead of adding a harness state.",
+"F279": "crates/foundry-acceptance/tests/features/discord-integration-06-test-connection-refusals.feature (the no-usable-answer example of the refusal outline reads 'Foundry could not reach Discord. Nothing was posted.' exclusively, with nothing posted) and the six-arm words test in crates/foundry-app/src/integrations/handlers/discord_test.rs (cargo test -p foundry-app --lib discord).",
 "F28": "Opens the sealed token and binds the bot to the connection's server and bot user; returns None exactly in the state whose words say the token cannot be opened.",
+"F280": "The user decided on 2026-12-25: the examiner's finding that 'foundry integrations discord test' prints 'status: OK' and exits 0 when the bot is not in the saved server (a defect present since v0.29.0) stays outside this Request, whose scope excludes the command-line form; it is fixed next in its own bugfix. The command-line refusal wording (no 'Replace the token to fix it.') and its --help behaviour go with that bugfix.",
 "F29": "It is the one parser of GET /users/@me and the token check the connect door already makes; the works words need the bot's name, so BotIdentity gains username. No second caller of that endpoint is created.",
 "F3": "On the workspace integrations page a connected Discord offers Test connection beside Disconnect Discord; choosing it checks the saved bot token and that the bot is still in the server, posts nothing, and reads: Connection works. Foundry reached Discord and the bot answered as {bot name} in {server name}. Nothing was posted.",
 "F30": "Already answers the bot-is-in-the-server question with 403 or 404 as not-in-server, which is the second half of the check and the arm that carries the add-bot link.",
@@ -1373,6 +1386,12 @@
 "kind": "Confirmed"
 },
 "text": "F176"
+},
+{
+"status": {
+"kind": "Confirmed"
+},
+"text": "F280"
 }
 ],
 "promises": [
