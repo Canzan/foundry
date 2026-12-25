@@ -156,7 +156,170 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 
 <h2>Slices</h2>
 
+<h3>S1</h3>
+
+<h5>Covers</h5>
+
+<p>P1</p>
+
+<pre><code>A workspace admin whose workspace is connected to the Discord server Foundry stored as Canzan Labs HQ opens the workspace integrations page.
+</code></pre>
+
+<pre><code>The Discord section offers a Test connection control immediately beside Disconnect Discord, and that control starts the check at the Discord test door.
+</code></pre>
+
+<pre><code>The admin can start the check of the saved bot from the same place where she would disconnect Discord.
+</code></pre>
+
+<h5>Disposition</h5>
+
+<p>Tested</p>
+
+<p>crates/foundry-acceptance/tests/features/discord-integration-05-test-connection.feature</p>
+
+<p>A connected Discord offers Test connection beside Disconnect Discord</p>
+
+<pre><code>The two controls are next to each other in the section yet read apart by a screen reader or wrapped onto two rows in a narrow window: the scenario reads the order of the section&#x27;s controls, not the rendered layout.
+</code></pre>
+
+<h6>Obligations</h6>
+
 <p>None.</p>
+
+<h5>Covers</h5>
+
+<p>P1</p>
+
+<pre><code>Priya, a workspace admin whose workspace is connected to the Discord server Foundry stored as Canzan Labs HQ with the bot&#x27;s token, chooses Test connection in the Discord section of the workspace integrations page.
+</code></pre>
+
+<pre><code>The page comes back reading: Connection works. Foundry reached Discord and the bot answered as Foundry in Canzan Labs HQ. Nothing was posted. The bot name is the one Discord answered for the saved token on this check and the server name is the one stored at connect, each held to the step that set it up; Discord accepted no message, and nothing else about the workspace moved.
+</code></pre>
+
+<pre><code>The admin reads that the saved bot still works, which bot answered and which server it is in, and that the check posted nothing.
+</code></pre>
+
+<h5>Disposition</h5>
+
+<p>Tested</p>
+
+<p>crates/foundry-acceptance/tests/features/discord-integration-05-test-connection.feature</p>
+
+<p>Test connection reads that the Discord bot answers, names the server, and posts nothing</p>
+
+<pre><code>Somebody renames the server in Discord after the connection was made and the sentence keeps the stored name: the owner accepted that on 2026-12-25, so the scenario holds the words to the stored name.
+</code></pre>
+
+<h6>Obligations</h6>
+
+
+
+
+
+<h5>Covers</h5>
+
+<p>P1</p>
+
+<pre><code>With that same connection, Priya chooses Test connection once in each of three states: Discord refuses the saved bot token, the bot is no longer in the stored server, and Discord answers something Foundry has no rule for.
+</code></pre>
+
+<pre><code>Each state answers Priya on her workspace integrations page, Discord accepts no message, no page she reads carries Discord&#x27;s own words, and the workspace&#x27;s Discord connection is still there naming Canzan Labs HQ.
+</code></pre>
+
+<pre><code>A check that cannot confirm the bot still answers the admin on her own page, posts nothing to the server, keeps the connection, and never shows her Discord&#x27;s own words.
+</code></pre>
+
+<h5>Disposition</h5>
+
+<p>Tested</p>
+
+<p>crates/foundry-acceptance/tests/features/discord-integration-05-test-connection.feature</p>
+
+<p>A Discord test that cannot confirm the bot posts nothing either</p>
+
+<pre><code>Each state reads the connect door&#x27;s existing refusal words instead of its own ratified sentence: this slice asserts no refusal sentence, and the failing-check value&#x27;s oracle reads all three word for word.
+</code></pre>
+
+<h6>Obligations</h6>
+
+
+
+
+
+
+
+
+
+<h5>Covers</h5>
+
+<p>P1</p>
+
+<pre><code>A workspace with no Discord connection, or one whose saved bot token this Foundry can no longer open, reaches the Discord test door.
+</code></pre>
+
+<pre><code>The page reads Discord is not connected on this workspace. Nothing was posted. in the first state and This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted. in the second, and nothing is posted in either.
+</code></pre>
+
+<pre><code>An admin in either state is told why the test did not run, and nothing is posted to Discord.
+</code></pre>
+
+<h5>Disposition</h5>
+
+<p>NotTested</p>
+
+<pre><code>Neither state puts a Test connection control on the page, because the control lives in the connected arm of the Discord section, so no scenario at the public port can choose it; the design states that neither outcome is observed by a slice oracle, as the Matrix test door&#x27;s two are not, and the door&#x27;s own closed six-outcome words test covers both.
+</code></pre>
+
+<p>the design owner of discord-test-connection</p>
+
+<h5>Covers</h5>
+
+<p>P1</p>
+
+<pre><code>The saved bot fails its check: Discord refuses the token, or the bot is no longer in the stored server, or Discord gives no usable answer.
+</code></pre>
+
+<pre><code>Each state reads its own ratified sentence and no other, and the add-bot link appears with the bot-not-in-server sentence and with no other sentence.
+</code></pre>
+
+<pre><code>An admin whose check fails reads which of the three things is wrong, and is offered the add-bot link only when the bot must be added again.
+</code></pre>
+
+<h5>Disposition</h5>
+
+<p>NotTested</p>
+
+<pre><code>This slice answers every outcome that is not the working one with the connect door&#x27;s existing refusal words and carries no add-bot link, so no expected sentence of those arms is declared for it; the ratified refusal sentences and the link pairing are the next value&#x27;s own delta and its oracle reads each of them.
+</code></pre>
+
+<p>the acceptance designer of the failing-check value of discord-test-connection</p>
+
+<h5>Covers</h5>
+
+<p>P1</p>
+
+<pre><code>The new Discord test door reads the workspace&#x27;s saved Discord connection while every other workspace door keeps reading its own workspace.
+</code></pre>
+
+<pre><code>Every foundry-app door still scopes each tenant-scoped store read by the resolved acting workspace and never by a workspace id taken from request input; the law runs over the whole crate, the new module included.
+</code></pre>
+
+<pre><code>Nobody can read or test another workspace&#x27;s Discord connection through the new door.
+</code></pre>
+
+<h5>Disposition</h5>
+
+<p>Tested</p>
+
+<p>xtask/src/check_arch.rs:458</p>
+
+<p>LAYER 1e tenant-scoping over every foundry-app source file</p>
+
+<pre><code>The door scopes its read by the acting workspace yet shows the notice to a member who is not an admin: the admin gate is the door&#x27;s own uniform not-found answer, not this law.
+</code></pre>
+
+<h6>Obligations</h6>
+
 
 <h2>Expectations</h2>
 

@@ -1023,15 +1023,23 @@ async fn then_cli_test_posted(world: &mut FoundryWorld, channel: String) {
 #[then(regex = r"^no Discord channel holds a message$")]
 async fn then_no_message_anywhere(world: &mut FoundryWorld) {
     let api = api(world);
-    for channel in ["#dev-log", "#announcements", "#releases"] {
-        let id = api.channel_id(channel);
-        assert!(
-            api.held(&id).is_empty(),
-            "WHAT: {channel} holds a Discord message. \
-             WHY: a connection test posts nothing. \
-             HOW: check the bot, do not send"
-        );
-    }
+    let accepted = api.accepted_anywhere();
+    let held: Vec<String> = accepted
+        .iter()
+        .map(|m| {
+            let channel = api
+                .channel_name(&m.channel)
+                .unwrap_or_else(|| m.channel.clone());
+            format!("{channel}: {}", m.content())
+        })
+        .collect();
+    assert!(
+        held.is_empty(),
+        "WHAT: the Discord server accepted {} message(s): {held:?}. \
+         WHY: a connection test checks the bot and posts nothing, in every outcome. \
+         HOW: read who the bot is and whether it is still in the server; send nothing",
+        held.len()
+    );
 }
 
 #[then(regex = r"^the command succeeds and reports the route to (#[\w-]+)$")]
@@ -1296,6 +1304,211 @@ async fn then_cli_refused(world: &mut FoundryWorld) {
              HOW: never echo the token; it printed {said:?}"
         );
     }
+}
+
+// =========================================================================== S5: test connection
+
+/// The admin's Test connection door
+/// (`docs/feature/discord-test-connection/architecture.md`, D1).
+const TEST: &str = "/workspace/integrations/discord/test";
+
+/// "Priya chooses Test connection in the Discord section": the page's own
+/// control, submitted as a browser would with the page's `_csrf` token. When
+/// the control is not there yet, the declared door is posted anyway, so the
+/// scenario fails on the notice a person reads and not on a missing form.
+#[when(regex = r"^Priya chooses Test connection in the Discord section$")]
+async fn when_test_connection(world: &mut FoundryWorld) {
+    eip::capture_before(world).await;
+    world.discord.calls_before = api(world).requests().len();
+    let page = eip::get(world, "Priya", eip::WORKSPACE_INTEGRATIONS).await;
+    let action = discord_controls(&page.body)
+        .into_iter()
+        .find(|(label, _)| label == "Test connection")
+        .map(|(_, target)| target)
+        .filter(|target| !target.is_empty())
+        .unwrap_or_else(|| TEST.to_string());
+    let answer = eip::post(world, "Priya", &action, &[], true).await;
+    let answer = eip::follow(world, "Priya", answer).await;
+    world.eip.when_answer = Some(answer);
+}
+
+#[then(
+    regex = r"^Priya is offered Test connection beside Disconnect Discord in the Discord section$"
+)]
+async fn then_test_offered(world: &mut FoundryWorld) {
+    let page = eip::get(world, "Priya", eip::WORKSPACE_INTEGRATIONS).await;
+    let controls = discord_controls(&page.body);
+    let labels: Vec<String> = controls.iter().map(|(label, _)| label.clone()).collect();
+    let test = controls
+        .iter()
+        .position(|(label, target)| label == "Test connection" && target == TEST);
+    let Some(test) = test else {
+        panic!(
+            "WHAT: the Discord section offers Priya no Test connection control posting to {TEST}. \
+             WHY: a connected Discord lets an admin check the saved bot from the same place she \
+             would disconnect it (the user's ratified placement). \
+             HOW: put the Test connection form in the connected arm of the Discord section; the \
+             section offers {labels:?}"
+        );
+    };
+    let disconnect = controls
+        .iter()
+        .position(|(label, _)| label == "Disconnect Discord")
+        .unwrap_or_else(|| {
+            panic!(
+                "WHAT: the Discord section offers no Disconnect Discord control. \
+                 WHY: Test connection sits beside it, so the scenario cannot read the placement \
+                 without it. \
+                 HOW: keep the disconnect control in the connected arm; the section offers \
+                 {labels:?}"
+            )
+        });
+    assert!(
+        test.abs_diff(disconnect) == 1,
+        "WHAT: Test connection is not beside Disconnect Discord; the Discord section offers \
+         {labels:?}. \
+         WHY: the admin starts the check from the same place she would disconnect (the ratified \
+         placement). \
+         HOW: put the Test connection control next to Disconnect Discord, with nothing between them"
+    );
+}
+
+#[then(
+    regex = r"^the bot and the server in that notice are the ones Discord answered for the saved token and Foundry stored at connect$"
+)]
+async fn then_notice_names_are_read(world: &mut FoundryWorld) {
+    let seen = eip::text(&when_answer(world));
+    for (what, name) in [
+        (
+            "the bot name Discord answers for the saved token",
+            dc::BOT_NAME,
+        ),
+        ("the server name Foundry stored at connect", dc::SERVER_NAME),
+    ] {
+        assert!(
+            seen.contains(name),
+            "WHAT: the notice does not carry {what} ({name:?}). \
+             WHY: the admin reads which bot answered and which server it is in, not a placeholder. \
+             HOW: fill the words from the answer to who the bot is and from the stored server \
+             name; the page reads {seen:?}"
+        );
+    }
+    for id in [dc::SERVER_ID, dc::APP_ID, dc::BOT_USER_ID] {
+        assert!(
+            !seen.contains(id),
+            "WHAT: the notice carries the identifier {id:?}. \
+             WHY: a person reads names, never Discord's ids. \
+             HOW: show the bot's name and the server's name; the page reads {seen:?}"
+        );
+    }
+    let before = world.discord.calls_before;
+    let asked: Vec<String> = api(world)
+        .requests()
+        .iter()
+        .skip(before)
+        .map(|r| format!("{} {}", r.method, r.path))
+        .collect();
+    for call in ["GET /users/@me", &format!("GET /guilds/{}", dc::SERVER_ID)] {
+        assert!(
+            asked.iter().any(|seen| seen == call),
+            "WHAT: the test did not ask Discord `{call}`. \
+             WHY: the words say the bot ANSWERED, so the check reads the bot and the server it is \
+             in on this invocation, never the stored names alone. \
+             HOW: ask who the bot is with the saved token, then ask for the stored server; the \
+             test asked {asked:?}"
+        );
+    }
+}
+
+#[then(regex = r"^the Discord test answers Priya with the workspace integrations page$")]
+async fn then_test_answers_with_page(world: &mut FoundryWorld) {
+    let answer = when_answer(world);
+    assert!(
+        answer.status.is_success() && !discord_section_html(&answer.body).is_empty(),
+        "WHAT: the test did not answer Priya with her workspace integrations page. \
+         WHY: every outcome of the check answers on the page she chose it from, so she always \
+         reads what happened. \
+         HOW: answer the integrations page with the notice on every outcome; {}",
+        tm::describe(&answer)
+    );
+}
+
+#[then(regex = r"^no page Priya reads after the Discord test carries Discord's own words$")]
+async fn then_test_no_raw_text(world: &mut FoundryWorld) {
+    let answer = when_answer(world);
+    let page = eip::get(world, "Priya", eip::WORKSPACE_INTEGRATIONS).await;
+    for seen in [answer, page] {
+        assert!(
+            !seen.body.contains(dc::RAW_DISCORD_TEXT),
+            "WHAT: {} carries Discord's own words. \
+             WHY: a page shows Foundry's own sentence, never the vendor's raw text \
+             (ADR-EIP-001 d1). \
+             HOW: map the answer to an outcome and show its words; {}",
+            seen.path,
+            tm::describe(&seen)
+        );
+    }
+}
+
+/// The answer the When read, as a page.
+fn when_answer(world: &FoundryWorld) -> tm::Answer {
+    world
+        .eip
+        .when_answer
+        .clone()
+        .expect("the When chose Test connection first")
+}
+
+/// The controls the Discord section offers Priya, in the order she reads them:
+/// `(label, where it goes)` for every link and every form in the section.
+fn discord_controls(body: &str) -> Vec<(String, String)> {
+    let page = parse(body);
+    let Some(section) = select_all(&page, "[data-integration=\"discord\"]")
+        .into_iter()
+        .next()
+    else {
+        return Vec::new();
+    };
+    let inner = parse(&section.html());
+    select_all(&inner, "form, a[href]")
+        .into_iter()
+        .filter(|element| {
+            element.value().name() == "form"
+                || !element.ancestors().any(|node| {
+                    node.value()
+                        .as_element()
+                        .is_some_and(|e| e.name() == "form")
+                })
+        })
+        .map(|element| {
+            if element.value().name() == "form" {
+                let inner = parse(&element.html());
+                let label = select_all(&inner, "button, input[type=\"submit\"]")
+                    .into_iter()
+                    .map(|b| {
+                        let words = b.text().collect::<Vec<_>>().join(" ");
+                        let words = words.split_whitespace().collect::<Vec<_>>().join(" ");
+                        match words.is_empty() {
+                            true => b.value().attr("value").unwrap_or_default().to_string(),
+                            false => words,
+                        }
+                    })
+                    .find(|words| !words.is_empty())
+                    .unwrap_or_default();
+                let action = element
+                    .value()
+                    .attr("action")
+                    .unwrap_or_default()
+                    .to_string();
+                (label, action)
+            } else {
+                let label = element.text().collect::<Vec<_>>().join(" ");
+                let label = label.split_whitespace().collect::<Vec<_>>().join(" ");
+                let href = element.value().attr("href").unwrap_or_default().to_string();
+                (label, href)
+            }
+        })
+        .collect()
 }
 
 // =========================================================================== the driver

@@ -83,6 +83,9 @@ pub const RAW_DISCORD_TEXT: &str = "discord-raw-leak-sentinel";
 /// The server (guild) the workspace admin names.
 pub const SERVER_ID: &str = "4100000000111222333";
 pub const SERVER_NAME: &str = "Canzan Labs HQ";
+/// The bot's own name, as `GET /users/@me` answers it for the bot's token:
+/// the name a connection test reads back to the admin.
+pub const BOT_NAME: &str = "Foundry";
 /// The application id the add-bot link is built from (ADR-EIP-008 d2).
 pub const APP_ID: &str = "4100000000444555666";
 pub const BOT_USER_ID: &str = "4100000000999888777";
@@ -120,6 +123,9 @@ pub struct DiscordState {
     /// How many times Foundry had read the route's channel before the When
     /// (so a Then can see it read it AGAIN).
     pub probes_before: usize,
+    /// How many calls the double had been sent before the When (so a Then
+    /// reads only the calls the When itself caused).
+    pub calls_before: usize,
     /// The long comment a When wrote, for the cut-to-fit observation.
     pub long_comment: Option<String>,
 }
@@ -499,6 +505,27 @@ impl DiscordApi {
         kept
     }
 
+    /// Every message the double ACCEPTED, in any channel, counted once per
+    /// nonce: the whole ledger behind "Discord has accepted no message".
+    pub fn accepted_anywhere(&self) -> Vec<PostedMessage> {
+        let ledger = self.ledger.lock().expect("ledger");
+        let mut kept: Vec<PostedMessage> = Vec::new();
+        for (index, message) in ledger.messages.iter().enumerate() {
+            if !message.accepted {
+                continue;
+            }
+            let first = message
+                .nonce
+                .as_ref()
+                .and_then(|n| ledger.nonces.get(&(message.channel.clone(), n.clone())))
+                .copied();
+            if first.is_none_or(|f| f == index) {
+                kept.push(message.clone());
+            }
+        }
+        kept
+    }
+
     /// Everything the double was ever sent, as one searchable string (the
     /// "no credential anywhere" and "nothing leaked" oracles).
     pub fn everything_sent(&self) -> String {
@@ -564,6 +591,17 @@ fn refusal(status: StatusCode, code: u32) -> Response {
         .into_response()
 }
 
+/// An answer Foundry can make nothing of: a 500 whose body is not JSON at all,
+/// carrying the same raw-text sentinel every refusal carries.
+fn unusable() -> Response {
+    (
+        StatusCode::INTERNAL_SERVER_ERROR,
+        [(axum::http::header::CONTENT_TYPE, "text/html")],
+        format!("<html>{RAW_DISCORD_TEXT}: 500 Internal Server Error</html>"),
+    )
+        .into_response()
+}
+
 fn standing(double: &DiscordApi) -> Option<Mood> {
     double.script.lock().expect("script").standing.clone()
 }
@@ -579,10 +617,16 @@ async fn users_me(State(double): State<Arc<DiscordApi>>, headers: HeaderMap) -> 
         took_fault(&double);
         return refusal(StatusCode::UNAUTHORIZED, 40001);
     }
+    // An answer the classifier has no rule for reaches this call too: a
+    // connection test asks who the bot is before anything else.
+    if standing(&double) == Some(Mood::Unexpected) {
+        took_fault(&double);
+        return unusable();
+    }
     let is_bot = token != USER_TOKEN && standing(&double) != Some(Mood::NotABot);
     axum::Json(json!({
         "id": if is_bot { BOT_USER_ID } else { OWNER_ID },
-        "username": if is_bot { "Foundry" } else { "priya" },
+        "username": if is_bot { BOT_NAME } else { "priya" },
         "bot": is_bot,
         "application_id": APP_ID,
     }))
@@ -737,14 +781,7 @@ async fn create_message(
             Mood::Answers | Mood::NotABot | Mood::BotNotInServer => None,
             Mood::TokenRejected => Some(refusal(StatusCode::UNAUTHORIZED, 40001)),
             Mood::TokenInvalid => Some(refusal(StatusCode::UNAUTHORIZED, 50014)),
-            Mood::Unexpected => Some(
-                (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    [(axum::http::header::CONTENT_TYPE, "text/html")],
-                    format!("<html>{RAW_DISCORD_TEXT}: 500 Internal Server Error</html>"),
-                )
-                    .into_response(),
-            ),
+            Mood::Unexpected => Some(unusable()),
             Mood::MissingPermission(code) => Some(refusal(StatusCode::FORBIDDEN, code)),
             Mood::ChannelGone => Some(refusal(StatusCode::NOT_FOUND, 10003)),
             Mood::BotRemoved => Some(refusal(StatusCode::NOT_FOUND, 10004)),

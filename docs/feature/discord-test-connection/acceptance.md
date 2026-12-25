@@ -2,7 +2,194 @@
 
 ## Slices
 
+### S1
+
+##### Covers
+
+P1
+
+```text
+A workspace admin whose workspace is connected to the Discord server Foundry stored as Canzan Labs HQ opens the workspace integrations page.
+```
+
+```text
+The Discord section offers a Test connection control immediately beside Disconnect Discord, and that control starts the check at the Discord test door.
+```
+
+```text
+The admin can start the check of the saved bot from the same place where she would disconnect Discord.
+```
+
+##### Disposition
+
+Tested
+
+crates\/foundry\-acceptance\/tests\/features\/discord\-integration\-05\-test\-connection\.feature
+
+A connected Discord offers Test connection beside Disconnect Discord
+
+```text
+The two controls are next to each other in the section yet read apart by a screen reader or wrapped onto two rows in a narrow window: the scenario reads the order of the section's controls, not the rendered layout.
+```
+
+###### Obligations
+
 None.
+
+##### Covers
+
+P1
+
+```text
+Priya, a workspace admin whose workspace is connected to the Discord server Foundry stored as Canzan Labs HQ with the bot's token, chooses Test connection in the Discord section of the workspace integrations page.
+```
+
+```text
+The page comes back reading: Connection works. Foundry reached Discord and the bot answered as Foundry in Canzan Labs HQ. Nothing was posted. The bot name is the one Discord answered for the saved token on this check and the server name is the one stored at connect, each held to the step that set it up; Discord accepted no message, and nothing else about the workspace moved.
+```
+
+```text
+The admin reads that the saved bot still works, which bot answered and which server it is in, and that the check posted nothing.
+```
+
+##### Disposition
+
+Tested
+
+crates\/foundry\-acceptance\/tests\/features\/discord\-integration\-05\-test\-connection\.feature
+
+Test connection reads that the Discord bot answers\, names the server\, and posts nothing
+
+```text
+Somebody renames the server in Discord after the connection was made and the sentence keeps the stored name: the owner accepted that on 2026-12-25, so the scenario holds the words to the stored name.
+```
+
+###### Obligations
+
+
+
+
+
+##### Covers
+
+P1
+
+```text
+With that same connection, Priya chooses Test connection once in each of three states: Discord refuses the saved bot token, the bot is no longer in the stored server, and Discord answers something Foundry has no rule for.
+```
+
+```text
+Each state answers Priya on her workspace integrations page, Discord accepts no message, no page she reads carries Discord's own words, and the workspace's Discord connection is still there naming Canzan Labs HQ.
+```
+
+```text
+A check that cannot confirm the bot still answers the admin on her own page, posts nothing to the server, keeps the connection, and never shows her Discord's own words.
+```
+
+##### Disposition
+
+Tested
+
+crates\/foundry\-acceptance\/tests\/features\/discord\-integration\-05\-test\-connection\.feature
+
+A Discord test that cannot confirm the bot posts nothing either
+
+```text
+Each state reads the connect door's existing refusal words instead of its own ratified sentence: this slice asserts no refusal sentence, and the failing-check value's oracle reads all three word for word.
+```
+
+###### Obligations
+
+
+
+
+
+
+
+
+
+##### Covers
+
+P1
+
+```text
+A workspace with no Discord connection, or one whose saved bot token this Foundry can no longer open, reaches the Discord test door.
+```
+
+```text
+The page reads Discord is not connected on this workspace. Nothing was posted. in the first state and This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted. in the second, and nothing is posted in either.
+```
+
+```text
+An admin in either state is told why the test did not run, and nothing is posted to Discord.
+```
+
+##### Disposition
+
+NotTested
+
+```text
+Neither state puts a Test connection control on the page, because the control lives in the connected arm of the Discord section, so no scenario at the public port can choose it; the design states that neither outcome is observed by a slice oracle, as the Matrix test door's two are not, and the door's own closed six-outcome words test covers both.
+```
+
+the design owner of discord\-test\-connection
+
+##### Covers
+
+P1
+
+```text
+The saved bot fails its check: Discord refuses the token, or the bot is no longer in the stored server, or Discord gives no usable answer.
+```
+
+```text
+Each state reads its own ratified sentence and no other, and the add-bot link appears with the bot-not-in-server sentence and with no other sentence.
+```
+
+```text
+An admin whose check fails reads which of the three things is wrong, and is offered the add-bot link only when the bot must be added again.
+```
+
+##### Disposition
+
+NotTested
+
+```text
+This slice answers every outcome that is not the working one with the connect door's existing refusal words and carries no add-bot link, so no expected sentence of those arms is declared for it; the ratified refusal sentences and the link pairing are the next value's own delta and its oracle reads each of them.
+```
+
+the acceptance designer of the failing\-check value of discord\-test\-connection
+
+##### Covers
+
+P1
+
+```text
+The new Discord test door reads the workspace's saved Discord connection while every other workspace door keeps reading its own workspace.
+```
+
+```text
+Every foundry-app door still scopes each tenant-scoped store read by the resolved acting workspace and never by a workspace id taken from request input; the law runs over the whole crate, the new module included.
+```
+
+```text
+Nobody can read or test another workspace's Discord connection through the new door.
+```
+
+##### Disposition
+
+Tested
+
+xtask\/src\/check\_arch\.rs\:458
+
+LAYER 1e tenant\-scoping over every foundry\-app source file
+
+```text
+The door scopes its read by the acting workspace yet shows the notice to a member who is not an admin: the admin gate is the door's own uniform not-found answer, not this law.
+```
+
+###### Obligations
+
 
 ## Expectations
 

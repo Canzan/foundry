@@ -1,10 +1,115 @@
 {
+"acceptance": {
+"S1": [
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"still_passes_if": "F180",
+"test": "A connected Discord offers Test connection beside Disconnect Discord",
+"test_path": "crates/foundry-acceptance/tests/features/discord-integration-05-test-connection.feature"
+},
+"expected": "F178",
+"stimulus": "F177",
+"user_result": "F179"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L1",
+"L1/F77",
+"L2",
+"L2/F85"
+],
+"still_passes_if": "F184",
+"test": "Test connection reads that the Discord bot answers, names the server, and posts nothing",
+"test_path": "crates/foundry-acceptance/tests/features/discord-integration-05-test-connection.feature"
+},
+"expected": "F182",
+"stimulus": "F181",
+"user_result": "F183"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L1",
+"L1/F78",
+"L1/F79",
+"L1/F80",
+"L3",
+"L3/F92",
+"L3/F93",
+"L3/F94"
+],
+"still_passes_if": "F188",
+"test": "A Discord test that cannot confirm the bot posts nothing either",
+"test_path": "crates/foundry-acceptance/tests/features/discord-integration-05-test-connection.feature"
+},
+"expected": "F186",
+"stimulus": "F185",
+"user_result": "F187"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "NotTested",
+"owner": "the design owner of discord-test-connection",
+"reason": "F192"
+},
+"expected": "F190",
+"stimulus": "F189",
+"user_result": "F191"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "NotTested",
+"owner": "the acceptance designer of the failing-check value of discord-test-connection",
+"reason": "F196"
+},
+"expected": "F194",
+"stimulus": "F193",
+"user_result": "F195"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"T1"
+],
+"still_passes_if": "F200",
+"test": "LAYER 1e tenant-scoping over every foundry-app source file",
+"test_path": "xtask/src/check_arch.rs:458"
+},
+"expected": "F198",
+"stimulus": "F197",
+"user_result": "F199"
+}
+]
+},
 "counters": {
 "B": 6,
 "C": 1,
 "D": 11,
 "E": 7,
-"F": 176,
+"F": 200,
 "K": 8,
 "L": 3,
 "P": 2,
@@ -792,10 +897,34 @@
 "F174": "Every failing Test connection also leaves no trace in Discord: in the rejected-token, bot-removed, and no-answer cases alike, nothing is posted to the server.",
 "F175": "For the bot-removed and no-answer cases a user has no reliable way to observe Discord's own state at all, so absence of a post is inferred from a server the bot cannot read or a service that is not answering.",
 "F176": "The user confirmed on 2026-12-25: (1) with no Discord connection the test reads 'Discord is not connected on this workspace. Nothing was posted.' and with a saved token this Foundry cannot open it reads 'This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted.'; (2) a rate-limited Discord (HTTP 429) reads 'Foundry could not reach Discord. Nothing was posted.'; (3) a saved token that now answers a person reads the rejected-token sentence of P2; (4) the server name in both sentences is the one stored at connect.",
+"F177": "A workspace admin whose workspace is connected to the Discord server Foundry stored as Canzan Labs HQ opens the workspace integrations page.",
+"F178": "The Discord section offers a Test connection control immediately beside Disconnect Discord, and that control starts the check at the Discord test door.",
+"F179": "The admin can start the check of the saved bot from the same place where she would disconnect Discord.",
 "F18": "No formal model. No model for a Test connection posting nothing and reading the ratified words: there is no shared state, no multi-step protocol, no concurrency and no crash window; the outcome set is closed and finite, so a default-suite unit test over every arm plus the two acceptance oracles cover its transitions. Quint is on the path and is not needed here; TLC, Apalache and Agda are absent and no claim of this design needs them.",
+"F180": "The two controls are next to each other in the section yet read apart by a screen reader or wrapped onto two rows in a narrow window: the scenario reads the order of the section's controls, not the rendered layout.",
+"F181": "Priya, a workspace admin whose workspace is connected to the Discord server Foundry stored as Canzan Labs HQ with the bot's token, chooses Test connection in the Discord section of the workspace integrations page.",
+"F182": "The page comes back reading: Connection works. Foundry reached Discord and the bot answered as Foundry in Canzan Labs HQ. Nothing was posted. The bot name is the one Discord answered for the saved token on this check and the server name is the one stored at connect, each held to the step that set it up; Discord accepted no message, and nothing else about the workspace moved.",
+"F183": "The admin reads that the saved bot still works, which bot answered and which server it is in, and that the check posted nothing.",
+"F184": "Somebody renames the server in Discord after the connection was made and the sentence keeps the stored name: the owner accepted that on 2026-12-25, so the scenario holds the words to the stored name.",
+"F185": "With that same connection, Priya chooses Test connection once in each of three states: Discord refuses the saved bot token, the bot is no longer in the stored server, and Discord answers something Foundry has no rule for.",
+"F186": "Each state answers Priya on her workspace integrations page, Discord accepts no message, no page she reads carries Discord's own words, and the workspace's Discord connection is still there naming Canzan Labs HQ.",
+"F187": "A check that cannot confirm the bot still answers the admin on her own page, posts nothing to the server, keeps the connection, and never shows her Discord's own words.",
+"F188": "Each state reads the connect door's existing refusal words instead of its own ratified sentence: this slice asserts no refusal sentence, and the failing-check value's oracle reads all three word for word.",
+"F189": "A workspace with no Discord connection, or one whose saved bot token this Foundry can no longer open, reaches the Discord test door.",
 "F19": "The control sits inside the Discord section of the integrations page, next to Disconnect Discord, and posts to the Discord test path, so a workspace with both Matrix and Discord connected offers two distinct Test connection controls that an oracle tells apart by section and form action.",
+"F190": "The page reads Discord is not connected on this workspace. Nothing was posted. in the first state and This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted. in the second, and nothing is posted in either.",
+"F191": "An admin in either state is told why the test did not run, and nothing is posted to Discord.",
+"F192": "Neither state puts a Test connection control on the page, because the control lives in the connected arm of the Discord section, so no scenario at the public port can choose it; the design states that neither outcome is observed by a slice oracle, as the Matrix test door's two are not, and the door's own closed six-outcome words test covers both.",
+"F193": "The saved bot fails its check: Discord refuses the token, or the bot is no longer in the stored server, or Discord gives no usable answer.",
+"F194": "Each state reads its own ratified sentence and no other, and the add-bot link appears with the bot-not-in-server sentence and with no other sentence.",
+"F195": "An admin whose check fails reads which of the three things is wrong, and is offered the add-bot link only when the bot must be added again.",
+"F196": "This slice answers every outcome that is not the working one with the connect door's existing refusal words and carries no add-bot link, so no expected sentence of those arms is declared for it; the ratified refusal sentences and the link pairing are the next value's own delta and its oracle reads each of them.",
+"F197": "The new Discord test door reads the workspace's saved Discord connection while every other workspace door keeps reading its own workspace.",
+"F198": "Every foundry-app door still scopes each tenant-scoped store read by the resolved acting workspace and never by a workspace id taken from request input; the law runs over the whole crate, the new module included.",
+"F199": "Nobody can read or test another workspace's Discord connection through the new door.",
 "F2": "A workspace admin checks that the saved Discord bot still works, from the workspace integrations page, without posting anything",
 "F20": "FIXED by the owner on 2026-12-25: the four sentences read word for word as P1 and P2, the control sits beside Disconnect Discord, it shows only while Discord is connected, and the design follows the Matrix Test connection.",
+"F200": "The door scopes its read by the acting workspace yet shows the notice to a member who is not an admin: the admin gate is the door's own uniform not-found answer, not this law.",
 "F21": "The control is absent unless the page renders the connected Discord line, so it is absent with no connection and absent in the K-19 state where this Foundry cannot read the saved connection (Disconnect stays there as the repair).",
 "F22": "A test writes nothing and posts nothing: no message, no connection row, no audit record, no activity line, no rate-limit counter. Only GET /users/@me and GET /guilds/{server} are called.",
 "F23": "Input bounds: the door takes no field of its own, only the session cookie and the double-submit _csrf token. The server id and the bot token come from the stored row; the authority declares no bound on either, and the stored server name is TEXT NOT NULL with no length bound (migration 0030_integrations.sql), so the works and bot-not-in-server words interpolate a name of any length, HTML-escaped by askama.",
