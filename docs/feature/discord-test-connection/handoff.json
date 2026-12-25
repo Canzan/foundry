@@ -65,19 +65,6 @@
 ],
 "disposition": {
 "kind": "NotTested",
-"owner": "the design owner of discord-test-connection",
-"reason": "F192"
-},
-"expected": "F190",
-"stimulus": "F189",
-"user_result": "F191"
-},
-{
-"covers": [
-"P1"
-],
-"disposition": {
-"kind": "NotTested",
 "owner": "the acceptance designer of the failing-check value of discord-test-connection",
 "reason": "F196"
 },
@@ -101,6 +88,65 @@
 "expected": "F198",
 "stimulus": "F197",
 "user_result": "F199"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"still_passes_if": "F204",
+"test": "A workspace with no Discord connection is offered no Test connection",
+"test_path": "crates/foundry-acceptance/tests/features/discord-integration-05-test-connection.feature"
+},
+"expected": "F202",
+"stimulus": "F201",
+"user_result": "F203"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L1",
+"L1/F81"
+],
+"still_passes_if": "F208",
+"test": "A test with no Discord connection answers on the page and posts nothing",
+"test_path": "crates/foundry-acceptance/tests/features/discord-integration-05-test-connection.feature"
+},
+"expected": "F206",
+"stimulus": "F205",
+"user_result": "F207"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"still_passes_if": "F212",
+"test": "Only a workspace admin reaches the Discord test door",
+"test_path": "crates/foundry-acceptance/tests/features/discord-integration-05-test-connection.feature"
+},
+"expected": "F210",
+"stimulus": "F209",
+"user_result": "F211"
+},
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "NotTested",
+"owner": "the acceptance designer of discord-test-connection",
+"reason": "F216"
+},
+"expected": "F214",
+"stimulus": "F213",
+"user_result": "F215"
 }
 ]
 },
@@ -109,7 +155,7 @@
 "C": 1,
 "D": 11,
 "E": 7,
-"F": 200,
+"F": 216,
 "K": 8,
 "L": 3,
 "P": 2,
@@ -910,11 +956,7 @@
 "F186": "Each state answers Priya on her workspace integrations page, Discord accepts no message, no page she reads carries Discord's own words, and the workspace's Discord connection is still there naming Canzan Labs HQ.",
 "F187": "A check that cannot confirm the bot still answers the admin on her own page, posts nothing to the server, keeps the connection, and never shows her Discord's own words.",
 "F188": "Each state reads the connect door's existing refusal words instead of its own ratified sentence: this slice asserts no refusal sentence, and the failing-check value's oracle reads all three word for word.",
-"F189": "A workspace with no Discord connection, or one whose saved bot token this Foundry can no longer open, reaches the Discord test door.",
 "F19": "The control sits inside the Discord section of the integrations page, next to Disconnect Discord, and posts to the Discord test path, so a workspace with both Matrix and Discord connected offers two distinct Test connection controls that an oracle tells apart by section and form action.",
-"F190": "The page reads Discord is not connected on this workspace. Nothing was posted. in the first state and This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted. in the second, and nothing is posted in either.",
-"F191": "An admin in either state is told why the test did not run, and nothing is posted to Discord.",
-"F192": "Neither state puts a Test connection control on the page, because the control lives in the connected arm of the Discord section, so no scenario at the public port can choose it; the design states that neither outcome is observed by a slice oracle, as the Matrix test door's two are not, and the door's own closed six-outcome words test covers both.",
 "F193": "The saved bot fails its check: Discord refuses the token, or the bot is no longer in the stored server, or Discord gives no usable answer.",
 "F194": "Each state reads its own ratified sentence and no other, and the add-bot link appears with the bot-not-in-server sentence and with no other sentence.",
 "F195": "An admin whose check fails reads which of the three things is wrong, and is offered the add-bot link only when the bot must be added again.",
@@ -925,7 +967,23 @@
 "F2": "A workspace admin checks that the saved Discord bot still works, from the workspace integrations page, without posting anything",
 "F20": "FIXED by the owner on 2026-12-25: the four sentences read word for word as P1 and P2, the control sits beside Disconnect Discord, it shows only while Discord is connected, and the design follows the Matrix Test connection.",
 "F200": "The door scopes its read by the acting workspace yet shows the notice to a member who is not an admin: the admin gate is the door's own uniform not-found answer, not this law.",
+"F201": "A workspace admin whose workspace has no Discord connection opens the workspace integrations page.",
+"F202": "The Discord section offers no Test connection control at all, and the workspace still has no Discord connection.",
+"F203": "Nobody is offered a check of a bot that was never saved.",
+"F204": "The control is rendered but hidden by styling: the scenario reads the section's controls, so a control that is present and merely invisible fails it, while one that is absent passes.",
+"F205": "A workspace admin whose workspace has no Discord connection reaches the Discord test door.",
+"F206": "The door answers her on the workspace integrations page, Discord accepts no message, and the workspace still has no Discord connection.",
+"F207": "An admin with nothing connected is answered on her own page and nothing is posted to Discord.",
+"F208": "The page answers with the connect door's existing refusal words instead of the ratified not-connected sentence: this slice declares no sentence for that arm, and the failing-check value's oracle reads the ratified copy.",
+"F209": "A member of the workspace who is not an admin submits a Discord connection test for the workspace.",
 "F21": "The control is absent unless the page renders the connected Discord line, so it is absent with no connection and absent in the K-19 state where this Foundry cannot read the saved connection (Disconnect stays there as the repair).",
+"F210": "She gets the same not-found page any unknown address gets, Discord accepts no message, and the workspace's Discord connection is still there naming Canzan Labs HQ.",
+"F211": "Only a workspace admin can test the workspace's Discord bot; a member learns nothing about it and changes nothing.",
+"F212": "A signed-out visitor is sent to sign in rather than answered the not-found page: the scenario reads the two members of this workspace who may not test it, as the other two Discord doors are read.",
+"F213": "The sealing key changes between the page render and the test, so this Foundry can no longer open the saved bot token when the test arrives.",
+"F214": "The page reads This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted., and nothing is posted.",
+"F215": "An admin whose Foundry can no longer open the saved token is told the test did not run, and nothing is posted.",
+"F216": "The design states it: the control is absent in that state, so only a sealing-key change between the page render and the POST reaches this outcome, and no scenario covers that race (the Matrix test door has the same gap). The door's own closed six-outcome words test covers the sentence.",
 "F22": "A test writes nothing and posts nothing: no message, no connection row, no audit record, no activity line, no rate-limit counter. Only GET /users/@me and GET /guilds/{server} are called.",
 "F23": "Input bounds: the door takes no field of its own, only the session cookie and the double-submit _csrf token. The server id and the bot token come from the stored row; the authority declares no bound on either, and the stored server name is TEXT NOT NULL with no length bound (migration 0030_integrations.sql), so the works and bot-not-in-server words interpolate a name of any length, HTML-escaped by askama.",
 "F24": "Out of scope, by the owner: no CLI form of Test connection and no change to the route-level Send test. The operator command foundry integrations discord test keeps its present output.",

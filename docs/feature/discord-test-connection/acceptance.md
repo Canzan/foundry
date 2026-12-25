@@ -113,32 +113,6 @@ Each state reads the connect door's existing refusal words instead of its own ra
 P1
 
 ```text
-A workspace with no Discord connection, or one whose saved bot token this Foundry can no longer open, reaches the Discord test door.
-```
-
-```text
-The page reads Discord is not connected on this workspace. Nothing was posted. in the first state and This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted. in the second, and nothing is posted in either.
-```
-
-```text
-An admin in either state is told why the test did not run, and nothing is posted to Discord.
-```
-
-##### Disposition
-
-NotTested
-
-```text
-Neither state puts a Test connection control on the page, because the control lives in the connected arm of the Discord section, so no scenario at the public port can choose it; the design states that neither outcome is observed by a slice oracle, as the Matrix test door's two are not, and the door's own closed six-outcome words test covers both.
-```
-
-the design owner of discord\-test\-connection
-
-##### Covers
-
-P1
-
-```text
 The saved bot fails its check: Discord refuses the token, or the bot is no longer in the stored server, or Discord gives no usable answer.
 ```
 
@@ -190,6 +164,128 @@ The door scopes its read by the acting workspace yet shows the notice to a membe
 
 ###### Obligations
 
+
+##### Covers
+
+P1
+
+```text
+A workspace admin whose workspace has no Discord connection opens the workspace integrations page.
+```
+
+```text
+The Discord section offers no Test connection control at all, and the workspace still has no Discord connection.
+```
+
+```text
+Nobody is offered a check of a bot that was never saved.
+```
+
+##### Disposition
+
+Tested
+
+crates\/foundry\-acceptance\/tests\/features\/discord\-integration\-05\-test\-connection\.feature
+
+A workspace with no Discord connection is offered no Test connection
+
+```text
+The control is rendered but hidden by styling: the scenario reads the section's controls, so a control that is present and merely invisible fails it, while one that is absent passes.
+```
+
+###### Obligations
+
+None.
+
+##### Covers
+
+P1
+
+```text
+A workspace admin whose workspace has no Discord connection reaches the Discord test door.
+```
+
+```text
+The door answers her on the workspace integrations page, Discord accepts no message, and the workspace still has no Discord connection.
+```
+
+```text
+An admin with nothing connected is answered on her own page and nothing is posted to Discord.
+```
+
+##### Disposition
+
+Tested
+
+crates\/foundry\-acceptance\/tests\/features\/discord\-integration\-05\-test\-connection\.feature
+
+A test with no Discord connection answers on the page and posts nothing
+
+```text
+The page answers with the connect door's existing refusal words instead of the ratified not-connected sentence: this slice declares no sentence for that arm, and the failing-check value's oracle reads the ratified copy.
+```
+
+###### Obligations
+
+
+
+##### Covers
+
+P1
+
+```text
+A member of the workspace who is not an admin submits a Discord connection test for the workspace.
+```
+
+```text
+She gets the same not-found page any unknown address gets, Discord accepts no message, and the workspace's Discord connection is still there naming Canzan Labs HQ.
+```
+
+```text
+Only a workspace admin can test the workspace's Discord bot; a member learns nothing about it and changes nothing.
+```
+
+##### Disposition
+
+Tested
+
+crates\/foundry\-acceptance\/tests\/features\/discord\-integration\-05\-test\-connection\.feature
+
+Only a workspace admin reaches the Discord test door
+
+```text
+A signed-out visitor is sent to sign in rather than answered the not-found page: the scenario reads the two members of this workspace who may not test it, as the other two Discord doors are read.
+```
+
+###### Obligations
+
+None.
+
+##### Covers
+
+P1
+
+```text
+The sealing key changes between the page render and the test, so this Foundry can no longer open the saved bot token when the test arrives.
+```
+
+```text
+The page reads This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted., and nothing is posted.
+```
+
+```text
+An admin whose Foundry can no longer open the saved token is told the test did not run, and nothing is posted.
+```
+
+##### Disposition
+
+NotTested
+
+```text
+The design states it: the control is absent in that state, so only a sealing-key change between the page render and the POST reaches this outcome, and no scenario covers that race (the Matrix test door has the same gap). The door's own closed six-outcome words test covers the sentence.
+```
+
+the acceptance designer of discord\-test\-connection
 
 ## Expectations
 

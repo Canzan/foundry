@@ -1306,7 +1306,7 @@ async fn then_cli_refused(world: &mut FoundryWorld) {
     }
 }
 
-// =========================================================================== S5: test connection
+// ====================================================== S1: the Test connection door
 
 /// The admin's Test connection door
 /// (`docs/feature/discord-test-connection/architecture.md`, D1).
@@ -1330,6 +1330,33 @@ async fn when_test_connection(world: &mut FoundryWorld) {
     let answer = eip::post(world, "Priya", &action, &[], true).await;
     let answer = eip::follow(world, "Priya", answer).await;
     world.eip.when_answer = Some(answer);
+}
+
+/// A member who may not test the connection, at the same door Priya uses.
+#[when(regex = r"^(Lena|Marco) submits a Discord connection test for Canzan Labs$")]
+async fn when_other_tests(world: &mut FoundryWorld, who: String) {
+    eip::capture_before(world).await;
+    let answer = eip::post(world, &who, TEST, &[], true).await;
+    let answer = eip::follow(world, &who, answer).await;
+    world.eip.when_answer = Some(answer);
+}
+
+#[then(regex = r"^the Discord section offers Priya no Test connection control$")]
+async fn then_test_not_offered(world: &mut FoundryWorld) {
+    let page = eip::get(world, "Priya", eip::WORKSPACE_INTEGRATIONS).await;
+    let controls = discord_controls(&page.body);
+    let labels: Vec<String> = controls.iter().map(|(label, _)| label.clone()).collect();
+    let offered = controls
+        .iter()
+        .any(|(label, target)| label == "Test connection" || target == TEST);
+    assert!(
+        !offered,
+        "WHAT: the Discord section offers a Test connection control with no Discord connected; \
+         it offers {labels:?}. \
+         WHY: there is no saved bot to check, so the control shows only while Discord is \
+         connected (the user's ratified rule). \
+         HOW: render the control inside the connected arm of the section only"
+    );
 }
 
 #[then(
