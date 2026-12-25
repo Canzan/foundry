@@ -131,3 +131,13 @@ Feature: A workspace admin connects Foundry's Discord bot to the workspace's ser
       | key                          | offer |
       | the Foundry Slack app set up | a     |
       | no secrets key               | no    |
+
+  # The server ID lives behind two Discord menus an admin may never have opened:
+  # Developer Mode under User Settings > Advanced, then the server's own menu.
+  # The form names each menu as Discord labels it, so she can follow it click
+  # by click.
+  Scenario: The Discord connect form says where in Discord the server ID is
+    Given the instance has the Foundry Slack app set up
+    When Priya opens the workspace integrations page
+    Then the Discord steps tell Priya to turn on Developer Mode in User Settings, Advanced
+    And the Discord steps tell Priya to right-click the server name and choose Copy Server Info, then Copy Server ID

@@ -12,6 +12,9 @@ minor-version breaking changes, flagged with a `BREAKING` heading.
 - **The new-route buttons on a project's integrations page** (New route, New
   Matrix route, New Discord route) stand apart as separate buttons, with no
   underline and room before the route list, instead of clumped together.
+- **The Discord connect steps** say where to find the server ID: turn on
+  Developer Mode in User Settings, Advanced, then right-click the server's
+  name and choose Copy Server Info, then Copy Server ID.
 
 ## [v0.29.0] - 2026-12-24
 

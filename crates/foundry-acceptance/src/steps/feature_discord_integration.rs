@@ -304,6 +304,58 @@ async fn then_connect_offered(world: &mut FoundryWorld) {
     );
 }
 
+/// The words of the Discord connect form's steps, one line per step.
+async fn discord_steps(world: &mut FoundryWorld) -> (String, String) {
+    let page = eip::get(world, "Priya", eip::WORKSPACE_INTEGRATIONS).await;
+    let seen = eip::text(&page);
+    (seen, tm::describe(&page))
+}
+
+fn assert_discord_steps_name(seen: &str, page: &str, words: &[&str], why: &str) {
+    let missing: Vec<&str> = words
+        .iter()
+        .copied()
+        .filter(|w| !seen.contains(w))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "WHAT: the Discord connect steps do not name {missing:?}. WHY: {why} \
+         HOW: name each Discord menu as Discord labels it; {page}"
+    );
+}
+
+#[then(
+    regex = r"^the Discord steps tell Priya to turn on Developer Mode in User Settings, Advanced$"
+)]
+async fn then_steps_name_developer_mode(world: &mut FoundryWorld) {
+    let (seen, page) = discord_steps(world).await;
+    assert_discord_steps_name(
+        &seen,
+        &page,
+        &["User Settings", "Advanced", "Developer Mode"],
+        "Developer Mode sits under User Settings > Advanced, and an admin who has never \
+         opened it cannot copy the server ID.",
+    );
+}
+
+#[then(
+    regex = r"^the Discord steps tell Priya to right-click the server name and choose Copy Server Info, then Copy Server ID$"
+)]
+async fn then_steps_name_copy_server_id(world: &mut FoundryWorld) {
+    let (seen, page) = discord_steps(world).await;
+    assert_discord_steps_name(
+        &seen,
+        &page,
+        &[
+            "Right-click your server's name",
+            "Copy Server Info",
+            "Copy Server ID",
+        ],
+        "Discord hides Copy Server ID inside the Copy Server Info submenu of the server's \
+         right-click menu.",
+    );
+}
+
 #[then(regex = r"^Priya is offered (no|a) Discord connect form$")]
 async fn then_connect_form(world: &mut FoundryWorld, offer: String) {
     let page = eip::get(world, "Priya", eip::WORKSPACE_INTEGRATIONS).await;
