@@ -1,5 +1,6 @@
-//! discord-integration step definitions, slices S1-S4
-//! (`tests/features/discord-integration-0{1..4}-*.feature`, DISTILL
+//! discord-integration step definitions, slices S1-S4, and the Test connection
+//! door of discord-test-connection
+//! (`tests/features/discord-integration-0{1..6}-*.feature`, DISTILL
 //! 2026-12-22; ADR-EIP-008, docs/feature/discord-integration/architecture.md).
 //!
 //! The steps reuse the external-integration-plugins driver
@@ -211,19 +212,31 @@ async fn then_add_bot_link(world: &mut FoundryWorld) {
         .when_answer
         .clone()
         .expect("the When connected Discord");
-    let links = hrefs(&answer.body);
-    let wanted: Vec<&String> = links
-        .iter()
-        .filter(|h| h.contains("discord.com/oauth2/authorize"))
-        .collect();
+    let links = add_bot_links(&answer.body);
     assert!(
-        !wanted.is_empty(),
+        !links.is_empty(),
         "WHAT: the refusal offers no add-bot link. \
          WHY: K-D3 tells the admin to add the bot with the link below (ADR-EIP-008 d2). \
          HOW: build the authorize URL from the application id; {}",
         tm::describe(&answer)
     );
-    for link in wanted {
+    assert_add_bot_link(&links);
+}
+
+/// Every add-bot link a page offers, in the order a person reads them.
+fn add_bot_links(body: &str) -> Vec<String> {
+    hrefs(body)
+        .into_iter()
+        .filter(|href| href.contains("discord.com/oauth2/authorize"))
+        .collect()
+}
+
+/// The rule every add-bot link obeys, at whichever Discord door offers it: it
+/// installs THIS Foundry's application and asks for exactly View Channel and
+/// Send Messages (ADR-EIP-008 d2's K-D3).
+fn assert_add_bot_link(links: &[String]) {
+    let only_what_it_needs = (dc::VIEW_CHANNEL | dc::SEND_MESSAGES).to_string();
+    for link in links {
         assert!(
             link.contains(&format!("client_id={}", dc::APP_ID)),
             "WHAT: the add-bot link names no application id. \
@@ -233,12 +246,12 @@ async fn then_add_bot_link(world: &mut FoundryWorld) {
         let permissions = query_of(link, "permissions");
         assert_eq!(
             permissions.as_deref(),
-            Some("3072"),
-            "WHAT: the add-bot link asks for {permissions:?}, not exactly 3072. \
-             WHY: 3072 is View Channel plus Send Messages and nothing else — the bits \
-             discord_can_post reads (ADR-EIP-008 d2); a link that asks for more makes the \
+            Some(only_what_it_needs.as_str()),
+            "WHAT: the add-bot link asks for {permissions:?}, not exactly {only_what_it_needs}. \
+             WHY: {only_what_it_needs} is View Channel plus Send Messages and nothing else — the \
+             bits discord_can_post reads (ADR-EIP-008 d2); a link that asks for more makes the \
              admin grant more than Foundry needs. \
-             HOW: ask for permissions=3072; the link reads {link}"
+             HOW: ask for permissions={only_what_it_needs}; the link reads {link}"
         );
         assert!(
             link.contains("scope=bot"),
@@ -1474,6 +1487,121 @@ async fn then_test_no_raw_text(world: &mut FoundryWorld) {
             seen.path,
             tm::describe(&seen)
         );
+    }
+}
+
+// ========================================== S2: the words a failing check reads
+
+/// Every sentence one Test connection can read, in the copy the user ratified
+/// on 2026-12-25, with the bot the double answers for the saved token and the
+/// server stored at connect filled in. The set is closed, so a scenario can
+/// read one of these and hold the door to it: any other one on the page is the
+/// door answering the wrong outcome.
+fn test_sentences() -> Vec<String> {
+    vec![
+        format!(
+            "Connection works. Foundry reached Discord and the bot answered as {} in {}. \
+             Nothing was posted.",
+            dc::BOT_NAME,
+            dc::SERVER_NAME
+        ),
+        "Discord did not accept the saved bot token. Replace the token to fix it. \
+         Nothing was posted."
+            .to_string(),
+        format!(
+            "The bot is not in {}. Add it with the link below. Nothing was posted.",
+            dc::SERVER_NAME
+        ),
+        "Foundry could not reach Discord. Nothing was posted.".to_string(),
+        "Discord is not connected on this workspace. Nothing was posted.".to_string(),
+        "This Foundry cannot open the saved Discord bot token, so the test did not run. \
+         Nothing was posted."
+            .to_string(),
+    ]
+}
+
+/// The connect form's own words: a test saves nothing, so none of them belongs
+/// on a page a test answers (ADR-EIP-008 d2's K-D1, K-D2, K-D3).
+const CONNECT_WORDS: [&str; 5] = [
+    "Nothing was saved.",
+    "Discord did not accept this token",
+    "The bot is not in that server. Add it with the link below",
+    "That token belongs to a person, not a bot.",
+    "Discord was not connected. Nothing changed.",
+];
+
+/// The sentence Priya reads, and the proof that it is the only one of its kind
+/// on the page: no other outcome's sentence, none of the connect form's words,
+/// and no identifier of Discord's where a name belongs.
+#[then(regex = r#"^Priya reads "([^"]+)" and no other sentence the Discord test can answer$"#)]
+async fn then_reads_only_that_sentence(world: &mut FoundryWorld, wanted: String) {
+    let every = test_sentences();
+    assert!(
+        every.contains(&wanted),
+        "the scenario reads one of the ratified Test connection sentences, not {wanted:?}"
+    );
+    eip::then_reads(world, "Priya", &wanted);
+    let seen = eip::text(&when_answer(world));
+    for other in every.iter().filter(|sentence| **sentence != wanted) {
+        assert!(
+            !seen.contains(other.as_str()),
+            "WHAT: the page reads {other:?} beside the sentence of this outcome. \
+             WHY: one check has one outcome, and the admin must read which thing is wrong, \
+             not two things at once. \
+             HOW: answer with the words of the outcome the check reached and nothing else; \
+             the page reads {seen:?}"
+        );
+    }
+    for words in CONNECT_WORDS {
+        assert!(
+            !seen.contains(words),
+            "WHAT: the page answers the test with the connect form's words {words:?}. \
+             WHY: a test saves nothing, so it never says nothing was saved; it says nothing \
+             was posted, in the words the user ratified for the test. \
+             HOW: give the test door its own sentences; the page reads {seen:?}"
+        );
+    }
+    for id in [dc::SERVER_ID, dc::APP_ID, dc::BOT_USER_ID] {
+        assert!(
+            !seen.contains(id),
+            "WHAT: the page carries the identifier {id:?}. \
+             WHY: a person reads the server's name, the one stored at connect, never Discord's \
+             ids. \
+             HOW: fill the sentence from the stored server name; the page reads {seen:?}"
+        );
+    }
+}
+
+/// The add-bot link belongs to one outcome only: the admin is offered it where
+/// adding the bot again is the repair, and nowhere else.
+#[then(regex = r"^Priya is offered (an|no) add-bot link under the Discord test notice$")]
+async fn then_test_add_bot_link(world: &mut FoundryWorld, offer: String) {
+    let answer = when_answer(world);
+    let in_section = add_bot_links(&discord_section_html(&answer.body));
+    let anywhere = add_bot_links(&answer.body);
+    match offer.as_str() {
+        "an" => {
+            assert!(
+                !in_section.is_empty(),
+                "WHAT: the Discord section offers Priya no add-bot link. \
+                 WHY: the sentence tells her to add the bot with the link below, so the link \
+                 must be there to follow. \
+                 HOW: carry the add-bot link for the saved bot's application with this \
+                 outcome's words; {}",
+                tm::describe(&answer)
+            );
+            assert_add_bot_link(&in_section);
+        }
+        _ => assert!(
+            anywhere.is_empty(),
+            "WHAT: the page offers {} add-bot link(s) under this outcome's sentence: \
+             {anywhere:?}. \
+             WHY: adding the bot repairs nothing here, and a link that invites the admin to \
+             install the bot again sends her after the wrong repair. \
+             HOW: carry the link with the bot-not-in-server outcome alone; {}",
+            anywhere.len(),
+            tm::describe(&answer)
+        ),
     }
 }
 

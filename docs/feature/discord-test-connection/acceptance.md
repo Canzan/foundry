@@ -287,6 +287,213 @@ The design states it: the control is absent in that state, so only a sealing-key
 
 the acceptance designer of discord\-test\-connection
 
+### S2
+
+##### Covers
+
+P2
+
+```text
+Priya, a workspace admin whose workspace is connected to Discord with the saved bot token, chooses Test connection in the Discord section after Discord has stopped accepting that token.
+```
+
+```text
+The page comes back reading: Discord did not accept the saved bot token. Replace the token to fix it. Nothing was posted. - that sentence and no other sentence this test can answer, none of the connect form's own words, no add-bot link anywhere on the page, no message accepted by Discord, and none of Discord's own words.
+```
+
+```text
+The admin reads that the saved token is the thing to replace, is not sent after another repair, and knows the check posted nothing.
+```
+
+##### Disposition
+
+Tested
+
+crates\/foundry\-acceptance\/tests\/features\/discord\-integration\-06\-test\-connection\-refusals\.feature
+
+A Discord test that cannot confirm the bot says why\: the bot\'s token has been revoked in Discord
+
+```text
+A saved token that now answers a person reads this same sentence: the owner accepted that on 2026-12-25 because the repair is the same, so no scenario separates the two.
+```
+
+###### Obligations
+
+
+
+
+
+
+
+##### Covers
+
+P2
+
+```text
+With that same saved connection, Priya chooses Test connection after the Foundry bot has been taken out of the stored Discord server.
+```
+
+```text
+The page comes back reading: The bot is not in Canzan Labs HQ. Add it with the link below. Nothing was posted. - with the server name stored at connect and none of Discord's ids, and the Discord section offers the add-bot link for the saved bot's application asking for exactly View Channel and Send Messages; no other sentence of this test, no message accepted by Discord, and none of Discord's own words.
+```
+
+```text
+The admin reads which server the bot is missing from and can add it again from the link on that page, knowing nothing was posted.
+```
+
+##### Disposition
+
+Tested
+
+crates\/foundry\-acceptance\/tests\/features\/discord\-integration\-06\-test\-connection\-refusals\.feature
+
+A Discord test that cannot confirm the bot says why\: the Foundry bot is not in that Discord server
+
+```text
+Somebody renames the server in Discord after the connection was made and the sentence keeps the stored name: the owner accepted that on 2026-12-25, so the scenario holds the words to the stored name.
+```
+
+###### Obligations
+
+
+
+
+
+
+
+##### Covers
+
+P2
+
+```text
+With that same saved connection, Priya chooses Test connection while Discord answers something Foundry has no rule for.
+```
+
+```text
+The page comes back reading: Foundry could not reach Discord. Nothing was posted. - with nothing said about the token or the bot's membership, no add-bot link anywhere on the page, no message accepted by Discord, and none of Discord's own words.
+```
+
+```text
+The admin reads that Discord did not answer, is not told to replace a token that may still be good, and knows nothing was posted.
+```
+
+##### Disposition
+
+Tested
+
+crates\/foundry\-acceptance\/tests\/features\/discord\-integration\-06\-test\-connection\-refusals\.feature
+
+A Discord test that cannot confirm the bot says why\: the Discord server answers with something Foundry has no rule for
+
+```text
+A rate-limited Discord reads this same sentence although Discord did answer: the owner accepted that on 2026-12-25, so no scenario separates the two.
+```
+
+###### Obligations
+
+
+
+
+
+
+
+##### Covers
+
+P2
+
+```text
+A workspace admin whose workspace has no Discord connection chooses Test connection at the Discord test door.
+```
+
+```text
+The page comes back reading: Discord is not connected on this workspace. Nothing was posted. - that sentence and no other sentence this test can answer, none of the connect form's own words, and no add-bot link anywhere on the page.
+```
+
+```text
+An admin with nothing connected reads that there is no bot to check, and is not invited to install a bot she never saved.
+```
+
+##### Disposition
+
+Tested
+
+crates\/foundry\-acceptance\/tests\/features\/discord\-integration\-06\-test\-connection\-refusals\.feature
+
+A Discord test with nothing connected says so and offers no add\-bot link
+
+```text
+The page answers the sentence yet asks Discord something first: the door reads the saved connection before anything else, and the first value's oracle reads that this arm posts nothing.
+```
+
+###### Obligations
+
+
+
+##### Covers
+
+P2
+
+```text
+The Discord test door is changed to answer the ratified failing-check sentences while every other workspace door keeps reading its own workspace.
+```
+
+```text
+Every foundry-app door still scopes each tenant-scoped store read by the resolved acting workspace and never by a workspace id taken from request input; the law runs over the whole crate, the changed module included.
+```
+
+```text
+Nobody can read or test another workspace's Discord connection through the door that now carries the new words.
+```
+
+##### Disposition
+
+Tested
+
+xtask\/src\/check\_arch\.rs\:458
+
+LAYER 1e tenant\-scoping over every foundry\-app source file
+
+```text
+The door changes only its words and reads the same connection row, so the law would pass even if the words were wrong: the three scenarios above read the words.
+```
+
+###### Obligations
+
+
+##### Covers
+
+P2
+
+```text
+The sealing key changes between the page render and the test, so this Foundry can no longer open the saved bot token when the test arrives.
+```
+
+```text
+The outcome reads: This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted. - with no add-bot link, and nothing is posted.
+```
+
+```text
+An admin whose Foundry can no longer open the saved token is told the test did not run and that nothing was posted, and is not sent after the add-bot link.
+```
+
+##### Disposition
+
+Tested
+
+crates\/foundry\-app\/src\/integrations\/handlers\/discord\_test\.rs
+
+the door\'s own closed\-outcome words test over every Test connection outcome
+
+```text
+No page a person reads drives this outcome: only a sealing-key change between the page render and the POST reaches it, so the words are read at the door's own closed outcome set and not through the integrations page.
+```
+
+###### Obligations
+
+
+
+
+
 ## Expectations
 
 ### Rows

@@ -148,6 +148,129 @@
 "stimulus": "F213",
 "user_result": "F215"
 }
+],
+"S2": [
+{
+"covers": [
+"P2"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L1",
+"L1/F78",
+"L2",
+"L2/F86",
+"L3",
+"L3/F92"
+],
+"still_passes_if": "F220",
+"test": "A Discord test that cannot confirm the bot says why: the bot's token has been revoked in Discord",
+"test_path": "crates/foundry-acceptance/tests/features/discord-integration-06-test-connection-refusals.feature"
+},
+"expected": "F218",
+"stimulus": "F217",
+"user_result": "F219"
+},
+{
+"covers": [
+"P2"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L1",
+"L1/F79",
+"L2",
+"L2/F87",
+"L3",
+"L3/F93"
+],
+"still_passes_if": "F184",
+"test": "A Discord test that cannot confirm the bot says why: the Foundry bot is not in that Discord server",
+"test_path": "crates/foundry-acceptance/tests/features/discord-integration-06-test-connection-refusals.feature"
+},
+"expected": "F222",
+"stimulus": "F221",
+"user_result": "F223"
+},
+{
+"covers": [
+"P2"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L1",
+"L1/F80",
+"L2",
+"L2/F88",
+"L3",
+"L3/F94"
+],
+"still_passes_if": "F227",
+"test": "A Discord test that cannot confirm the bot says why: the Discord server answers with something Foundry has no rule for",
+"test_path": "crates/foundry-acceptance/tests/features/discord-integration-06-test-connection-refusals.feature"
+},
+"expected": "F225",
+"stimulus": "F224",
+"user_result": "F226"
+},
+{
+"covers": [
+"P2"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L2",
+"L2/F89"
+],
+"still_passes_if": "F231",
+"test": "A Discord test with nothing connected says so and offers no add-bot link",
+"test_path": "crates/foundry-acceptance/tests/features/discord-integration-06-test-connection-refusals.feature"
+},
+"expected": "F229",
+"stimulus": "F228",
+"user_result": "F230"
+},
+{
+"covers": [
+"P2"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"T1"
+],
+"still_passes_if": "F235",
+"test": "LAYER 1e tenant-scoping over every foundry-app source file",
+"test_path": "xtask/src/check_arch.rs:458"
+},
+"expected": "F233",
+"stimulus": "F232",
+"user_result": "F234"
+},
+{
+"covers": [
+"P2"
+],
+"disposition": {
+"kind": "Tested",
+"obligations": [
+"L1",
+"L1/F82",
+"L2",
+"L2/F89"
+],
+"still_passes_if": "F238",
+"test": "the door's own closed-outcome words test over every Test connection outcome",
+"test_path": "crates/foundry-app/src/integrations/handlers/discord_test.rs"
+},
+"expected": "F236",
+"stimulus": "F213",
+"user_result": "F237"
+}
 ]
 },
 "counters": {
@@ -155,7 +278,7 @@
 "C": 1,
 "D": 11,
 "E": 7,
-"F": 216,
+"F": 238,
 "K": 8,
 "L": 3,
 "P": 2,
@@ -984,8 +1107,30 @@
 "F214": "The page reads This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted., and nothing is posted.",
 "F215": "An admin whose Foundry can no longer open the saved token is told the test did not run, and nothing is posted.",
 "F216": "The design states it: the control is absent in that state, so only a sealing-key change between the page render and the POST reaches this outcome, and no scenario covers that race (the Matrix test door has the same gap). The door's own closed six-outcome words test covers the sentence.",
+"F217": "Priya, a workspace admin whose workspace is connected to Discord with the saved bot token, chooses Test connection in the Discord section after Discord has stopped accepting that token.",
+"F218": "The page comes back reading: Discord did not accept the saved bot token. Replace the token to fix it. Nothing was posted. - that sentence and no other sentence this test can answer, none of the connect form's own words, no add-bot link anywhere on the page, no message accepted by Discord, and none of Discord's own words.",
+"F219": "The admin reads that the saved token is the thing to replace, is not sent after another repair, and knows the check posted nothing.",
 "F22": "A test writes nothing and posts nothing: no message, no connection row, no audit record, no activity line, no rate-limit counter. Only GET /users/@me and GET /guilds/{server} are called.",
+"F220": "A saved token that now answers a person reads this same sentence: the owner accepted that on 2026-12-25 because the repair is the same, so no scenario separates the two.",
+"F221": "With that same saved connection, Priya chooses Test connection after the Foundry bot has been taken out of the stored Discord server.",
+"F222": "The page comes back reading: The bot is not in Canzan Labs HQ. Add it with the link below. Nothing was posted. - with the server name stored at connect and none of Discord's ids, and the Discord section offers the add-bot link for the saved bot's application asking for exactly View Channel and Send Messages; no other sentence of this test, no message accepted by Discord, and none of Discord's own words.",
+"F223": "The admin reads which server the bot is missing from and can add it again from the link on that page, knowing nothing was posted.",
+"F224": "With that same saved connection, Priya chooses Test connection while Discord answers something Foundry has no rule for.",
+"F225": "The page comes back reading: Foundry could not reach Discord. Nothing was posted. - with nothing said about the token or the bot's membership, no add-bot link anywhere on the page, no message accepted by Discord, and none of Discord's own words.",
+"F226": "The admin reads that Discord did not answer, is not told to replace a token that may still be good, and knows nothing was posted.",
+"F227": "A rate-limited Discord reads this same sentence although Discord did answer: the owner accepted that on 2026-12-25, so no scenario separates the two.",
+"F228": "A workspace admin whose workspace has no Discord connection chooses Test connection at the Discord test door.",
+"F229": "The page comes back reading: Discord is not connected on this workspace. Nothing was posted. - that sentence and no other sentence this test can answer, none of the connect form's own words, and no add-bot link anywhere on the page.",
 "F23": "Input bounds: the door takes no field of its own, only the session cookie and the double-submit _csrf token. The server id and the bot token come from the stored row; the authority declares no bound on either, and the stored server name is TEXT NOT NULL with no length bound (migration 0030_integrations.sql), so the works and bot-not-in-server words interpolate a name of any length, HTML-escaped by askama.",
+"F230": "An admin with nothing connected reads that there is no bot to check, and is not invited to install a bot she never saved.",
+"F231": "The page answers the sentence yet asks Discord something first: the door reads the saved connection before anything else, and the first value's oracle reads that this arm posts nothing.",
+"F232": "The Discord test door is changed to answer the ratified failing-check sentences while every other workspace door keeps reading its own workspace.",
+"F233": "Every foundry-app door still scopes each tenant-scoped store read by the resolved acting workspace and never by a workspace id taken from request input; the law runs over the whole crate, the changed module included.",
+"F234": "Nobody can read or test another workspace's Discord connection through the door that now carries the new words.",
+"F235": "The door changes only its words and reads the same connection row, so the law would pass even if the words were wrong: the three scenarios above read the words.",
+"F236": "The outcome reads: This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted. - with no add-bot link, and nothing is posted.",
+"F237": "An admin whose Foundry can no longer open the saved token is told the test did not run and that nothing was posted, and is not sent after the add-bot link.",
+"F238": "No page a person reads drives this outcome: only a sealing-key change between the page render and the POST reaches it, so the words are read at the door's own closed outcome set and not through the integrations page.",
 "F24": "Out of scope, by the owner: no CLI form of Test connection and no change to the route-level Send test. The operator command foundry integrations discord test keeps its present output.",
 "F25": "No page and no notice carries Discord's own words (ADR-EIP-001 d1): every sentence comes from Foundry's constants, and the acceptance double marks its refusal bodies with a raw-text sentinel that must appear nowhere on the page.",
 "F26": "Test budget: both oracles run in the default lane with the in-process Discord double and no container, inside the per-test default budget and this feature's share of the 300 s default suite; the six-arm words test is a pure unit test. No derogation is requested.",
