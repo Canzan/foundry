@@ -728,6 +728,89 @@ dl.t-detail dd{margin:0;color:var(--ink)}
 
 <h2>Examination</h2>
 
+<h3>E1</h3>
+
+<p>met</p>
+
+<h4>Observations</h4>
+
+<pre><code>Page capture, state discord-connected, GET workspace/integrations as Priya (workspace admin, Discord connected to Canzan Labs HQ): the Discord section reads &quot;Canzan Labs HQ by Priya Raman  Disconnect Discord&quot; immediately followed by the control &quot;Test connection&quot;, which is the submit button of the form POST /workspace/integrations/discord/test. No other control stands between them; Disconnect Discord is the link /workspace/integrations/discord/disconnect.
+</code></pre>
+
+<h3>E2</h3>
+
+<p>met</p>
+
+<h4>Observations</h4>
+
+<pre><code>POST workspace/integrations/discord/test as Priya with the stand-in Discord answering: HTTP 200, and the page carries the single notice &quot;Connection works. Foundry reached Discord and the bot answered as Foundry in Canzan Labs HQ. Nothing was posted.&quot; The bot name Foundry and the server name Canzan Labs HQ are words, not identifiers; the stored server id 4100000000111222333 appears nowhere on the page. The Discord ledger for that submission shows GET /api/v10/users/@me -&gt; 200 (a bot: Foundry) and GET /api/v10/guilds/4100000000111222333 -&gt; 200 (Canzan Labs HQ), so the bot name was read back from Discord during this check.
+</code></pre>
+
+<h3>E3</h3>
+
+<p>met</p>
+
+<h4>Observations</h4>
+
+<pre><code>Discord ledger before and after the six page tests: the stand-in had received 9 requests before them, of which number 9 was the pre-existing route delivery POST /api/v10/channels/C0DEVLOG00000000001/messages from the seeded state. The six Test connection submissions produced only requests 10 to 20, every one of them a GET (/users/@me, /guilds/4100000000111222333, /guilds/4100000000111222333/members/4100000000999888777). No POST, and no call to any channel, message, reaction or thread endpoint, was made by any Test connection, successful or failing.
+</code></pre>
+
+<pre><code>POST workspace/integrations/discord/test as Priya with the stand-in Discord answering: HTTP 200, and the page carries the single notice &quot;Connection works. Foundry reached Discord and the bot answered as Foundry in Canzan Labs HQ. Nothing was posted.&quot; The bot name Foundry and the server name Canzan Labs HQ are words, not identifiers; the stored server id 4100000000111222333 appears nowhere on the page. The Discord ledger for that submission shows GET /api/v10/users/@me -&gt; 200 (a bot: Foundry) and GET /api/v10/guilds/4100000000111222333 -&gt; 200 (Canzan Labs HQ), so the bot name was read back from Discord during this check.
+</code></pre>
+
+<h3>E4</h3>
+
+<p>met</p>
+
+<h4>Observations</h4>
+
+<pre><code>POST workspace/integrations/discord/test with the stand-in answering 401 code 40001 to the saved token (discord-posting token-revoked): the page carries the single notice &quot;Discord did not accept the saved bot token. Replace the token to fix it. Nothing was posted.&quot; and names no other cause; the ledger shows GET /api/v10/users/@me -&gt; 401 code 40001 and nothing else for that submission. The raw-text sentinel discord-raw-leak-sentinel appears nowhere on the page, and no add-bot link is shown.
+</code></pre>
+
+<pre><code>Discord ledger before and after the six page tests: the stand-in had received 9 requests before them, of which number 9 was the pre-existing route delivery POST /api/v10/channels/C0DEVLOG00000000001/messages from the seeded state. The six Test connection submissions produced only requests 10 to 20, every one of them a GET (/users/@me, /guilds/4100000000111222333, /guilds/4100000000111222333/members/4100000000999888777). No POST, and no call to any channel, message, reaction or thread endpoint, was made by any Test connection, successful or failing.
+</code></pre>
+
+<h3>E5</h3>
+
+<p>met</p>
+
+<h4>Observations</h4>
+
+<pre><code>POST workspace/integrations/discord/test with the stand-in answering 404 code 10004 Unknown Guild (discord-posting bot-removed): the page carries the single notice &quot;The bot is not in Canzan Labs HQ. Add it with the link below. Nothing was posted.&quot;, with the stored server name and not its id, and the Discord section then offers the link &quot;Add the Foundry bot to your server&quot; -&gt; https://discord.com/oauth2/authorize?client_id=4100000000444555666&amp;scope=bot&amp;permissions=3072 (the stored application id; permissions 3072 = 1024 view-channel + 2048 send-messages). That link is absent from all five other captures. The notice sits in the page notice area at the top and the link sits lower, at the end of the Discord section after the Replace token form, which is where the notice words &quot;the link below&quot; point.
+</code></pre>
+
+<pre><code>Discord ledger before and after the six page tests: the stand-in had received 9 requests before them, of which number 9 was the pre-existing route delivery POST /api/v10/channels/C0DEVLOG00000000001/messages from the seeded state. The six Test connection submissions produced only requests 10 to 20, every one of them a GET (/users/@me, /guilds/4100000000111222333, /guilds/4100000000111222333/members/4100000000999888777). No POST, and no call to any channel, message, reaction or thread endpoint, was made by any Test connection, successful or failing.
+</code></pre>
+
+<h3>E6</h3>
+
+<p>not_examined</p>
+
+<h4>Observations</h4>
+
+<pre><code>No public control of the stand-in Discord makes it stop answering: discord-posting offers answering, token-revoked, bot-removed, no-permission, channel-gone and slow-down only, with no Discord counterpart of slack-posting not-answering. The three states that touch neither the token nor the guild read (slow-down 429 on sends, channel-gone 404 code 10003 on channel reads, no-permission 403 code 50013 on channel reads) each answered Test connection with &quot;Connection works. Foundry reached Discord and the bot answered as Foundry in Canzan Labs HQ. Nothing was posted.&quot;, because the check reads only /users/@me and the guild, both answered 200 in those states. So no capture of a Discord that does not answer the Test connection could be taken.
+</code></pre>
+
+<pre><code>unobservable
+</code></pre>
+
+<h4>Waiver</h4>
+
 <p>None.</p>
+
+<h3>E7</h3>
+
+<p>met</p>
+
+<h4>Observations</h4>
+
+<pre><code>Discord ledger before and after the six page tests: the stand-in had received 9 requests before them, of which number 9 was the pre-existing route delivery POST /api/v10/channels/C0DEVLOG00000000001/messages from the seeded state. The six Test connection submissions produced only requests 10 to 20, every one of them a GET (/users/@me, /guilds/4100000000111222333, /guilds/4100000000111222333/members/4100000000999888777). No POST, and no call to any channel, message, reaction or thread endpoint, was made by any Test connection, successful or failing.
+</code></pre>
+
+<pre><code>POST workspace/integrations/discord/test with the stand-in answering 401 code 40001 to the saved token (discord-posting token-revoked): the page carries the single notice &quot;Discord did not accept the saved bot token. Replace the token to fix it. Nothing was posted.&quot; and names no other cause; the ledger shows GET /api/v10/users/@me -&gt; 401 code 40001 and nothing else for that submission. The raw-text sentinel discord-raw-leak-sentinel appears nowhere on the page, and no add-bot link is shown.
+</code></pre>
+
+<pre><code>POST workspace/integrations/discord/test with the stand-in answering 404 code 10004 Unknown Guild (discord-posting bot-removed): the page carries the single notice &quot;The bot is not in Canzan Labs HQ. Add it with the link below. Nothing was posted.&quot;, with the stored server name and not its id, and the Discord section then offers the link &quot;Add the Foundry bot to your server&quot; -&gt; https://discord.com/oauth2/authorize?client_id=4100000000444555666&amp;scope=bot&amp;permissions=3072 (the stored application id; permissions 3072 = 1024 view-channel + 2048 send-messages). That link is absent from all five other captures. The notice sits in the page notice area at the top and the link sits lower, at the end of the Discord section after the Replace token form, which is where the notice words &quot;the link below&quot; point.
+</code></pre>
 
 </body></html>
