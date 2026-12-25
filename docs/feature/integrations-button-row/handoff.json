@@ -1,0 +1,72 @@
+{
+"counters": {
+"F": 6,
+"P": 1,
+"S": 1
+},
+"design": {
+"paradigm": "procedural",
+"slices": {
+"S1": {
+"oracle": "crates/foundry-acceptance/tests/features/ui-page-frame.feature",
+"public_oracle": {
+"expected": "F5",
+"falsifier": "F6",
+"promises": [
+"P1"
+],
+"stimulus": "F4"
+},
+"supports": [
+"crates/foundry-acceptance/src/steps/feature_ui_page_frame.rs"
+],
+"targets": [
+{
+"change": "Extend",
+"path": "crates/foundry-app/templates/integrations/project.html"
+}
+],
+"verification": [
+"scripts/test-in-lima.sh bash -c \"export CARGO_BUILD_JOBS=4; FOUNDRY_ACCEPTANCE_TAGS=ui-page-frame cargo test -p foundry-acceptance --release --test acceptance\""
+]
+}
+}
+},
+"facts": {
+"F1": "this page's buttons are clumped together: https://foundry.unintelligent-design.us/team/general/project/sandbox/integrations declump them",
+"F2": "The new-route buttons on a project's integrations page stand apart as separate buttons",
+"F3": "The new-route buttons on a project's integrations page stand apart",
+"F4": "She opens her project's integrations page at desk width",
+"F5": "No two new-route buttons sit closer than 8px, none is underlined, and the route list starts at least 8px below them",
+"F6": "The new-route buttons sit 4.5px apart and all three are underlined"
+},
+"product": {
+"promises": [
+{
+"id": "P1",
+"kind": "Outcome",
+"text": "F3"
+}
+],
+"slices": [
+{
+"id": "S1",
+"observation": "F2",
+"promises": [
+"P1"
+]
+}
+]
+},
+"request": "F1",
+"schema": "nwdes.handoff",
+"scope": {
+"id": "integrations-button-row",
+"kind": "Feature"
+},
+"version": 4,
+"work": {
+"size": "S",
+"value": "F2"
+}
+}

@@ -1,0 +1,944 @@
+{
+"counters": {
+"B": 6,
+"C": 1,
+"D": 11,
+"E": 7,
+"F": 176,
+"K": 8,
+"L": 3,
+"P": 2,
+"S": 2,
+"T": 1,
+"Y": 6
+},
+"design": {
+"paradigm": "procedural",
+"shared": {
+"architectural_tests": [
+{
+"command": "scripts/test-in-lima.sh bash -c 'CARGO_BUILD_JOBS=4 cargo run -q -p xtask -- check-arch'",
+"id": "T1",
+"obligation": "F142",
+"oracle": "xtask/src/check_arch.rs:458"
+}
+],
+"boundaries": {
+"dependency_direction": "F56",
+"driven_ports": [
+"F53",
+"F54",
+"F55"
+],
+"driving_port": "F52",
+"failures": [
+{
+"condition": "F57",
+"id": "B1",
+"observation": "F58",
+"outcome": "Refusal"
+},
+{
+"condition": "F59",
+"id": "B2",
+"observation": "F60",
+"outcome": "Refusal"
+},
+{
+"condition": "F61",
+"id": "B3",
+"observation": "F62",
+"outcome": "Refusal"
+},
+{
+"condition": "F63",
+"id": "B4",
+"observation": "F64",
+"outcome": "Refusal"
+},
+{
+"condition": "F65",
+"id": "B5",
+"observation": "F66",
+"outcome": "Refusal"
+},
+{
+"condition": "F67",
+"id": "B6",
+"observation": "F68",
+"outcome": "Refusal"
+}
+]
+},
+"claims": [
+{
+"admitted_input": "F98",
+"bypass": "F100",
+"constructor": "DiscordTestOutcome::NotInServer, the only variant holding an add_bot field",
+"consumer": "discord_test::notice, then workspace_page",
+"harm": "F97",
+"id": "C1",
+"owner": "crates/foundry-app/src/integrations/handlers/discord_test.rs",
+"proposition": "F96",
+"public_observation": "F99"
+}
+],
+"closure": [
+{
+"axis": "Safety",
+"basis": "F108",
+"design": "Pass",
+"runtime": "DesignedNotBuilt",
+"subject": "F107"
+},
+{
+"axis": "Inhabitation",
+"basis": "F109",
+"design": "Pass",
+"runtime": "DesignedNotBuilt",
+"subject": "F107"
+},
+{
+"axis": "PublicReachability",
+"basis": "F110",
+"design": "Pass",
+"runtime": "DesignedNotBuilt",
+"subject": "F107"
+},
+{
+"axis": "Liveness",
+"basis": "F111",
+"design": "Blocked",
+"runtime": "DesignedNotBuilt",
+"subject": "F107"
+}
+],
+"constraints": [
+{
+"id": "K1",
+"text": "F20"
+},
+{
+"id": "K2",
+"text": "F21"
+},
+{
+"id": "K3",
+"text": "F22"
+},
+{
+"id": "K4",
+"text": "F23"
+},
+{
+"id": "K5",
+"text": "F24"
+},
+{
+"id": "K6",
+"text": "F25"
+},
+{
+"id": "K7",
+"text": "F26"
+},
+{
+"id": "K8",
+"text": "F8"
+}
+],
+"constructors": [
+{
+"name": "DiscordTestOutcome::Works",
+"signature": "Works { bot_name: String, server_name: String } -> DiscordTestOutcome"
+},
+{
+"name": "DiscordTestOutcome::NotInServer",
+"signature": "NotInServer { server_name: String, add_bot: String } -> DiscordTestOutcome"
+},
+{
+"name": "discord_test::notice",
+"signature": "fn notice(DiscordTestOutcome) -> DiscordNotice { words: String, add_bot: Option<String> }"
+}
+],
+"decisions": [
+{
+"id": "D1",
+"text": "F9"
+},
+{
+"id": "D2",
+"text": "F10"
+},
+{
+"id": "D3",
+"text": "F11"
+},
+{
+"id": "D4",
+"text": "F12"
+},
+{
+"id": "D5",
+"text": "F13"
+},
+{
+"id": "D6",
+"text": "F14"
+},
+{
+"id": "D7",
+"text": "F15"
+},
+{
+"id": "D8",
+"text": "F16"
+},
+{
+"id": "D9",
+"text": "F17"
+},
+{
+"id": "D10",
+"text": "F18"
+},
+{
+"id": "D11",
+"text": "F19"
+}
+],
+"equality": [
+{
+"definition": "F75",
+"under": "the notice and the add-bot link"
+}
+],
+"impact": [
+{
+"decision": "Changed",
+"kind": "handler module",
+"locator": "crates/foundry-app/src/integrations/handlers/discord_test.rs",
+"reason": "F38"
+},
+{
+"decision": "Changed",
+"kind": "module registry and public path constant",
+"locator": "crates/foundry-app/src/integrations/handlers/mod.rs:355",
+"reason": "F39"
+},
+{
+"decision": "Changed",
+"kind": "router",
+"locator": "crates/foundry-app/src/lib.rs:957",
+"reason": "F40"
+},
+{
+"decision": "Changed",
+"kind": "template",
+"locator": "crates/foundry-app/templates/integrations/workspace.html:68",
+"reason": "F41"
+},
+{
+"decision": "Changed",
+"kind": "template context",
+"locator": "crates/foundry-app/src/integrations/handlers/workspace_page.rs:63",
+"reason": "F42"
+},
+{
+"decision": "Changed",
+"kind": "page builder",
+"locator": "crates/foundry-app/src/integrations/handlers/workspace.rs:305",
+"reason": "F43"
+},
+{
+"decision": "Changed",
+"kind": "adapter",
+"locator": "crates/foundry-app/src/integrations/discord.rs:72",
+"reason": "F44"
+},
+{
+"decision": "Migrated",
+"kind": "notice carrier",
+"locator": "crates/foundry-app/src/integrations/handlers/discord_setup.rs:30",
+"reason": "F45"
+},
+{
+"decision": "Changed",
+"kind": "store row and query",
+"locator": "crates/foundry-store/src/integrations/connections.rs:151",
+"reason": "F46"
+},
+{
+"decision": "UnchangedCompatible",
+"kind": "operator command",
+"locator": "crates/foundry-app/src/integrations_cli.rs:1060",
+"reason": "F47"
+},
+{
+"decision": "UnchangedCompatible",
+"kind": "store test",
+"locator": "crates/foundry-store/tests/eip_store.rs:3260",
+"reason": "F48"
+},
+{
+"decision": "UnchangedCompatible",
+"kind": "database schema",
+"locator": "crates/foundry-store/migrations/0030_integrations.sql:35",
+"reason": "F49"
+}
+],
+"laws": [
+{
+"id": "L1",
+"kind": "Invariant",
+"layer": "Application",
+"owner": "crates/foundry-app/src/integrations/handlers/discord_test.rs",
+"statement": "F76",
+"treatment": {
+"cases": [
+"F77",
+"F78",
+"F79",
+"F80",
+"F81",
+"F82"
+],
+"kind": "Finite",
+"reason": "F83"
+}
+},
+{
+"id": "L2",
+"kind": "Invariant",
+"layer": "Application",
+"owner": "crates/foundry-app/src/integrations/handlers/discord_test.rs",
+"statement": "F84",
+"treatment": {
+"cases": [
+"F85",
+"F86",
+"F87",
+"F88",
+"F89"
+],
+"kind": "Finite",
+"reason": "F90"
+}
+},
+{
+"id": "L3",
+"kind": "Invariant",
+"layer": "Adapter",
+"owner": "crates/foundry-app/src/integrations/discord.rs",
+"statement": "F91",
+"treatment": {
+"cases": [
+"F92",
+"F93",
+"F94"
+],
+"kind": "Finite",
+"reason": "F95"
+}
+}
+],
+"not_applicable": [
+{
+"analysis": "agreement",
+"reason": "F50"
+},
+{
+"analysis": "contract_tests",
+"reason": "F51"
+}
+],
+"observations": [
+{
+"cannot_distinguish": "F70",
+"description": "F69",
+"result_type": "String"
+},
+{
+"cannot_distinguish": "F72",
+"description": "F71",
+"result_type": "Option of URL"
+},
+{
+"cannot_distinguish": "F74",
+"description": "F73",
+"result_type": "count of posted messages"
+}
+],
+"reuse": [
+{
+"decision": "Reuse",
+"locator": "crates/foundry-services/src/lib.rs:447",
+"reason": "F27",
+"symbol": "workspace_discord_connection"
+},
+{
+"decision": "Reuse",
+"locator": "crates/foundry-app/src/integrations/mod.rs:774",
+"reason": "F28",
+"symbol": "discord_bot"
+},
+{
+"decision": "Extend",
+"locator": "crates/foundry-app/src/integrations/discord.rs:232",
+"reason": "F29",
+"symbol": "DiscordBot::whoami"
+},
+{
+"decision": "Reuse",
+"locator": "crates/foundry-app/src/integrations/discord.rs:251",
+"reason": "F30",
+"symbol": "DiscordBot::server"
+},
+{
+"decision": "Reuse",
+"locator": "crates/foundry-app/src/integrations/discord.rs:86",
+"reason": "F31",
+"symbol": "authorize_url"
+},
+{
+"decision": "Reuse",
+"locator": "crates/foundry-app/src/integrations/handlers/workspace.rs:252",
+"reason": "F32",
+"symbol": "workspace_page"
+},
+{
+"decision": "Reuse",
+"locator": "crates/foundry-app/src/integrations/handlers/matrix_setup.rs:106",
+"reason": "F33",
+"symbol": "test_matrix"
+},
+{
+"decision": "Extend",
+"locator": "crates/foundry-app/src/integrations/handlers/discord_setup.rs:30",
+"reason": "F34",
+"symbol": "ConnectRefused"
+},
+{
+"decision": "Reuse",
+"locator": "crates/foundry-app/src/integrations/handlers/discord_setup.rs:146",
+"reason": "F35",
+"symbol": "refusal_words"
+},
+{
+"decision": "Extend",
+"locator": "crates/foundry-store/src/integrations/connections.rs:151",
+"reason": "F36",
+"symbol": "SealedConnection"
+},
+{
+"decision": "CreateNew",
+"locator": "crates/foundry-app/src/integrations/handlers/discord_test.rs",
+"reason": "F37",
+"symbol": "DiscordTestOutcome"
+}
+],
+"risks": [
+{
+"allowed": "F114",
+"forbidden": "F115",
+"id": "Y1",
+"kind": "Stressor",
+"owner": "acceptance designer",
+"preserved": "F113",
+"residue": "F116",
+"source": "F112"
+},
+{
+"allowed": "F119",
+"forbidden": "F120",
+"id": "Y2",
+"kind": "Stressor",
+"owner": "product owner",
+"preserved": "F118",
+"residue": "F121",
+"source": "F117"
+},
+{
+"allowed": "F124",
+"forbidden": "F125",
+"id": "Y3",
+"kind": "Stressor",
+"owner": "product owner",
+"preserved": "F123",
+"residue": "F126",
+"source": "F122"
+},
+{
+"allowed": "F129",
+"forbidden": "F130",
+"id": "Y4",
+"kind": "SinglePointOfFailure",
+"owner": "instance operator",
+"preserved": "F128",
+"residue": "F131",
+"source": "F127"
+},
+{
+"allowed": "F134",
+"forbidden": "F135",
+"id": "Y5",
+"kind": "Bypass",
+"owner": "architect",
+"preserved": "F133",
+"residue": "F136",
+"source": "F132"
+},
+{
+"allowed": "F139",
+"forbidden": "F140",
+"id": "Y6",
+"kind": "Stressor",
+"owner": "product owner",
+"preserved": "F138",
+"residue": "F141",
+"source": "F137"
+}
+],
+"states": [
+{
+"kind": "Excluded",
+"owner": "architect",
+"state": "F101"
+},
+{
+"kind": "Excluded",
+"owner": "architect",
+"state": "F102"
+},
+{
+"kind": "Admitted",
+"owner": "product owner",
+"state": "F103"
+},
+{
+"kind": "Admitted",
+"owner": "product owner",
+"state": "F104"
+},
+{
+"kind": "Admitted",
+"owner": "product owner",
+"state": "F105"
+},
+{
+"kind": "Unknown",
+"owner": "acceptance designer",
+"state": "F106"
+}
+]
+},
+"slices": {
+"S1": {
+"oracle": "crates/foundry-acceptance/tests/features/discord-integration-05-test-connection.feature",
+"prefactoring": {
+"existing_oracle": "crates/foundry-acceptance/tests/features/discord-integration-01-connect.feature",
+"move": "F155",
+"preserved": "F156",
+"verification": [
+"scripts/test-in-lima.sh bash -c 'CARGO_BUILD_JOBS=4 FOUNDRY_ACCEPTANCE_TAGS=di-01 cargo test -p foundry-acceptance --release --test acceptance'"
+]
+},
+"public_oracle": {
+"expected": "F153",
+"falsifier": "F154",
+"promises": [
+"P1"
+],
+"stimulus": "F152"
+},
+"supports": [
+"crates/foundry-acceptance/src/steps/feature_discord_integration.rs",
+"crates/foundry-acceptance/src/support/discord_api.rs"
+],
+"targets": [
+{
+"change": "Create",
+"path": "crates/foundry-app/src/integrations/handlers/discord_test.rs",
+"reason": "F143"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/src/integrations/handlers/mod.rs",
+"reason": "F144"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/src/lib.rs",
+"reason": "F145"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/templates/integrations/workspace.html",
+"reason": "F146"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/src/integrations/handlers/workspace_page.rs",
+"reason": "F147"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/src/integrations/handlers/workspace.rs",
+"reason": "F148"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/src/integrations/discord.rs",
+"reason": "F149"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-store/src/integrations/connections.rs",
+"reason": "F150"
+},
+{
+"change": "Extend",
+"path": "crates/foundry-app/src/integrations/handlers/discord_setup.rs",
+"reason": "F151"
+}
+],
+"verification": [
+"scripts/test-in-lima.sh bash -c 'CARGO_BUILD_JOBS=4 cargo test -p foundry-app --lib discord'",
+"scripts/test-in-lima.sh bash -c 'CARGO_BUILD_JOBS=4 FOUNDRY_ACCEPTANCE_TAGS=di-05 cargo test -p foundry-acceptance --release --test acceptance'",
+"scripts/test-in-lima.sh bash -c 'CARGO_BUILD_JOBS=4 cargo run -q -p xtask -- check-arch'"
+]
+},
+"S2": {
+"oracle": "crates/foundry-acceptance/tests/features/discord-integration-06-test-connection-refusals.feature",
+"public_oracle": {
+"expected": "F159",
+"falsifier": "F160",
+"promises": [
+"P2"
+],
+"stimulus": "F158"
+},
+"records": {
+"not_applicable": [
+{
+"analysis": "prefactoring",
+"reason": "F161"
+}
+]
+},
+"supports": [
+"crates/foundry-acceptance/src/steps/feature_discord_integration.rs",
+"crates/foundry-acceptance/src/support/discord_api.rs"
+],
+"targets": [
+{
+"change": "Extend",
+"path": "crates/foundry-app/src/integrations/handlers/discord_test.rs",
+"reason": "F157"
+}
+],
+"verification": [
+"scripts/test-in-lima.sh bash -c 'CARGO_BUILD_JOBS=4 cargo test -p foundry-app --lib discord'",
+"scripts/test-in-lima.sh bash -c 'CARGO_BUILD_JOBS=4 FOUNDRY_ACCEPTANCE_TAGS=di-06 cargo test -p foundry-acceptance --release --test acceptance'",
+"scripts/test-in-lima.sh bash -c 'CARGO_BUILD_JOBS=4 FOUNDRY_ACCEPTANCE_TAGS=di-01 cargo test -p foundry-acceptance --release --test acceptance'"
+]
+}
+}
+},
+"expectations": {
+"rows": [
+{
+"id": "E1",
+"lacuna": "F163",
+"promises": [
+"P1"
+],
+"text": "F162"
+},
+{
+"id": "E2",
+"lacuna": "F165",
+"promises": [
+"P1"
+],
+"text": "F164"
+},
+{
+"id": "E3",
+"lacuna": "F167",
+"promises": [
+"P1"
+],
+"text": "F166"
+},
+{
+"id": "E4",
+"lacuna": "F169",
+"promises": [
+"P2"
+],
+"text": "F168"
+},
+{
+"id": "E5",
+"lacuna": "F171",
+"promises": [
+"P2"
+],
+"text": "F170"
+},
+{
+"id": "E6",
+"lacuna": "F173",
+"promises": [
+"P2"
+],
+"text": "F172"
+},
+{
+"id": "E7",
+"lacuna": "F175",
+"promises": [
+"P2"
+],
+"text": "F174"
+}
+]
+},
+"facts": {
+"F1": "add a \"Test connection\" button like matrix has",
+"F10": "The check: GET /users/@me for the saved bot token, then GET /guilds/{stored server id} for the bot still being in the server. Connection works needs both; that order makes the add-bot link available, because the link is built from the application id /users/@me answers.",
+"F100": "workspace_page takes the notice and the link as two independent arguments, so a future caller could pair a link with other words; the door is the single writer of the pair, and Rust blocks it only on the typed paths that go through the sum (no cast, no deserialization and no outside writer builds a DiscordNotice).",
+"F101": "A Test connection that posts a message: the door calls only two GET endpoints, and the outcome type carries no destination and no message, so no send path exists through it.",
+"F102": "An add-bot link beside any sentence but the bot-not-in-server one: only that variant of the outcome sum holds a link.",
+"F103": "A rate-limited Discord (429) reads as Foundry could not reach Discord. Nothing was posted. The ratified copy has no rate-limit sentence and the connect door answers the same way.",
+"F104": "A saved token that now answers a person and not a bot reads as the refused-token sentence: the repair, replacing the token, is the same, and K-D2 belongs to the connect form where a token is entered.",
+"F105": "The server name in both sentences is the name stored at connect, so a server renamed in Discord reads under its old name until an admin reconnects.",
+"F106": "Whether an admin ever reaches the cannot-open-token sentence: the control is absent in that state, so only a sealing-key change between the page render and the POST reaches it, and no scenario covers that race (the Matrix door has the same gap).",
+"F107": "Discord Test connection door",
+"F108": "The door reaches Discord only through two GET calls and an outcome type that carries no destination and no message, and only the bot-not-in-server variant carries a link; nothing is written on any arm. Unbuilt, so unobserved.",
+"F109": "A works notice is built from admitted input that already exists: a saved connection whose token Discord accepts and whose server answers, giving the username and the stored label the sentence needs. No construction cycle: the connection is created by the connect door, which this door only reads.",
+"F11": "The bot name in the works words is the username of GET /users/@me, carried as a new required field on BotIdentity beside application_id: an answer without it is not usable (ConnectRefusal::Unreachable), as a missing application id already is.",
+"F110": "GET /workspace/integrations renders the control in the Discord connected arm, whose form posts the page CSRF token to POST /workspace/integrations/discord/test (router crates/foundry-app/src/lib.rs, handler crates/foundry-app/src/integrations/handlers/discord_test.rs), and the answer is the same page carrying the notice.",
+"F111": "No liveness claim: the door is one synchronous request and answer, bounded by the outbound HTTP client's own timeout, with no queue, retry, lease or background step whose progress could be claimed. No temporal property was checked, so the axis stays unchecked rather than passed.",
+"F112": "Negating the assumption that the saved connection is still readable when the POST arrives (the sealing key changed, or another admin disconnected, between render and POST)",
+"F113": "Nothing is posted and nothing is written; the page still answers with its notice",
+"F114": "The not-connected or cannot-open-token sentence instead of a verdict about Discord",
+"F115": "A panic, a blank page, a works sentence, or a sentence naming a server the row no longer holds",
+"F116": "The race is unobserved by either oracle, as it is for the Matrix door",
+"F117": "Negating the assumption that Discord answers quickly: it accepts the connection and never replies",
+"F118": "Nothing is posted; the refusal sentence is the unreachable one",
+"F119": "The admin waits for the outbound client's timeout before the page comes back",
+"F12": "The server name in both the works words and the bot-not-in-server words is the label stored at connect, carried as a new field on SealedConnection from the column that query already reads. One source, the same name the page's connected line shows, and the only name available when Discord refuses to answer for that server.",
+"F120": "An unbounded wait, a second attempt, or a works sentence on a timed-out call",
+"F121": "The page offers no progress or cancel while the call is out; the wait is whatever the shared outbound client allows",
+"F122": "Negating the assumption that the stored server name still matches Discord: the server was renamed after connect",
+"F123": "The verdict itself, which depends on the two calls and not on the name",
+"F124": "The sentence names the server as Foundry stored it",
+"F125": "A name invented from the server id, or an empty name",
+"F126": "A renamed server reads stale until the admin reconnects",
+"F127": "The instance sealing key: without it the stored token cannot be opened, so no test can run for any workspace",
+"F128": "No posting and no writing",
+"F129": "The cannot-open-token sentence, with Disconnect and Replace token as the repairs",
+"F13": "The outcome carrier: a closed sum DiscordTestOutcome in a new module crates/foundry-app/src/integrations/handlers/discord_test.rs, with a pure total function from it to DiscordNotice {words, add_bot}. The add-bot link is a field of the bot-not-in-server variant alone, so no other words can carry it.",
+"F130": "Reporting a connection as working, or as refused by Discord, when Discord was never asked",
+"F131": "The door depends on the instance key state the boot probe reports; the obligation to repair the key stays with the instance operator",
+"F132": "The page builder takes the notice and the add-bot link as two independent arguments, so the pairing is held by the door and not by a type at the page boundary",
+"F133": "The pairing on every shipped path: the door is the one writer of both",
+"F134": "A future caller pairing a link with other words",
+"F135": "Shipping a second writer of that pair without bringing the pairing into one value",
+"F136": "The claim about the link is construction-centralised, not proved by the compiler",
+"F137": "Second stressor walk over the finished design, from assumptions not used to derive it: two admins press Test connection at the same moment; the workspace is disconnected in another tab between render and POST; Discord answers 429; the stored server name is very long or carries markup",
+"F138": "In all four, nothing is posted and nothing is written, and each admin reads a sentence from the closed set",
+"F139": "Two concurrent tests make two independent pairs of GET calls; the disconnected case reads the not-connected sentence; the 429 reads as could not reach Discord; a long or marked-up name is interpolated and HTML-escaped by the template",
+"F14": "The two outcomes the promises do not name keep the Matrix door's sentences in Discord's words: Discord is not connected on this workspace. Nothing was posted. and This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted. Neither is observed by a slice oracle, as Matrix's two are not.",
+"F140": "A shared counter or cached verdict between the two admins, a rate-limit answer presented as a working connection, and unescaped markup on the page",
+"F141": "The 429 wording is admitted copy, not a modelled arm; the walk is a design walkthrough, not an executed check",
+"F142": "Keep the existing general law that a foundry-app door scopes every tenant-scoped store read by the resolved acting workspace and never by a workspace id taken from request input: the new door reads only the session principal, so the law must still pass over the whole crate, this module included.",
+"F143": "The door: the closed outcome sum, its pure words function and the handler that reads the connection, opens the token, asks Discord who the bot is and whether it is still in the server.",
+"F144": "Declare the module, export the handler, add the test path constant beside the Discord doors and name the door in the module doc.",
+"F145": "One post route for the test path, in the same session and CSRF layer as the other workspace doors.",
+"F146": "The Test connection form inside the Discord connected arm, beside Disconnect Discord, carrying the page CSRF token.",
+"F147": "The template context gains the Discord test path.",
+"F148": "Fill the new field from the path constant.",
+"F149": "BotIdentity gains the bot's username, read by whoami and required as the application id already is.",
+"F15": "S1 answers every non-works outcome with the connect door's existing refusal words, so the door is total at every point; S2 replaces them with the ratified test words and adds the add-bot link. No outcome is ever unhandled.",
+"F150": "SealedConnection gains the stored label and the one query selects that column, so the door has the server name on every arm.",
+"F151": "Rename ConnectRefused to DiscordNotice so both Discord doors share one notice carrier (the prefactoring move of this slice).",
+"F152": "Priya, a workspace admin whose workspace is connected to the Discord server Foundry stored as Canzan Labs HQ with the bot's token, opens the workspace integrations page and chooses Test connection in the Discord section (the form posts the page's CSRF token to the Discord test path).",
+"F153": "The page comes back reading: Connection works. Foundry reached Discord and the bot answered as Foundry in Canzan Labs HQ. Nothing was posted. The bot name is the one the Discord double answers for the saved token and the server name is the one the connect step stored, each taken from the step that set it up and not from the handler. Discord has accepted no message.",
+"F154": "The notice names another bot or another server, drops the words Nothing was posted., or does not appear; the Discord double's ledger holds any accepted message; or the Discord section shows no Test connection control while Discord is connected.",
+"F155": "L1 rename: ConnectRefused becomes DiscordNotice in crates/foundry-app/src/integrations/handlers/discord_setup.rs, with its two uses in the connect path, in its own commit before any behaviour change. It makes the follow-up change easier: the new test door then shares that one {words, add_bot} carrier instead of declaring a second type of the same shape, and the file still holds exactly one type.",
+"F156": "Every connect answer: the same sentences, the same add-bot link, the same page and status; no field, no call and no observation changes.",
+"F157": "Replace S1's interim connect words with the ratified test sentences for the three refusals, and carry the add-bot link on the bot-not-in-server variant.",
+"F158": "Priya, with that same working connection, chooses Test connection once in each of three scripted states: Discord refuses the saved token; the bot is no longer in the stored server; Discord answers something Foundry has no rule for.",
+"F159": "Each state reads its own sentence and nothing else: Discord did not accept the saved bot token. Replace the token to fix it. Nothing was posted. / The bot is not in Canzan Labs HQ. Add it with the link below. Nothing was posted. followed by the add-bot link for the stored application, asking for exactly view-channel and send-messages; / Foundry could not reach Discord. Nothing was posted. In all three Discord has accepted no message and the page carries none of Discord's own words.",
+"F16": "Carriers: the decision is DiscordTestOutcome (handlers/discord_test.rs); the effects are DiscordBot over OutboundHttp (integrations/discord.rs); the errors are ConnectRefusal (integrations/discord.rs); the words are DiscordNotice (handlers/discord_setup.rs, renamed from ConnectRefused). The door keeps no per-process state: it reads the connection row on every call.",
+"F160": "Any state reading another state's sentence or the connect door's Nothing was saved. wording; the add-bot link present under any sentence but the bot-not-in-server one, or missing under it; any accepted message in the double's ledger; the double's raw-text sentinel anywhere on the page; or the stored server name replaced by the server id.",
+"F161": "The slice touches one file, crates/foundry-app/src/integrations/handlers/discord_test.rs, which S1 creates holding one type; there is nothing to split and no move that makes replacing the interim words easier. The multi-type files this feature touches elsewhere (workspace_page.rs, integrations/discord.rs, store connections.rs) are not touched by this slice.",
+"F162": "With Discord connected, the workspace integrations page shows a Test connection control immediately beside Disconnect Discord, so a user can start the check from the same place where they would disconnect.",
+"F163": "A user cannot see from the page alone whether the control is absent or inert when Discord is not connected, nor whether the visual adjacency survives a narrow window, a long server name, or a screen reader's reading order.",
+"F164": "Choosing Test connection on a working connection gives the user the single reply: Connection works. Foundry reached Discord and the bot answered as {bot name} in {server name}. Nothing was posted. - with the real bot name and the real server name filled in, not placeholders or identifiers.",
+"F165": "The user cannot tell from the reply whether the two names were read back from Discord during this check or replayed from what Foundry stored when the connection was made, so a renamed bot or renamed server would look identical.",
+"F166": "A successful Test connection leaves no trace in Discord: no message, embed, reaction, or thread appears in any channel of the server as a result of the check.",
+"F167": "What a user sees in Discord covers only the channels they can read at the moment they look; a post to a private or hidden channel, a direct message to the owner, or an entry only visible in the server audit log would not show up.",
+"F168": "When Discord rejects the saved bot token, Test connection tells the user exactly: Discord did not accept the saved bot token. Replace the token to fix it. Nothing was posted. - and names no other cause.",
+"F169": "The user cannot see whether the saved token is still kept, cleared, or quietly marked unusable after this reply, nor whether the page still presents the connection as connected while the token is known to be rejected.",
+"F17": "Cross-layer algebra. Domain: no new state; the legal states are the six outcomes of one test, none of which transitions anything. Application: the door's operations are read the connection, open the token, ask who the bot is, ask for the server; its observations are the notice words and the optional add-bot link; its outcomes are one success and five refusals, with no retry. Adapter: HTTP status to ConnectRefusal, where 401 or 403 on /users/@me is a refused token, 403 or 404 on /guilds/{id} is the bot not in the server, and any other answer without usable JSON is unreachable. Infrastructure: none; nothing is written, so there is no replay, partial write or recovery of state.",
+"F170": "When the bot is no longer in the server, Test connection tells the user exactly: The bot is not in {server name}. Add it with the link below. Nothing was posted. - with the real server name, and shows the add-bot link directly after that text so the user can act on it.",
+"F171": "A user reading the page cannot tell whether the offered link targets this same server with the permissions Foundry needs, or whether following it actually restores the connection; that is only visible after leaving Foundry for Discord.",
+"F172": "When Discord does not answer, Test connection tells the user exactly: Foundry could not reach Discord. Nothing was posted. - and does not blame the token or the bot's membership.",
+"F173": "The user cannot see how long the check waits before giving this answer, whether the page stays usable while it waits, or whether a slow but eventually successful Discord is reported as unreachable.",
+"F174": "Every failing Test connection also leaves no trace in Discord: in the rejected-token, bot-removed, and no-answer cases alike, nothing is posted to the server.",
+"F175": "For the bot-removed and no-answer cases a user has no reliable way to observe Discord's own state at all, so absence of a post is inferred from a server the bot cannot read or a service that is not answering.",
+"F176": "The user confirmed on 2026-12-25: (1) with no Discord connection the test reads 'Discord is not connected on this workspace. Nothing was posted.' and with a saved token this Foundry cannot open it reads 'This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted.'; (2) a rate-limited Discord (HTTP 429) reads 'Foundry could not reach Discord. Nothing was posted.'; (3) a saved token that now answers a person reads the rejected-token sentence of P2; (4) the server name in both sentences is the one stored at connect.",
+"F18": "No formal model. No model for a Test connection posting nothing and reading the ratified words: there is no shared state, no multi-step protocol, no concurrency and no crash window; the outcome set is closed and finite, so a default-suite unit test over every arm plus the two acceptance oracles cover its transitions. Quint is on the path and is not needed here; TLC, Apalache and Agda are absent and no claim of this design needs them.",
+"F19": "The control sits inside the Discord section of the integrations page, next to Disconnect Discord, and posts to the Discord test path, so a workspace with both Matrix and Discord connected offers two distinct Test connection controls that an oracle tells apart by section and form action.",
+"F2": "A workspace admin checks that the saved Discord bot still works, from the workspace integrations page, without posting anything",
+"F20": "FIXED by the owner on 2026-12-25: the four sentences read word for word as P1 and P2, the control sits beside Disconnect Discord, it shows only while Discord is connected, and the design follows the Matrix Test connection.",
+"F21": "The control is absent unless the page renders the connected Discord line, so it is absent with no connection and absent in the K-19 state where this Foundry cannot read the saved connection (Disconnect stays there as the repair).",
+"F22": "A test writes nothing and posts nothing: no message, no connection row, no audit record, no activity line, no rate-limit counter. Only GET /users/@me and GET /guilds/{server} are called.",
+"F23": "Input bounds: the door takes no field of its own, only the session cookie and the double-submit _csrf token. The server id and the bot token come from the stored row; the authority declares no bound on either, and the stored server name is TEXT NOT NULL with no length bound (migration 0030_integrations.sql), so the works and bot-not-in-server words interpolate a name of any length, HTML-escaped by askama.",
+"F24": "Out of scope, by the owner: no CLI form of Test connection and no change to the route-level Send test. The operator command foundry integrations discord test keeps its present output.",
+"F25": "No page and no notice carries Discord's own words (ADR-EIP-001 d1): every sentence comes from Foundry's constants, and the acceptance double marks its refusal bodies with a raw-text sentinel that must appear nowhere on the page.",
+"F26": "Test budget: both oracles run in the default lane with the in-process Discord double and no container, inside the per-test default budget and this feature's share of the 300 s default suite; the six-arm words test is a pure unit test. No derogation is requested.",
+"F27": "Already the admin-gated read of the workspace's sealed Discord connection, added for exactly an admin's test of it and consumed today by the operator command; the door needs no new read.",
+"F28": "Opens the sealed token and binds the bot to the connection's server and bot user; returns None exactly in the state whose words say the token cannot be opened.",
+"F29": "It is the one parser of GET /users/@me and the token check the connect door already makes; the works words need the bot's name, so BotIdentity gains username. No second caller of that endpoint is created.",
+"F3": "On the workspace integrations page a connected Discord offers Test connection beside Disconnect Discord; choosing it checks the saved bot token and that the bot is still in the server, posts nothing, and reads: Connection works. Foundry reached Discord and the bot answered as {bot name} in {server name}. Nothing was posted.",
+"F30": "Already answers the bot-is-in-the-server question with 403 or 404 as not-in-server, which is the second half of the check and the arm that carries the add-bot link.",
+"F31": "The one builder of the add-bot link, asking for exactly the two permission bits; the test's bot-not-in-server words need the same link the connect refusal shows.",
+"F32": "Already renders the page with an optional notice and an optional add-bot link, which is exactly what the test door answers; the Matrix test door returns through it too.",
+"F33": "Consulted owner, not a target: it is the shape the owner named. It is not extended, because one door holding two vendors' failure tables is what ADR-EIP-001 forbids; its module stays Matrix's.",
+"F34": "Already the {words, add_bot} pair the page takes; renamed DiscordNotice so the test door can share the one carrier instead of declaring a second of the same shape.",
+"F35": "The connect door's ratified refusal words; S1 answers its non-works outcomes with them so the door is total before S2 pins the test words.",
+"F36": "The stored server name is the only name available in the bot-not-in-server arm; the one query already selects that table, so the row carries label instead of a second read of the whole workspace view.",
+"F37": "No candidate owns the test door's closed outcome set: matrix_setup owns Matrix's vendor table, discord_setup owns connect and its refusals, and routes owns the route-level Send test. A new door module keeps one concern per file.",
+"F38": "New door module: the outcome sum, its pure words function and the handler.",
+"F39": "Declares the new module, exports the handler and adds the test path constant beside the two Discord doors; the module doc gains the door's line.",
+"F4": "When the check fails, Test connection posts nothing and says why: a token Discord rejects reads 'Discord did not accept the saved bot token. Replace the token to fix it. Nothing was posted.'; a bot no longer in the server reads 'The bot is not in {server name}. Add it with the link below. Nothing was posted.' followed by the add-bot link; a Discord that does not answer reads 'Foundry could not reach Discord. Nothing was posted.'",
+"F40": "One post route beside the Matrix test route, inside the same session and csrf layer.",
+"F41": "The Discord section gains the Test connection form inside the connected arm, mirroring Matrix's form.",
+"F42": "Gains the discord test path field the form posts to.",
+"F43": "Fills that field from the new constant.",
+"F44": "BotIdentity gains username and whoami reads it, required like application_id.",
+"F45": "ConnectRefused becomes DiscordNotice, visible to the sibling door; its two uses in the connect path move with the name, behaviour unchanged.",
+"F46": "SealedConnection gains label and the single query selects that column; it is the only construction site of the struct.",
+"F47": "It reads BotIdentity.user_id and the connection's external_id only; a new struct field and a new row field compile and print unchanged, and the owner keeps the CLI out of scope.",
+"F48": "It asserts the hand-written Debug output, which lists id and state and finishes non-exhaustively, so a new field does not change it.",
+"F49": "The label column already exists and is NOT NULL; no migration is added.",
+"F5": "A workspace admin with a working Discord connection chooses Test connection and reads that the connection works, naming the bot and the server; nothing is posted",
+"F50": "No shared contract changes hands. The form, the route, the handler, the template context, the adapter struct and the store row all change in one deployable and one commit; the Discord REST shape Foundry reads is unchanged (the same two GET calls the connect door already makes), and no persisted or wire datum outlives its producer's version.",
+"F51": "No party can change apart: there is no second deployable, owner or release schedule, and nothing is written. The Discord side is exercised through the in-process double the existing Discord oracles already use, and the adapter's own status-to-refusal table is covered by the connect oracles.",
+"F52": "HTTP POST /workspace/integrations/discord/test on the running Foundry server, reached from the Test connection control in the Discord section of GET /workspace/integrations; the handler is crates/foundry-app/src/integrations/handlers/discord_test.rs",
+"F53": "Discord REST API through OutboundHttp: GET /users/@me and GET /guilds/{server} (DiscordBot in crates/foundry-app/src/integrations/discord.rs)",
+"F54": "the workspace's sealed Discord connection, read admin-gated through Services::workspace_discord_connection",
+"F55": "the sealing box that opens the stored bot token (Integrations::discord_bot)",
+"F56": "foundry-app handler to foundry-services to foundry-store; the handler reaches Discord only through the adapter in integrations/discord.rs, which reaches the network only through OutboundHttp and its address policy. No store or adapter code knows the door.",
+"F57": "Discord refuses the saved bot token (401 or 403 on GET /users/@me), or answers a person and not a bot",
+"F58": "The page reads: Discord did not accept the saved bot token. Replace the token to fix it. Nothing was posted. No link, nothing posted, nothing written.",
+"F59": "The bot is no longer in the stored server (403 or 404 on GET /guilds/{server})",
+"F6": "A workspace admin whose saved Discord bot fails its check chooses Test connection and reads why (token rejected, bot not in the server with the add-bot link, or Discord not answering); nothing is posted",
+"F60": "The page reads: The bot is not in {server name}. Add it with the link below. Nothing was posted. followed by the add-bot link for the stored application.",
+"F61": "Discord gives no usable answer: unreachable, a status the adapter has no rule for, a non-JSON body, or an address the outbound policy refuses",
+"F62": "The page reads: Foundry could not reach Discord. Nothing was posted.",
+"F63": "The workspace has no live Discord connection when the POST arrives",
+"F64": "The page reads: Discord is not connected on this workspace. Nothing was posted.",
+"F65": "This Foundry cannot open the stored bot token (the sealing key changed or is gone)",
+"F66": "The page reads: This Foundry cannot open the saved Discord bot token, so the test did not run. Nothing was posted. Disconnect and Replace token stay as the repairs.",
+"F67": "The caller is signed in but not a workspace admin, or the store read fails",
+"F68": "The uniform not-found page for a non-admin, the sign-in redirect for a signed-out visitor, and the shipped internal-error answer for a store failure; no notice and no page state change.",
+"F69": "The notice the workspace integrations page shows after a Test connection, read as the page's status paragraph",
+"F7": "A CLI form of Test connection, and any change to the route-level Send test.",
+"F70": "Which call failed beyond the four named arms: a rate-limited Discord (429) and a Discord that answers nothing both read as could not reach Discord, as the connect door already answers; and it cannot distinguish a server renamed in Discord from one still named as Foundry stored it.",
+"F71": "The add-bot link under the notice, as the page's add-bot anchor",
+"F72": "Whether the application the link installs still exists on Discord's side; the link is built from the stored application id and is never checked.",
+"F73": "The Discord double's ledger of accepted messages for the scenario",
+"F74": "A message sent to an address outside the configured Discord base URL; the outbound address policy admits only that address, so no such path exists.",
+"F75": "Two test outcomes are the same exactly when they give the same sentence and the same optional add-bot link. Nothing else of the outcome is observable: the door writes no row and returns the page, so two outcomes agreeing on those two values are indistinguishable to the admin.",
+"F76": "A Test connection posts nothing: for every outcome of the door, Discord has accepted no message when the page comes back.",
+"F77": "the saved bot answers and is in the server",
+"F78": "Discord refuses the saved token",
+"F79": "the bot is no longer in the server",
+"F8": "The user approved on 2026-12-25 (option 1): the button placement beside Disconnect Discord, shown only while Discord is connected, and the four messages word for word as in P1 and P2. The design follows the Matrix Test connection (POST /workspace/integrations/matrix/test).",
+"F80": "Discord answers nothing Foundry can use",
+"F81": "Discord is not connected on the workspace",
+"F82": "this Foundry cannot open the saved token",
+"F83": "The outcome set is closed and finite, so one example per arm covers it exhaustively; a generator would only repeat the same six pairs.",
+"F84": "Each outcome reads exactly its ratified sentence, and the add-bot link appears with the bot-not-in-server sentence and with no other.",
+"F85": "works names the bot and the server and ends Nothing was posted.",
+"F86": "refused token asks for a replacement and carries no link",
+"F87": "bot not in the server names the stored server and carries the add-bot link",
+"F88": "no usable answer reads could not reach Discord and carries no link",
+"F89": "not connected and cannot-open-token carry no link",
+"F9": "The door: POST /workspace/integrations/discord/test, workspace admins only (Caller::admin, uniform 404 otherwise), registered in the same session plus csrf_middleware layer as the other workspace doors, so the page's _csrf token guards it. It reads two Discord GET endpoints and writes nothing: no connection row, no audit record, no activity line.",
+"F90": "Six outcomes, six sentences: a table over the sum type is exhaustive, and the pairing of link to sentence is a property of the variant, not of a range of inputs.",
+"F91": "No sentence the door shows carries Discord's own words.",
+"F92": "the refused-token arm",
+"F93": "the bot-not-in-server arm",
+"F94": "the no-usable-answer arm",
+"F95": "Every refusal body of the double carries the raw-text sentinel, so the three refusal arms are the whole domain to check.",
+"F96": "The add-bot link can reach the page only together with the bot-not-in-server sentence.",
+"F97": "A link offered beside the wrong sentence tells an admin to reinstall the bot when the real fault is the token, or shows a link built from an application id the page has not just confirmed.",
+"F98": "the result of GET /users/@me and GET /guilds/{server} for the saved connection",
+"F99": "the add-bot anchor under the notice on the workspace integrations page"
+},
+"product": {
+"decisions": [
+{
+"status": {
+"kind": "Confirmed"
+},
+"text": "F8"
+},
+{
+"status": {
+"kind": "Confirmed"
+},
+"text": "F176"
+}
+],
+"promises": [
+{
+"id": "P1",
+"kind": "Outcome",
+"text": "F3"
+},
+{
+"id": "P2",
+"kind": "Outcome",
+"text": "F4"
+}
+],
+"scope_out": [
+"F7"
+],
+"slices": [
+{
+"id": "S1",
+"observation": "F5",
+"promises": [
+"P1"
+]
+},
+{
+"id": "S2",
+"observation": "F6",
+"promises": [
+"P2"
+]
+}
+]
+},
+"request": "F1",
+"schema": "nwdes.handoff",
+"scope": {
+"id": "discord-test-connection",
+"kind": "Feature"
+},
+"version": 4,
+"work": {
+"size": "M",
+"value": "F2"
+}
+}
