@@ -23,7 +23,10 @@
 #     (owner decision 2026-12-24, EXAMINE E24);
 #   - `foundry integrations discord test` fails and names the cause when the bot
 #     is no longer in the saved server, in the words the connect command uses,
-#     and keeps the OK answer for a working connection;
+#     and keeps the OK answer for a working connection; each other cause the
+#     check can reach — a revoked saved token, a saved server Discord says
+#     nothing usable about — keeps its own words and offers no add-bot link, so
+#     no operator is sent after the wrong repair;
 #   - `foundry integrations route create --kind discord` saves a route the
 #     project's page then lists;
 #   - /admin/instance/integrations names Discord beside Slack and Matrix;
@@ -78,6 +81,24 @@ Feature: An operator runs Discord from the command line and sees it in the insta
     Then the command fails and says the Foundry bot is not in the saved Discord server
     And the command prints the add-bot link for the saved Discord bot's application
     And the command asked Discord about the saved server
+    And no Discord channel holds a message
+
+  @eip-metrics @error @driving_port @contract-shape:unbounded-preservation
+  Scenario: The command line check still names a revoked bot token as the cause
+    Given the operator has connected Discord from the command line
+    And the bot's token has been revoked in Discord
+    When the operator tests the Discord connection from the command line
+    Then the command fails and says the token was not accepted
+    And the command says nothing about the bot being missing from the Discord server
+    And no Discord channel holds a message
+
+  @eip-metrics @error @driving_port @contract-shape:unbounded-preservation
+  Scenario: The command line check says the saved Discord server could not be read
+    Given the operator has connected Discord from the command line
+    And Discord answers Foundry's question about the saved Discord server with something Foundry has no rule for
+    When the operator tests the Discord connection from the command line
+    Then the command fails and says Foundry could not reach Discord
+    And the command says nothing about the bot being missing from the Discord server
     And no Discord channel holds a message
 
   @eip-metrics @driving_port @contract-shape:bounded-change

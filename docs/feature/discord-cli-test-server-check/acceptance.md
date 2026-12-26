@@ -29,7 +29,71 @@ crates\/foundry\-acceptance\/tests\/features\/discord\-integration\-04\-operator
 The command line check fails when the bot is no longer in the saved Discord server
 
 ```text
-the check asks Discord about the saved server but answers every Discord refusal with the bot-not-in-server words, which sends the operator to the wrong repair for a refused token or an unreachable Discord.
+the check names the bot-not-in-server cause from the wrong answer, such as a saved server whose name Discord changed; the two scenarios beside it hold the other causes to their own words, so a check that answers every refusal this way now fails.
+```
+
+###### Obligations
+
+None.
+
+##### Covers
+
+P1
+
+```text
+An operator checks the Discord connection from the command line after the saved bot token was revoked in Discord.
+```
+
+```text
+The check fails and says the token was not accepted, says nothing about the bot being missing from the server, offers no add-bot link, and posts nothing.
+```
+
+```text
+The operator whose token died reads that the token was refused, and is not sent to add a bot that is already in the server.
+```
+
+##### Disposition
+
+Tested
+
+crates\/foundry\-acceptance\/tests\/features\/discord\-integration\-04\-operator\-parity\.feature
+
+The command line check still names a revoked bot token as the cause
+
+```text
+the check reads the revoked token from who the bot is and never asks about the saved server, which the membership scenario beside it fails on.
+```
+
+###### Obligations
+
+None.
+
+##### Covers
+
+P1
+
+```text
+An operator checks the Discord connection from the command line while Discord still says who the bot is but answers nothing usable about the saved server.
+```
+
+```text
+The check fails and says Foundry could not reach Discord, in Foundry's own words and never Discord's; it says nothing about the bot being missing from the server, offers no add-bot link, and posts nothing.
+```
+
+```text
+The operator reads that Foundry could not read the saved server, instead of being told the bot left it or that all is well.
+```
+
+##### Disposition
+
+Tested
+
+crates\/foundry\-acceptance\/tests\/features\/discord\-integration\-04\-operator\-parity\.feature
+
+The command line check says the saved Discord server could not be read
+
+```text
+the check treats an answer it cannot read as a cause it could reach, such as a refused network address, which reads the same words to the operator.
 ```
 
 ###### Obligations

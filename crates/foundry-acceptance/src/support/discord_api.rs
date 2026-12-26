@@ -171,6 +171,10 @@ pub enum Mood {
     /// `GET /guilds/{server}` answers 404 / code 10004 (K-D3, and
     /// `AppRemoved` once a connection is saved).
     BotNotInServer,
+    /// `GET /guilds/{server}` alone answers 500 with a body that is not JSON:
+    /// who the bot is still answers, so nothing is known about the saved
+    /// server and the cause is "could not be reached", never "not in it".
+    ServerUnreadable,
     /// A send is refused 403 with code 50001 (Missing Access) or 50013
     /// (Missing Permissions) — `RouteRefused(BotMissingPermission)`.
     MissingPermission(u32),
@@ -643,6 +647,10 @@ async fn guild(
         took_fault(&double);
         return refusal(StatusCode::UNAUTHORIZED, 40001);
     }
+    if standing(&double) == Some(Mood::ServerUnreadable) {
+        took_fault(&double);
+        return unusable();
+    }
     if guild != SERVER_ID || standing(&double) == Some(Mood::BotNotInServer) {
         took_fault(&double);
         return refusal(StatusCode::NOT_FOUND, 10004);
@@ -778,7 +786,7 @@ async fn create_message(
     let mood = one_shot.or_else(|| standing(&double));
     if let Some(mood) = mood {
         let answer = match mood {
-            Mood::Answers | Mood::NotABot | Mood::BotNotInServer => None,
+            Mood::Answers | Mood::NotABot | Mood::BotNotInServer | Mood::ServerUnreadable => None,
             Mood::TokenRejected => Some(refusal(StatusCode::UNAUTHORIZED, 40001)),
             Mood::TokenInvalid => Some(refusal(StatusCode::UNAUTHORIZED, 50014)),
             Mood::Unexpected => Some(unusable()),

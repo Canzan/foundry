@@ -115,6 +115,16 @@ async fn given_unexpected(world: &mut FoundryWorld) {
     api(world).set_standing(Mood::Unexpected);
 }
 
+/// Discord still says who the bot is, and answers nothing usable about the
+/// saved server: the cause is that the server could not be read, never that the
+/// bot left it.
+#[given(
+    regex = r"^Discord answers Foundry's question about the saved Discord server with something Foundry has no rule for$"
+)]
+async fn given_server_unreadable(world: &mut FoundryWorld) {
+    api(world).set_standing(Mood::ServerUnreadable);
+}
+
 #[given(regex = r"^the Discord server will answer Foundry's next send with (.+)$")]
 async fn given_next_answer(world: &mut FoundryWorld, answer: String) {
     api(world).answer_next_with(Mood::parse(&answer));
@@ -1396,6 +1406,66 @@ async fn then_cli_test_asked_server(world: &mut FoundryWorld) {
     );
 }
 
+#[then(regex = r"^the command fails and says Foundry could not reach Discord$")]
+async fn then_cli_test_unreachable(world: &mut FoundryWorld) {
+    let (code, out, err) = cli_result(world);
+    assert_ne!(
+        code, 0,
+        "WHAT: the command answered 0 for a saved server Discord said nothing usable about. \
+         WHY: a check that cannot read the saved server knows nothing about the connection, \
+         so it cannot answer the operator that all is well. \
+         HOW: fail when the saved server cannot be read; it printed {out:?} / {err:?}"
+    );
+    let said = format!("{out}{err}");
+    assert!(
+        !said.contains("status: OK"),
+        "WHAT: the command printed `status: OK` for a saved server it could not read. \
+         WHY: an OK answer no answer from Discord supports hides the fault from the operator. \
+         HOW: print the OK line only when the bot answered and is still in the saved server; \
+         it printed {said:?}"
+    );
+    assert!(
+        err.contains("Foundry could not reach Discord"),
+        "WHAT: the command does not say Foundry could not reach Discord; it printed {err:?}. \
+         WHY: the operator must read this cause as itself, so that a passing network is not \
+         repaired as a missing bot or a dead token. \
+         HOW: answer an unusable answer about the saved server in its own words"
+    );
+    assert!(
+        !said.contains(dc::RAW_DISCORD_TEXT),
+        "WHAT: the command printed Discord's own words. \
+         WHY: an operator reads Foundry's sentence, never the vendor's raw text \
+         (ADR-EIP-001 d1). \
+         HOW: map the answer to a cause and print its words; it printed {said:?}"
+    );
+}
+
+/// The cause the operator must NOT be sent to when something else is wrong: a
+/// check that answers every Discord refusal with the missing-bot words sends an
+/// operator whose token died, or whose Discord went quiet, after the wrong
+/// repair.
+#[then(regex = r"^the command says nothing about the bot being missing from the Discord server$")]
+async fn then_cli_test_not_blamed_on_membership(world: &mut FoundryWorld) {
+    let (_, out, err) = cli_result(world);
+    let said = format!("{out}{err}");
+    assert!(
+        !said.contains(NOT_IN_SERVER_WORDS),
+        "WHAT: the command blamed this cause on the bot being missing from the server; \
+         it printed {said:?}. \
+         WHY: one cause has one answer, and adding the bot again repairs nothing here. \
+         HOW: answer each cause in its own words"
+    );
+    let links = printed_add_bot_links(&said);
+    assert!(
+        links.is_empty(),
+        "WHAT: the command offered {} add-bot link(s) for this cause: {links:?}. \
+         WHY: a link that invites the operator to install the bot again sends him after a \
+         repair that changes nothing. \
+         HOW: print the add-bot link with the missing-bot cause alone",
+        links.len()
+    );
+}
+
 /// Every add-bot link the command printed: the command writes the bare URL in a
 /// line of its own words, so the link is read from the text a person sees and
 /// not from a page's markup.
@@ -1612,7 +1682,7 @@ fn test_sentences() -> Vec<String> {
 const CONNECT_WORDS: [&str; 5] = [
     "Nothing was saved.",
     "Discord did not accept this token",
-    "The bot is not in that server. Add it with the link below",
+    NOT_IN_SERVER_WORDS,
     "That token belongs to a person, not a bot.",
     "Discord was not connected. Nothing changed.",
 ];
