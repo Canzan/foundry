@@ -990,7 +990,7 @@ async fn then_cli_reports_server(world: &mut FoundryWorld, name: String) {
         out.contains(&name) && out.contains("status: OK"),
         "WHAT: the command does not report the server {name:?} with status: OK. \
          WHY: the command contract is `key: value` lines and a trailing status \
-         (integrations_cli.rs). \
+         (integrations_cli/mod.rs). \
          HOW: print the server it connected; it printed {out:?}"
     );
 }
@@ -1021,7 +1021,7 @@ async fn then_cli_test_reports(world: &mut FoundryWorld) {
         out.contains("status: OK") && out.contains("posted: nothing"),
         "WHAT: the command does not print the line `posted: nothing`. \
          WHY: the command contract is `key: value` lines and a trailing status, and a \
-         connection test posts nothing, as Matrix's does (integrations_cli.rs). \
+         connection test posts nothing, as Matrix's does (integrations_cli/matrix.rs). \
          HOW: print `posted: nothing` and `status: OK`; it printed {out:?}"
     );
 }

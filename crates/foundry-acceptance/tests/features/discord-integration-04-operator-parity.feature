@@ -4,7 +4,7 @@
 # Discord, checks it and creates a Discord route; the instance integrations page
 # names Discord beside Slack and Matrix; the delivery counters carry
 # kind="discord" (the brief's value graph S4 and impact closure for
-# integrations_cli.rs).
+# integrations_cli/mod.rs).
 #
 # Lane `@eip-metrics`: the command-line scenarios and the counters
 # scenario run the real, prebuilt `foundry` binary (the in-process harness
@@ -34,7 +34,7 @@
 #     over the closed sets of events and outcomes, with no new label.
 #
 # Copy: no new copy is asserted here. The CLI's "key: value" lines and the
-# trailing "status: OK" are the shipped command contract (integrations_cli.rs);
+# trailing "status: OK" are the shipped command contract (integrations_cli/mod.rs);
 # the instance page is read for the kind's display name only, so the sentence
 # that page will carry stays the instance-integration-setup feature's to fix.
 
