@@ -206,7 +206,23 @@ None.
 
 ### Waivers
 
-None.
+#### E5
+
+```text
+the product owner (the user, 2026-12-25)
+```
+
+```text
+2026-12-26T03:02:51Z
+```
+
+```text
+The public examine harness has no control that makes the stand-in Discord stop answering, so the could-not-reach half of E5 cannot be reached from the outside; the revoked-token half was observed to hold. The user chose to waive the row instead of adding a harness state.
+```
+
+```text
+crates/foundry-acceptance/tests/features/discord-integration-04-operator-parity.feature: 'The command line check says the saved Discord server could not be read' (Mood::ServerUnreadable) asserts the could-not-reach words and the absence of the bot-not-in-server words and add-bot link; 'The command line check still names a revoked bot token as the cause' covers the token half.
+```
 
 ## Charter
 
