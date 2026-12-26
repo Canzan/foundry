@@ -1046,7 +1046,11 @@ async fn discord_connect(
     3
 }
 
-/// The saved bot asks Discord who it is. Without `channel` nothing is posted,
+/// The saved bot asks Discord who it is and whether it is still in the saved
+/// server, as the connect command and the workspace page's Test connection do:
+/// a connection the bot has left answers in the connect command's own words and
+/// offers the add-bot link, and every other refusal keeps its own words and
+/// offers no link. Without `channel` nothing is posted,
 /// as the Matrix test does; with it, the channel check a route makes runs and
 /// one test message goes there, as the route form's Send test does (K-7). A
 /// test is no delivery: nothing is saved.
@@ -1078,6 +1082,16 @@ async fn discord_test(
     };
     match bot.whoami().await {
         Ok(identity) => {
+            if let Err(refusal) = bot.server(&connection.external_id).await {
+                eprintln!("{name}: {}", discord_refusal_words(refusal));
+                if refusal == DiscordRefusal::NotInServer {
+                    eprintln!(
+                        "{name}: add the bot with {}",
+                        authorize_url(&identity.application_id)
+                    );
+                }
+                return 4;
+            }
             println!("server: {}", connection.external_id);
             println!("bot: {}", identity.user_id);
             let Some(channel) = channel else {

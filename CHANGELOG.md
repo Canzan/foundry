@@ -16,6 +16,9 @@ minor-version breaking changes, flagged with a `BREAKING` heading.
 
 ### Fixed
 
+- **`foundry integrations discord test`** fails with exit 4 when the bot is
+  no longer in the saved Discord server, and prints the connect command's
+  words and the add-bot link, instead of printing `status: OK`.
 - **The new-route buttons on a project's integrations page** (New route, New
   Matrix route, New Discord route) stand apart as separate buttons, with no
   underline and room before the route list, instead of clumped together.
