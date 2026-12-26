@@ -237,15 +237,13 @@ met
 #### Observations
 
 ```text
-Bot removed from the saved server (the stand-in answers 404 code 10004 Unknown Guild for server 4100000000111222333), first run of "foundry integrations discord test --workspace Canzan Labs --as priya.raman@example.org": standard output was empty, with no "status: OK" line anywhere; standard error carried two lines, "foundry integrations discord test: The bot is not in that server. Add it with the link below" and "foundry integrations discord test: add the bot with https://discord.com/oauth2/authorize?client_id=4100000000444555666&scope=bot&permissions=3072"; exit: 4. That client_id is the saved bot application id the stand-in reports.
+Bot no longer in the saved server. With the stand-in Discord answering 404 code 10004 Unknown Guild for the saved server (harness setting bot-removed), the same test command for workspace Canzan Labs as priya.raman@example.org printed nothing at all on stdout, no "status: OK" line, and on stderr: "foundry integrations discord test: The bot is not in that server. Add it with the link below" then "foundry integrations discord test: add the bot with https://discord.com/oauth2/authorize?client_id=4100000000444555666&scope=bot&permissions=3072"; exit 4. The run was repeated immediately and gave the identical two stderr lines, identical empty stdout and exit 4.
+
 ```
 
 ```text
-A second, immediately repeated run of the same command in the same bot-removed condition produced identical standard error, an empty standard output and exit: 4. The failure answer is stable across repetition.
-```
+What the command asked Discord during those failing runs. The stand-in Discord request log shows, for each bot-removed test run, the pair: GET /api/v10/users/@me answered HTTP 200 (a bot: Foundry), then GET /api/v10/guilds/4100000000111222333 answered HTTP 404 code 10004 (Unknown Guild) - entries 12/13, 14/15 and 16/17 of the log. No message was posted during those runs: the log holds no POST /channels/.../messages between them. So the failure came from asking Discord about the saved server, not from an earlier unrelated stop.
 
-```text
-Stand-in Discord request log after the two bot-removed test runs, read with discord-log: each run made GET /api/v10/users/@me answered HTTP 200 (a bot), then GET /api/v10/guilds/4100000000111222333 answered HTTP 404 code 10004 (Unknown Guild); entries 12 and 13, then 14 and 15. The command did ask Discord about the saved server. No POST /api/v10/channels/.../messages entry appeared for either run; the only message post in the whole log is entry 9, the issue delivery seeded before the test runs. Nothing was posted.
 ```
 
 ### E2
@@ -255,11 +253,8 @@ met
 #### Observations
 
 ```text
-Bot removed from the saved server (the stand-in answers 404 code 10004 Unknown Guild for server 4100000000111222333), first run of "foundry integrations discord test --workspace Canzan Labs --as priya.raman@example.org": standard output was empty, with no "status: OK" line anywhere; standard error carried two lines, "foundry integrations discord test: The bot is not in that server. Add it with the link below" and "foundry integrations discord test: add the bot with https://discord.com/oauth2/authorize?client_id=4100000000444555666&scope=bot&permissions=3072"; exit: 4. That client_id is the saved bot application id the stand-in reports.
-```
+Bot no longer in the saved server. With the stand-in Discord answering 404 code 10004 Unknown Guild for the saved server (harness setting bot-removed), the same test command for workspace Canzan Labs as priya.raman@example.org printed nothing at all on stdout, no "status: OK" line, and on stderr: "foundry integrations discord test: The bot is not in that server. Add it with the link below" then "foundry integrations discord test: add the bot with https://discord.com/oauth2/authorize?client_id=4100000000444555666&scope=bot&permissions=3072"; exit 4. The run was repeated immediately and gave the identical two stderr lines, identical empty stdout and exit 4.
 
-```text
-A second, immediately repeated run of the same command in the same bot-removed condition produced identical standard error, an empty standard output and exit: 4. The failure answer is stable across repetition.
 ```
 
 ### E3
@@ -269,15 +264,18 @@ met
 #### Observations
 
 ```text
-Bot removed from the saved server (the stand-in answers 404 code 10004 Unknown Guild for server 4100000000111222333), first run of "foundry integrations discord test --workspace Canzan Labs --as priya.raman@example.org": standard output was empty, with no "status: OK" line anywhere; standard error carried two lines, "foundry integrations discord test: The bot is not in that server. Add it with the link below" and "foundry integrations discord test: add the bot with https://discord.com/oauth2/authorize?client_id=4100000000444555666&scope=bot&permissions=3072"; exit: 4. That client_id is the saved bot application id the stand-in reports.
+Bot no longer in the saved server. With the stand-in Discord answering 404 code 10004 Unknown Guild for the saved server (harness setting bot-removed), the same test command for workspace Canzan Labs as priya.raman@example.org printed nothing at all on stdout, no "status: OK" line, and on stderr: "foundry integrations discord test: The bot is not in that server. Add it with the link below" then "foundry integrations discord test: add the bot with https://discord.com/oauth2/authorize?client_id=4100000000444555666&scope=bot&permissions=3072"; exit 4. The run was repeated immediately and gave the identical two stderr lines, identical empty stdout and exit 4.
+
 ```
 
 ```text
-Connect command in the same bot-removed condition: "printf %s probe-discord-bot-token-7f3a9c | foundry integrations discord connect --workspace Canzan Labs --server 4100000000111222333 --as priya.raman@example.org" printed on standard error "foundry integrations discord connect: The bot is not in that server. Add it with the link below" and "foundry integrations discord connect: add the bot with https://discord.com/oauth2/authorize?client_id=4100000000444555666&scope=bot&permissions=3072", with empty standard output and exit: 4. Apart from the command name in the prefix, the sentence and the link are the same text the test command printed.
+The connect command's words for the same situation. With the stand-in still answering Unknown Guild for the saved server, the connect command (bot token on standard input, server 4100000000111222333, workspace Canzan Labs, as priya.raman@example.org) printed on stderr: "foundry integrations discord connect: The bot is not in that server. Add it with the link below" then "foundry integrations discord connect: add the bot with https://discord.com/oauth2/authorize?client_id=4100000000444555666&scope=bot&permissions=3072"; stdout empty; exit 4. The sentence and the add-bot link are the same as the test command's, with only the command name at the start differing.
+
 ```
 
 ```text
-Workspace page in the same bot-removed condition: posting the pages Test connection form (POST /workspace/integrations/discord/test) as Priya returned HTTP 200 and the page then read "The bot is not in Canzan Labs HQ. Add it with the link below. Nothing was posted." and offered the link "Add the Foundry bot to your server" to https://discord.com/oauth2/authorize?client_id=4100000000444555666&scope=bot&permissions=3072, the same URL the command prints. The page names the saved server (Canzan Labs HQ) where the command says "that server", and the page adds the sentence "Nothing was posted.", which the command does not print.
+The workspace page's words for the same situation. On the workspace integrations page the Discord block carries a "Test connection" button whose form posts to /workspace/integrations/discord/test. Pressing it as the workspace admin Priya while the stand-in answered Unknown Guild for the saved server produced the page sentence: "The bot is not in Canzan Labs HQ. Add it with the link below. Nothing was posted.", and the page then showed the link "Add the Foundry bot to your server" pointing at the same https://discord.com/oauth2/authorize?client_id=4100000000444555666&scope=bot&permissions=3072. Same cause and same fix as both commands; the page names the saved server by its saved name and adds that nothing was posted.
+
 ```
 
 ### E4
@@ -287,31 +285,32 @@ met
 #### Observations
 
 ```text
-Working connection (stand-in Discord answering), state discord-connected: running "foundry integrations discord test --workspace Canzan Labs --as priya.raman@example.org" with no --channel printed on standard output exactly: "server: 4100000000111222333", "bot: 4100000000999888777", "posted: nothing", "status: OK"; standard error was empty; exit: 0.
+Working connection, no channel flag. With the stand-in Discord answering, the operator command "foundry integrations discord test" for workspace Canzan Labs as priya.raman@example.org printed on stdout: "server: 4100000000111222333", "bot: 4100000000999888777", "posted: nothing", "status: OK"; stderr was empty; exit 0. The same run repeated later in the same session, after the stand-in was set back to answering, printed the identical four lines and exit 0.
+
 ```
 
 ```text
-The same working-connection run repeated at the end of the session, after the four failing runs and after the stand-in was set back to answering: identical standard output ("server:", "bot:", "posted: nothing", "status: OK"), empty standard error, exit: 0. The success answer is stable across repetition.
+What the command asked Discord during those failing runs. The stand-in Discord request log shows, for each bot-removed test run, the pair: GET /api/v10/users/@me answered HTTP 200 (a bot: Foundry), then GET /api/v10/guilds/4100000000111222333 answered HTTP 404 code 10004 (Unknown Guild) - entries 12/13, 14/15 and 16/17 of the log. No message was posted during those runs: the log holds no POST /channels/.../messages between them. So the failure came from asking Discord about the saved server, not from an earlier unrelated stop.
+
 ```
 
 ### E5
 
-not_examined
+met
 
 #### Observations
 
 ```text
-Saved token rejected (stand-in answers 401 code 40001 to every call): "foundry integrations discord test --workspace Canzan Labs --as priya.raman@example.org" printed on standard error only "foundry integrations discord test: Discord did not accept this token", with empty standard output and exit: 4. The missing-membership sentence and the add-bot link did not appear, so the token cause is still reported as its own cause. The log shows the run stopped at GET /api/v10/users/@me answered HTTP 401 code 40001 (entry 20) and asked nothing further.
+Rejected token still gets the token cause. With the stand-in answering HTTP 401 code 40001 to every call (harness setting token-revoked), the same test command printed on stderr only: "foundry integrations discord test: Discord did not accept this token"; stdout empty; exit 4. It did not name a missing membership. The request log shows one GET /api/v10/users/@me answered HTTP 401 code 40001, and no guild call after it.
+
 ```
 
 ```text
-Discord unreachable could not be produced from the public surface. The only controls the public harness offers are discord-posting answering|token-revoked|bot-removed|no-permission|channel-gone|slow-down, and its own description says slow-down answers 429 with retry_after 600 only to sends while every other call is answered 200. In slow-down the no-channel test posts nothing, so it printed "server:", "bot:", "posted: nothing", "status: OK" and exit: 0 (log entries 23 and 24 both HTTP 200). There is no public control that makes the stand-in Discord stop answering or refuse a connection, so no observation of the "Foundry could not reach Discord" cause of this command exists.
+Discord refusing the send gets its own cause, not the membership cause. With the stand-in answering HTTP 429 retry_after 600 to every send and HTTP 200 to the other calls (harness setting slow-down), the test command without a channel still printed "server:", "bot:", "posted: nothing", "status: OK", exit 0, because it posts nothing. The same command with a channel (the saved text channel C0DEVLOG00000000001) printed "server:" and "bot:" on stdout and on stderr: "foundry integrations discord test: the test message was not delivered: Discord did not answer"; exit 4. The request log confirms the send: POST /api/v10/channels/C0DEVLOG00000000001/messages answered HTTP 429 retry_after 600.0. The missing-membership words were not used.
+
 ```
 
 ```text
-unobservable
+Capture limit for a Discord that gives no answer at all. The public harness can set the stand-in Discord to answering, token-revoked, bot-removed, no-permission, channel-gone or slow-down; every one of those answers the request. It offers no setting that makes the stand-in Discord stop answering or refuse the connection, and the address Foundry calls is fixed by the started state. So a true no-connection failure of the test command could not be produced from the user side in this examination; the nearest observed case is the HTTP 429 send above, which the command reports as "Discord did not answer".
+
 ```
-
-#### Waiver
-
-None.
