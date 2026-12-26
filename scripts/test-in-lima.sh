@@ -109,6 +109,19 @@ if [ "$WORKTREE" = 1 ]; then
     "printf '%s\n' $HEAD_COMMIT >~/$REMOTE/.git/HEAD"
 fi
 
+# A full gate fills ~25 GB, and a disk that fills mid-run shows as random
+# scenario failures, never as "no space". Stop below FOUNDRY_TEST_MIN_FREE_GB
+# (default 15) and warn below 40. Leaked testcontainers volumes are the usual
+# cause: `sudo docker volume prune -f` keeps named volumes.
+min_free="${FOUNDRY_TEST_MIN_FREE_GB:-15}"
+disk_check="free=\$(df -BG --output=avail ~ | tail -1 | tr -dc 0-9); \
+if [ \"\$free\" -lt $min_free ]; then \
+  echo \"test-in-lima.sh: only \${free} GB free in $VM (need $min_free); run: sudo docker volume prune -f\" >&2; exit 3; \
+elif [ \"\$free\" -lt 40 ]; then \
+  echo \"test-in-lima.sh: warning: only \${free} GB free in $VM; a full gate needs ~25 GB (sudo docker volume prune -f)\" >&2; fi"
+
+# Eight parallel release links OOM the 24 GiB VM (rustc signal 9 with no
+# compiler message), so cargo gets 4 jobs unless the command sets its own.
 quoted=$(printf '%q ' "$@")
 exec limactl shell --workdir / "$VM" bash -c \
-  ". ~/foundry-test-env; cd ~/$REMOTE; ulimit -n 8192; exec flock ~/test.lock $quoted"
+  ". ~/foundry-test-env; $disk_check; export CARGO_BUILD_JOBS=\${CARGO_BUILD_JOBS:-4}; cd ~/$REMOTE; ulimit -n 8192; exec flock ~/test.lock $quoted"

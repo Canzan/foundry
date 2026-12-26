@@ -15,8 +15,8 @@ follow-ups:
 ```sh
 # The full local gate — fmt + clippy + boundary guard + build + test +
 # cargo deny + the acceptance suite. This is the command CI runs; it must be
-# green before you push (see "The local gate" below). Auto-detects Docker;
-# FOUNDRY_XTASK_INCLUDE_DOCKER=1 forces the @docker-compose group on.
+# green before you push (see "The local gate" below). Needs Docker and fails
+# without it; FOUNDRY_XTASK_INCLUDE_DOCKER=0 skips the Docker groups on purpose.
 cargo xtask ci
 
 # Inner-loop edit/save/reload for the running app.

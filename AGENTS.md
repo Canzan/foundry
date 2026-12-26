@@ -7,6 +7,9 @@ when the user asks.
 - Push only after `cargo xtask ci` prints `xtask ci :: all gates green`.
 - Run tests and both gates in the isolated Lima VM through `scripts/test-in-lima.sh`,
   never on Docker on the Mac. `scripts/test-vm-setup.sh` creates the VM once.
+- Run one acceptance lane with
+  `scripts/test-in-lima.sh bash -c 'source scripts/eip-lanes.sh; eip_lane <tag>'`: it builds
+  and warms the release binary, runs alone, and has a time limit.
 
 ## Deployment independence
 
