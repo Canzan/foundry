@@ -47,7 +47,7 @@
 },
 "counters": {
 "E": 5,
-"F": 31,
+"F": 58,
 "P": 1,
 "S": 1
 },
@@ -78,6 +78,46 @@
 "scripts/test-in-lima.sh bash -c 'export CARGO_BUILD_JOBS=4; cargo build -q --release -p foundry-app --bin foundry && FOUNDRY_ACCEPTANCE_TAGS=di-04 timeout 2400 cargo test -q -p foundry-acceptance --release --test acceptance'"
 ]
 }
+}
+},
+"examination": {
+"E1": {
+"observations": [
+"F32",
+"F33",
+"F34"
+],
+"verdict": "met"
+},
+"E2": {
+"observations": [
+"F32",
+"F33"
+],
+"verdict": "met"
+},
+"E3": {
+"observations": [
+"F32",
+"F35",
+"F36"
+],
+"verdict": "met"
+},
+"E4": {
+"observations": [
+"F37",
+"F38"
+],
+"verdict": "met"
+},
+"E5": {
+"observations": [
+"F39",
+"F40"
+],
+"reason": "F54",
+"verdict": "not_examined"
 }
 },
 "expectations": {
@@ -149,11 +189,35 @@
 "F3": "foundry integrations discord test fails and names the cause when the bot is not in the saved Discord server, as the connect command and the workspace page do, and keeps status: OK for a working connection.",
 "F30": "The operator reads that Foundry could not read the saved server, instead of being told the bot left it or that all is well.",
 "F31": "the check treats an answer it cannot read as a cause it could reach, such as a refused network address, which reads the same words to the operator.",
+"F32": "Bot removed from the saved server (the stand-in answers 404 code 10004 Unknown Guild for server 4100000000111222333), first run of \"foundry integrations discord test --workspace Canzan Labs --as priya.raman@example.org\": standard output was empty, with no \"status: OK\" line anywhere; standard error carried two lines, \"foundry integrations discord test: The bot is not in that server. Add it with the link below\" and \"foundry integrations discord test: add the bot with https://discord.com/oauth2/authorize?client_id=4100000000444555666&scope=bot&permissions=3072\"; exit: 4. That client_id is the saved bot application id the stand-in reports.",
+"F33": "A second, immediately repeated run of the same command in the same bot-removed condition produced identical standard error, an empty standard output and exit: 4. The failure answer is stable across repetition.",
+"F34": "Stand-in Discord request log after the two bot-removed test runs, read with discord-log: each run made GET /api/v10/users/@me answered HTTP 200 (a bot), then GET /api/v10/guilds/4100000000111222333 answered HTTP 404 code 10004 (Unknown Guild); entries 12 and 13, then 14 and 15. The command did ask Discord about the saved server. No POST /api/v10/channels/.../messages entry appeared for either run; the only message post in the whole log is entry 9, the issue delivery seeded before the test runs. Nothing was posted.",
+"F35": "Connect command in the same bot-removed condition: \"printf %s probe-discord-bot-token-7f3a9c | foundry integrations discord connect --workspace Canzan Labs --server 4100000000111222333 --as priya.raman@example.org\" printed on standard error \"foundry integrations discord connect: The bot is not in that server. Add it with the link below\" and \"foundry integrations discord connect: add the bot with https://discord.com/oauth2/authorize?client_id=4100000000444555666&scope=bot&permissions=3072\", with empty standard output and exit: 4. Apart from the command name in the prefix, the sentence and the link are the same text the test command printed.",
+"F36": "Workspace page in the same bot-removed condition: posting the pages Test connection form (POST /workspace/integrations/discord/test) as Priya returned HTTP 200 and the page then read \"The bot is not in Canzan Labs HQ. Add it with the link below. Nothing was posted.\" and offered the link \"Add the Foundry bot to your server\" to https://discord.com/oauth2/authorize?client_id=4100000000444555666&scope=bot&permissions=3072, the same URL the command prints. The page names the saved server (Canzan Labs HQ) where the command says \"that server\", and the page adds the sentence \"Nothing was posted.\", which the command does not print.",
+"F37": "Working connection (stand-in Discord answering), state discord-connected: running \"foundry integrations discord test --workspace Canzan Labs --as priya.raman@example.org\" with no --channel printed on standard output exactly: \"server: 4100000000111222333\", \"bot: 4100000000999888777\", \"posted: nothing\", \"status: OK\"; standard error was empty; exit: 0.",
+"F38": "The same working-connection run repeated at the end of the session, after the four failing runs and after the stand-in was set back to answering: identical standard output (\"server:\", \"bot:\", \"posted: nothing\", \"status: OK\"), empty standard error, exit: 0. The success answer is stable across repetition.",
+"F39": "Saved token rejected (stand-in answers 401 code 40001 to every call): \"foundry integrations discord test --workspace Canzan Labs --as priya.raman@example.org\" printed on standard error only \"foundry integrations discord test: Discord did not accept this token\", with empty standard output and exit: 4. The missing-membership sentence and the add-bot link did not appear, so the token cause is still reported as its own cause. The log shows the run stopped at GET /api/v10/users/@me answered HTTP 401 code 40001 (entry 20) and asked nothing further.",
 "F4": "An operator runs foundry integrations discord test on a workspace whose saved Discord server the bot is no longer in, and the command says so and fails, instead of printing status: OK.",
+"F40": "Discord unreachable could not be produced from the public surface. The only controls the public harness offers are discord-posting answering|token-revoked|bot-removed|no-permission|channel-gone|slow-down, and its own description says slow-down answers 429 with retry_after 600 only to sends while every other call is answered 200. In slow-down the no-channel test posts nothing, so it printed \"server:\", \"bot:\", \"posted: nothing\", \"status: OK\" and exit: 0 (log entries 23 and 24 both HTTP 200). There is no public control that makes the stand-in Discord stop answering or refuse a connection, so no observation of the \"Foundry could not reach Discord\" cause of this command exists.",
 "F5": "With Discord connected for Canzan Labs and Discord answering 404 Unknown Guild for the saved server, the operator runs: foundry integrations discord test --workspace 'Canzan Labs' --as <admin> (no --channel).",
+"F54": "unobservable",
+"F55": "What E5 is not examined on, exactly: its token-rejected half was observed to hold (O8), a saved token Discord answers 401 for still gives \"Discord did not accept this token\" and never the missing-membership sentence; its unreachable half has no observation at all (O9).",
+"F56": "The public harness can only make the stand-in Discord answer, revoke the token, remove the bot, refuse a permission, lose a channel, or rate-limit sends. None of these makes Discord stop answering, and the no-channel test sends nothing, so the rate limit never reaches it. No run of this command in the unreachable condition can be made from the public surface.",
+"F57": "Add a public control that makes the stand-in Discord stop answering or refuse the connection, then judge E5; or waive the row, which its reason now admits.",
+"F58": "observations O8 and O9; the controls discord-posting lists",
 "F7": "The command prints status: OK or exits 0 while Discord answers Unknown Guild for the saved server, or it never asks Discord about the saved server.",
 "F8": "The command exits 4 and prints no status: OK line. Standard error carries the words the connect command uses when the bot is not in that server, then the add-bot line with the authorize link for the saved bot's application. Discord is asked about the saved server, and nothing is posted. With the bot still in the server, the command keeps printing posted: nothing and status: OK, exit 0.",
 "F9": "When the saved Discord bot is not a member of the saved Discord server, 'foundry integrations discord test' reports a failure the user can see: it does not print 'status: OK' and it does not exit with success."
+},
+"outside": {
+"notes": [
+{
+"how": "F57",
+"locator": "F58",
+"what": "F55",
+"why": "F56"
+}
+]
 },
 "product": {
 "promises": [
