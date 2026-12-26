@@ -30,7 +30,7 @@ use tower_sessions_sqlx_store::PostgresStore;
 /// is then a type mismatch at the call boundary, making "forgot to scope" (or
 /// "scoped by an attacker-controlled id") structurally hard rather than a matter
 /// of convention. The `check-arch` LAYER-1e tenant-scoping guard locks this in at
-/// build time (xtask/src/check_arch.rs).
+/// build time (xtask/src/check_arch/).
 ///
 /// `Copy` so threading it through handler call sites is frictionless; it carries
 /// no secret beyond the workspace id the session already holds.

@@ -29,7 +29,7 @@
 //! LAYER-1e (ADR-004 / D6): this file is INSTANCE-scoped, not tenant-scoped — it
 //! legitimately drives the super-admin provisioning path that creates a brand-new
 //! workspace id (it does not scope a tenant query by a request-parsed workspace
-//! id). Its stem is on the `check_arch.rs` tenant-scoping allow-list.
+//! id). Its stem is on the `xtask/src/check_arch/` tenant-scoping allow-list.
 
 use crate::bootstrap::{resource_not_found_page, SessionUser};
 use crate::csrf::{build_csrf_cookie, generate_token};

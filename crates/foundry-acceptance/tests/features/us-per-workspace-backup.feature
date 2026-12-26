@@ -79,7 +79,7 @@
 #   - Completeness gold discipline (OD-PWB-2 / ADR-005): the acceptance side asserts
 #     the archive COVERS all 10 TENANT_TABLES; the plant-a-row-PER-table gold test
 #     (export count + verify completeness both see all 10) is a DELIVER build/unit
-#     guard mirroring check_arch.rs's plant-a-violation discipline — noted in
+#     guard mirroring xtask/src/check_arch/'s plant-a-violation discipline — noted in
 #     distill/test-scenarios.md, not authored as a subprocess acceptance scenario.
 #
 # RED-state contract (DISTILL, ADR-025 / Mandate 7): the crate COMPILES — this file

@@ -12,7 +12,7 @@
 //!     different fixture shape) and its observable surface is the per-table export
 //!     counts + the isolation crux — a distinct contract from the provisioning tx.
 //!
-//! The GOLD discipline (mirrors `check_arch.rs`'s plant-a-violation guard): plant
+//! The GOLD discipline (mirrors `xtask/src/check_arch/`'s plant-a-violation guard): plant
 //! exactly one row in EACH of the ten `TENANT_TABLES` for a target workspace, run
 //! the export, and assert the export reports all ten tables WITH the planted row.
 //! Removing a table from the `TENANT_TABLES` constant would leave its planted row
