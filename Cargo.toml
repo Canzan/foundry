@@ -136,3 +136,9 @@ opt-level = 3
 lto = "thin"
 codegen-units = 1
 strip = "symbols"
+
+# Build scripts and proc-macros keep their symbols: a stripped sqlx-macros dylib
+# fails to load on macOS ("mis-aligned LINKEDIT string pool"). The shipped binary
+# is still stripped.
+[profile.release.build-override]
+strip = false

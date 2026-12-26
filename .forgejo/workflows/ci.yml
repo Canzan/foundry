@@ -160,8 +160,6 @@ jobs:
       # The CLI scenarios run the prebuilt `foundry` binary from target/release;
       # `cargo test -p foundry-acceptance` does not build another crate's binary.
       - name: Build the foundry binary
-        env:
-          CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP: "false"
         run: cargo build --release -p foundry-app --bin foundry
       - name: cargo test -p foundry-acceptance (all tags)
         env:

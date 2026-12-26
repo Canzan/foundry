@@ -4,7 +4,8 @@
 #   source scripts/eip-lanes.sh
 #   eip_pre                       # refuse to run beside another session or a foreign listener
 #   eip_warm                      # release foundry binary built and answering --help fast
-#   eip_lane eip-01               # one acceptance tag, bounded
+#   eip_lane eip-01               # one acceptance tag: builds and warms the binary, bounded
+#                                 # (EIP_SKIP_WARM=1 skips the build when nothing changed)
 #   eip_mut crates/foundry-integrations/src/route.rs ...   # cargo-mutants, prints the kill rate
 #   lane_common foundry-integrations foundry-services     # phase-end regression on touched crates
 #
@@ -17,7 +18,6 @@
 
 export FOUNDRY_XTASK_INCLUDE_DOCKER=1
 export RUST_TEST_THREADS=1
-export CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP=false
 
 EIP_ROOT="${EIP_ROOT:-$(git rev-parse --show-toplevel)}"
 EIP_LANE_TIMEOUT="${EIP_LANE_TIMEOUT:-2700}"
@@ -66,9 +66,11 @@ eip_warm() {
   eip__fail "foundry --help still slow after 6 attempts"
 }
 
-# One acceptance tag selection, bounded.
+# One acceptance tag selection, bounded. The CLI scenarios run the prebuilt
+# release binary and `cargo test` does not rebuild it, so build and warm it first.
 eip_lane() {
   local tag="${1:?usage: eip_lane <tag>}"
+  [[ "${EIP_SKIP_WARM:-}" == 1 ]] || eip_warm || return
   (cd "$EIP_ROOT" &&
     FOUNDRY_ACCEPTANCE_TAGS="$tag" timeout "$EIP_LANE_TIMEOUT" \
       cargo test -p foundry-acceptance --release --test acceptance)

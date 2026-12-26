@@ -64,11 +64,11 @@ fn usage() {
 /// `.github/workflows/ci.yml` and `CONTRIBUTING.md`.
 ///
 /// The @docker-compose acceptance group adds ~50s to the run and
-/// requires a reachable Docker daemon. By default we auto-detect:
-/// if `docker info` succeeds, the group runs; otherwise it's skipped
-/// with a visible note. The env var `FOUNDRY_XTASK_INCLUDE_DOCKER`
-/// forces the decision: `1` / `true` always include, `0` / `false`
-/// always skip. CI sets this explicitly; humans don't need to.
+/// requires a reachable Docker daemon. By default the gate requires one:
+/// if `docker info` fails, `ci` stops with an error instead of going green
+/// without the Docker-backed scenarios. The env var
+/// `FOUNDRY_XTASK_INCLUDE_DOCKER` forces the decision: `1` / `true` always
+/// include, `0` / `false` skip on purpose.
 fn run_ci() -> ExitCode {
     // Export DOCKER_HOST for child processes if the user is on a non-default
     // socket (Colima / OrbStack / Lima). testcontainers-rs reads DOCKER_HOST
@@ -91,21 +91,20 @@ fn run_ci() -> ExitCode {
         Some(v) if v == "1" || v.eq_ignore_ascii_case("true") => true,
         Some(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
         _ => {
-            let detected = docker_daemon_reachable();
-            if detected {
-                println!(
-                    "xtask ci :: docker daemon detected, \
-                     including @docker-compose acceptance group"
-                );
-            } else {
+            if !docker_daemon_reachable() {
                 eprintln!(
-                    "xtask ci :: docker daemon not reachable, \
-                     skipping @docker-compose acceptance group. \
-                     Start Colima/OrbStack/Docker Desktop and re-run, \
-                     or force-skip with FOUNDRY_XTASK_INCLUDE_DOCKER=0"
+                    "xtask ci :: docker daemon not reachable, so the Docker-backed \
+                     acceptance scenarios cannot run and the gate would be a false green. \
+                     Start Docker (run the gate in the VM: scripts/test-in-lima.sh) and \
+                     re-run, or skip them on purpose with FOUNDRY_XTASK_INCLUDE_DOCKER=0"
                 );
+                return ExitCode::from(1);
             }
-            detected
+            println!(
+                "xtask ci :: docker daemon detected, \
+                 including @docker-compose acceptance group"
+            );
+            true
         }
     };
 
@@ -234,14 +233,13 @@ fn run_ci() -> ExitCode {
     run_steps("ci", &steps)
 }
 
-/// `ci`'s standalone release build. A stripped build-override drops the
-/// sqlx-macros proc-macro dylib's symbols ("mis-aligned LINKEDIT" on macOS),
-/// so the step keeps them itself, as scripts/eip-lanes.sh does (DEVOPS task 9).
+/// `ci`'s standalone release build. `[profile.release.build-override]` in the
+/// workspace Cargo.toml keeps the proc-macro symbols, so no env var is needed.
 fn release_build_step() -> Gate<'static> {
     (
         "cargo build --release",
         vec!["build", "--all", "--release"],
-        vec![("CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP", "false")],
+        vec![],
     )
 }
 
@@ -431,18 +429,23 @@ fn current_docker_context_host() -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::ffi::OsStr;
 
     #[test]
     fn the_release_build_keeps_build_override_symbols() {
+        let manifest =
+            std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../Cargo.toml"))
+                .expect("workspace Cargo.toml");
+        let section = manifest
+            .split("[profile.release.build-override]")
+            .nth(1)
+            .expect("the workspace sets [profile.release.build-override]");
+        let section = section.split("\n[").next().unwrap_or(section);
+        assert!(
+            section.lines().any(|l| l.trim() == "strip = false"),
+            "[profile.release.build-override] keeps proc-macro symbols (strip = false)"
+        );
         let (_, args, env_vars) = release_build_step();
         let cmd = step_command(&args, &env_vars);
-        assert!(
-            cmd.get_envs().any(|(k, v)| k
-                == OsStr::new("CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP")
-                && v == Some(OsStr::new("false"))),
-            "the release build sets CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP=false"
-        );
         assert_eq!(
             cmd.get_args().collect::<Vec<_>>(),
             ["build", "--all", "--release"]
