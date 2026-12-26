@@ -1398,7 +1398,7 @@ async fn then_cli_test_asked_server(world: &mut FoundryWorld) {
         .collect();
     let wanted = format!("GET /guilds/{}", dc::SERVER_ID);
     assert!(
-        asked.iter().any(|seen| *seen == wanted),
+        asked.contains(&wanted),
         "WHAT: the check never asked Discord `{wanted}`; it asked {asked:?}. \
          WHY: asking only who the bot is cannot tell a working connection from one whose \
          server the bot has left, so the answer would be OK either way. \
