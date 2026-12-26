@@ -21,6 +21,9 @@
 #   - `foundry integrations discord test` checks the saved bot and posts
 #     nothing; with `--channel` it posts one test message to that channel
 #     (owner decision 2026-12-24, EXAMINE E24);
+#   - `foundry integrations discord test` fails and names the cause when the bot
+#     is no longer in the saved server, in the words the connect command uses,
+#     and keeps the OK answer for a working connection;
 #   - `foundry integrations route create --kind discord` saves a route the
 #     project's page then lists;
 #   - /admin/instance/integrations names Discord beside Slack and Matrix;
@@ -65,6 +68,16 @@ Feature: An operator runs Discord from the command line and sees it in the insta
     Given the operator has connected Discord from the command line
     When the operator tests the Discord connection from the command line
     Then the command succeeds and reports that nothing was posted
+    And no Discord channel holds a message
+
+  @eip-metrics @error @driving_port @contract-shape:unbounded-preservation
+  Scenario: The command line check fails when the bot is no longer in the saved Discord server
+    Given the operator has connected Discord from the command line
+    And the Foundry bot is not in that Discord server
+    When the operator tests the Discord connection from the command line
+    Then the command fails and says the Foundry bot is not in the saved Discord server
+    And the command prints the add-bot link for the saved Discord bot's application
+    And the command asked Discord about the saved server
     And no Discord channel holds a message
 
   @eip-metrics @driving_port @contract-shape:bounded-change

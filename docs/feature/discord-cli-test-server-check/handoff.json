@@ -1,7 +1,25 @@
 {
+"acceptance": {
+"S1": [
+{
+"covers": [
+"P1"
+],
+"disposition": {
+"kind": "Tested",
+"still_passes_if": "F22",
+"test": "The command line check fails when the bot is no longer in the saved Discord server",
+"test_path": "crates/foundry-acceptance/tests/features/discord-integration-04-operator-parity.feature"
+},
+"expected": "F20",
+"stimulus": "F19",
+"user_result": "F21"
+}
+]
+},
 "counters": {
 "E": 5,
-"F": 18,
+"F": 22,
 "P": 1,
 "S": 1
 },
@@ -89,7 +107,11 @@
 "F16": "The oracle observes a small number of good configurations through a stand-in Discord; it does not see every working installation, so it cannot show that an unusual but valid server or a bot with fewer permissions still reports OK.",
 "F17": "The new membership cause does not replace the causes the command already reports: when the saved token is rejected, or Discord cannot be reached, the command still names that cause and not the missing-membership cause.",
 "F18": "The oracle sees the cases it sets up; it does not see a real Discord that answers with an error the product did not plan for, which could be reported as a missing membership.",
+"F19": "An operator checks the Discord connection from the command line for a workspace whose saved Discord server the bot is no longer in, and does not ask for a test message.",
 "F2": "An operator who checks Discord from the command line learns that the bot is not in the saved server, instead of reading OK for a broken connection.",
+"F20": "The check fails with no OK answer, says the bot is not in that server in the words the connect command uses, and then offers the add-bot link for the saved bot's application; Discord is asked about the saved server, and nothing is posted. A connection whose bot is still in the server keeps the OK answer with nothing posted.",
+"F21": "The operator learns that the bot left the saved Discord server and how to add it again, instead of reading OK for a connection that cannot post.",
+"F22": "the check asks Discord about the saved server but answers every Discord refusal with the bot-not-in-server words, which sends the operator to the wrong repair for a refused token or an unreachable Discord.",
 "F3": "foundry integrations discord test fails and names the cause when the bot is not in the saved Discord server, as the connect command and the workspace page do, and keeps status: OK for a working connection.",
 "F4": "An operator runs foundry integrations discord test on a workspace whose saved Discord server the bot is no longer in, and the command says so and fails, instead of printing status: OK.",
 "F5": "With Discord connected for Canzan Labs and Discord answering 404 Unknown Guild for the saved server, the operator runs: foundry integrations discord test --workspace 'Canzan Labs' --as <admin> (no --channel).",

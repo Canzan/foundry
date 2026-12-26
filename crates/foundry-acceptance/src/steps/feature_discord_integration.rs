@@ -911,6 +911,7 @@ async fn given_cli_connected(world: &mut FoundryWorld) {
 #[when(regex = r"^the operator tests the Discord connection from the command line$")]
 async fn when_cli_test(world: &mut FoundryWorld) {
     eip::capture_before(world).await;
+    world.discord.calls_before = api(world).requests().len();
     let result = run_cli(
         world,
         &["integrations", "discord", "test"],
@@ -1317,6 +1318,92 @@ async fn then_cli_refused(world: &mut FoundryWorld) {
              HOW: never echo the token; it printed {said:?}"
         );
     }
+}
+
+/// The words every Discord door answers when the bot is not in the server it
+/// was asked about: the connect command prints them, so the check prints them
+/// too (ADR-EIP-008 d2's K-D3).
+const NOT_IN_SERVER_WORDS: &str = "The bot is not in that server. Add it with the link below";
+
+#[then(regex = r"^the command fails and says the Foundry bot is not in the saved Discord server$")]
+async fn then_cli_test_not_in_server(world: &mut FoundryWorld) {
+    let (code, out, err) = cli_result(world);
+    assert_eq!(
+        code, 4,
+        "WHAT: the command answered {code} for a saved server the bot is not in. \
+         WHY: an operator script reads the exit code, and a check of a connection that \
+         cannot post must fail as the connect command fails. \
+         HOW: ask Discord for the saved server and exit 4 when it refuses; it printed \
+         {out:?} / {err:?}"
+    );
+    let said = format!("{out}{err}");
+    assert!(
+        !said.contains("status: OK"),
+        "WHAT: the command printed `status: OK` for a saved server the bot is not in. \
+         WHY: an OK answer for a connection that cannot post hides the fault from the \
+         operator, who then reads nothing wrong until a delivery is lost. \
+         HOW: print the OK line only when the bot answered and is still in the saved \
+         server; it printed {said:?}"
+    );
+    assert!(
+        err.contains(NOT_IN_SERVER_WORDS),
+        "WHAT: the command does not say the bot is not in that server; it printed {err:?}. \
+         WHY: one cause has one answer at every Discord door, so the operator reads the \
+         words the connect command and the workspace page read. \
+         HOW: answer this refusal in the connect command's own words"
+    );
+}
+
+#[then(regex = r"^the command prints the add-bot link for the saved Discord bot's application$")]
+async fn then_cli_test_add_bot_link(world: &mut FoundryWorld) {
+    let (_, out, err) = cli_result(world);
+    let links = printed_add_bot_links(&err);
+    assert!(
+        !links.is_empty(),
+        "WHAT: the command printed no add-bot link; it printed {out:?} / {err:?}. \
+         WHY: the words send the operator to the link below, so the link must be there \
+         to follow. \
+         HOW: print the authorize link for the saved bot's application after the refusal"
+    );
+    let words = err.find(NOT_IN_SERVER_WORDS);
+    let link = err.find(links[0].as_str());
+    assert!(
+        matches!((words, link), (Some(words), Some(link)) if words < link),
+        "WHAT: the add-bot link does not follow the words that send the operator to it; \
+         the command printed {err:?}. \
+         WHY: the operator reads the cause first, then what repairs it. \
+         HOW: print the refusal, then the add-bot line"
+    );
+    assert_add_bot_link(&links);
+}
+
+#[then(regex = r"^the command asked Discord about the saved server$")]
+async fn then_cli_test_asked_server(world: &mut FoundryWorld) {
+    let before = world.discord.calls_before;
+    let asked: Vec<String> = api(world)
+        .requests()
+        .iter()
+        .skip(before)
+        .map(|r| format!("{} {}", r.method, r.path))
+        .collect();
+    let wanted = format!("GET /guilds/{}", dc::SERVER_ID);
+    assert!(
+        asked.iter().any(|seen| *seen == wanted),
+        "WHAT: the check never asked Discord `{wanted}`; it asked {asked:?}. \
+         WHY: asking only who the bot is cannot tell a working connection from one whose \
+         server the bot has left, so the answer would be OK either way. \
+         HOW: ask Discord for the saved server on every check"
+    );
+}
+
+/// Every add-bot link the command printed: the command writes the bare URL in a
+/// line of its own words, so the link is read from the text a person sees and
+/// not from a page's markup.
+fn printed_add_bot_links(said: &str) -> Vec<String> {
+    said.split_whitespace()
+        .filter(|word| word.contains("discord.com/oauth2/authorize"))
+        .map(|word| word.trim_end_matches(['.', ',']).to_string())
+        .collect()
 }
 
 // ====================================================== S1: the Test connection door

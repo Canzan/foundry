@@ -2,6 +2,38 @@
 
 ## Slices
 
+### S1
+
+##### Covers
+
+P1
+
+```text
+An operator checks the Discord connection from the command line for a workspace whose saved Discord server the bot is no longer in, and does not ask for a test message.
+```
+
+```text
+The check fails with no OK answer, says the bot is not in that server in the words the connect command uses, and then offers the add-bot link for the saved bot's application; Discord is asked about the saved server, and nothing is posted. A connection whose bot is still in the server keeps the OK answer with nothing posted.
+```
+
+```text
+The operator learns that the bot left the saved Discord server and how to add it again, instead of reading OK for a connection that cannot post.
+```
+
+##### Disposition
+
+Tested
+
+crates\/foundry\-acceptance\/tests\/features\/discord\-integration\-04\-operator\-parity\.feature
+
+The command line check fails when the bot is no longer in the saved Discord server
+
+```text
+the check asks Discord about the saved server but answers every Discord refusal with the bot-not-in-server words, which sends the operator to the wrong repair for a refused token or an unreachable Discord.
+```
+
+###### Obligations
+
 None.
 
 ## Expectations
