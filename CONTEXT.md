@@ -2,16 +2,16 @@
 
 ## Current Task
 
-**v0.17.0** shipped 2026-10-20 (OpenAPI document at `/api/v1/openapi.json`, API page at `/docs/api`, re-revoke keeps first time, rustls-webpki/webpki-roots for RUSTSEC-2026-0382/0381). Tag on `d2b0246`; dev and prod both show v0.17.0 · d2b0246.
+**v0.29.0** (Discord integration, ADR-EIP-008) released 2026-12-24: tag on `26eaaeb`, dev and prod footers show v0.29.0 · 26eaaeb; Forgejo CI green on dc8727f and e2d8287. EXAMINE 27/28 pass (E7 is an expectation defect). A second session then added 26 local commits (Discord Test connection door, integrations button row, discord-cli-test-server-check bugfix), not pushed as of 2026-12-25; check its state before touching main.
 
 ## Key Decisions
 
-- `crates/foundry-api/openapi.json` is hand-written; check-arch fails on drift, and `cargo xtask openapi` sets `info.version` on every bump.
-- `deny.toml` accepts RUSTSEC-2026-0381 (webpki-roots 0.26 shim over patched 1.0.10) and RUSTSEC-2026-0374 (basic-toml, build-time via askama).
-- Tags are annotated, not signed (no GPG key); the local gate needs `CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP=false`.
+- `foundry integrations discord test` checks only the bot; with `--channel <id>` it posts one test message (owner, EXAMINE E24).
+- No-connection copy reads "connect Slack, Matrix or Discord" and "Connect Slack, Matrix or Discord in workspace integrations" (owner, E6).
+- Done = pushed Forgejo CI green (no act). Tags are annotated, not signed (no GPG key).
 
 ## Next Steps
 
-- Dogfood `/docs/api` "Try it out" with a machine token on dev (DoD item 5, owed).
-- Migrate askama 0.12 -> 0.13+ to drop basic-toml and its deny ignore.
-- `xtask ci` collides with openlore/canzan-lift tests (PortNotExposed, pg shm); rerun failed lanes alone.
+- Follow-ups: E19 (no lost-connection mark on the workspace page, all kinds), E21 (429 reads "Discord did not answer"), examiner corrects E7.
+- Owner (user): manual drill against a real Discord server (R-D1).
+- VM snapshots must use their own `CARGO_TARGET_DIR`; a shared target made xtask check `~/foundry-snap-fix` instead of `~/foundry`.
