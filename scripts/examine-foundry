@@ -713,6 +713,15 @@ vm_main() {
   esac
 }
 
+# Whether `foundry integrations <words>` reads standard input: only the commands
+# that take a token or secrets there do.
+integrations_reads_stdin() {
+  case "${1:-} ${2:-} ${3:-}" in
+    "matrix connect "* | "discord connect "* | "slack app save") return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 main() {
   if [ "${1:-}" = __vm ]; then
     shift
@@ -735,12 +744,15 @@ main() {
     VM_TREE=$(cd "$ROOT" && timeout 60 scripts/test-in-lima.sh --print-vm-dir) ||
       die "scripts/test-in-lima.sh --print-vm-dir did not answer, so the probe cannot tell which tree the VM holds"
   fi
-  # `integrations` is the one subcommand whose command reads standard input (the
-  # token of a connect), so it is read here, while stdin is still the caller's:
-  # below it is closed, since in_vm feeds the VM this script on stdin. A terminal
-  # is left alone, so an examiner typing the command is not made to end an input.
+  # Three `integrations` commands read standard input: `matrix connect` and
+  # `discord connect` (the token) and `slack app save` (the secrets). Their input
+  # is read here, while stdin is still the caller's: below it is closed, since
+  # in_vm feeds the VM this script on stdin. Every other command reads nothing,
+  # so its caller's stdin is never read: a caller that leaves it open and never
+  # ends it (an agent's shell) would otherwise wait forever. A terminal is left
+  # alone, so an examiner typing the command is not made to end an input.
   PROBE_STDIN=
-  if [ "${1:-}" = integrations ] && [ ! -t 0 ]; then
+  if [ "${1:-}" = integrations ] && integrations_reads_stdin "${@:2}" && [ ! -t 0 ]; then
     PROBE_STDIN=$(cat || true)
   fi
   # Nothing below reads the caller's stdin (in_vm feeds the VM this script).
