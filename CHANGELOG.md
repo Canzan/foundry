@@ -19,6 +19,12 @@ minor-version breaking changes, flagged with a `BREAKING` heading.
 - **`foundry integrations discord test`** fails with exit 4 when the bot is
   no longer in the saved Discord server, and prints the connect command's
   words and the add-bot link, instead of printing `status: OK`.
+- **`foundry integrations discord test` and `matrix test`** answer a failed
+  check in the Test connection button's words: a refused saved token names
+  the repair ("Replace the token to fix it."), and every refusal ends with
+  "Nothing was posted." instead of "Nothing was saved.".
+- **`foundry integrations … --help`** prints the usage and exits 0, instead of
+  refusing with `--workspace is required`.
 - **The new-route buttons on a project's integrations page** (New route, New
   Matrix route, New Discord route) stand apart as separate buttons, with no
   underline and room before the route list, instead of clumped together.

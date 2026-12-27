@@ -17,7 +17,7 @@
 
 use super::discord_setup::DiscordNotice;
 use super::workspace::workspace_page;
-use super::{refusal, Caller, LOG_TARGET};
+use super::{refusal, Caller, DISCORD_NOT_IN_SERVER, LOG_TARGET};
 use crate::integrations::discord::{authorize_url, ConnectRefusal};
 use crate::AppState;
 use axum::extract::State;
@@ -176,6 +176,23 @@ fn server_did_not_answer(
     }
 }
 
+/// The words `foundry integrations discord test` prints for a refused check:
+/// the Test connection button's sentences, except that the bot's absence keeps
+/// the connect command's words (K-D3), whose add-bot link the command prints on
+/// its own line, and so it names no server. A test saves nothing, so every one
+/// ends in nothing was posted.
+pub(crate) fn cli_refusal_words(cause: ConnectRefusal) -> String {
+    match cause {
+        ConnectRefusal::TokenRefused | ConnectRefusal::NotABot => {
+            DISCORD_TEST_TOKEN_REFUSED.to_string()
+        }
+        ConnectRefusal::NotInServer => format!("{DISCORD_NOT_IN_SERVER}. Nothing was posted."),
+        ConnectRefusal::Address | ConnectRefusal::Unreachable => {
+            DISCORD_TEST_UNREACHABLE.to_string()
+        }
+    }
+}
+
 /// The words of one outcome, and nothing else: a total function over the
 /// closed sum, asking nothing and writing nothing (D5). The add-bot link
 /// reaches the page from the bot-not-in-server outcome alone, because that
@@ -314,5 +331,37 @@ mod tests {
                 assert!(!words.contains(from_discord), "{words}");
             }
         }
+    }
+
+    /// The command line's refusals: every cause ends in nothing was posted and
+    /// none says nothing was saved; the saved token's refusal names its repair;
+    /// the bot's absence keeps the connect command's words.
+    #[test]
+    fn cli_refusals_say_nothing_was_posted() {
+        let causes = [
+            ConnectRefusal::TokenRefused,
+            ConnectRefusal::NotABot,
+            ConnectRefusal::NotInServer,
+            ConnectRefusal::Address,
+            ConnectRefusal::Unreachable,
+        ];
+        for cause in causes {
+            let words = cli_refusal_words(cause);
+            assert!(words.ends_with("Nothing was posted."), "{cause:?}: {words}");
+            assert!(!words.contains("Nothing was saved."), "{cause:?}: {words}");
+        }
+        assert_eq!(
+            cli_refusal_words(ConnectRefusal::TokenRefused),
+            DISCORD_TEST_TOKEN_REFUSED
+        );
+        assert_eq!(
+            cli_refusal_words(ConnectRefusal::NotABot),
+            DISCORD_TEST_TOKEN_REFUSED
+        );
+        assert!(cli_refusal_words(ConnectRefusal::NotInServer).starts_with(DISCORD_NOT_IN_SERVER));
+        assert_eq!(
+            cli_refusal_words(ConnectRefusal::Unreachable),
+            DISCORD_TEST_UNREACHABLE
+        );
     }
 }

@@ -133,9 +133,18 @@ async fn matrix_test_notice(state: &AppState, caller: &Caller) -> String {
         Ok(user_id) => MATRIX_TEST_WORKS
             .replace("{homeserver}", &homeserver)
             .replace("{user_id}", &user_id),
-        Err(ConnectRefusal::TokenRefused) => MATRIX_TEST_TOKEN_REFUSED.to_string(),
-        Err(ConnectRefusal::Address | ConnectRefusal::Unreachable) => {
-            MATRIX_TEST_UNREACHABLE.replace("{homeserver}", &homeserver)
+        Err(refusal) => test_refusal_words(refusal, &homeserver),
+    }
+}
+
+/// The test's words for a refused `whoami` of the saved bot at `homeserver`,
+/// the same at the page's Test connection and at `foundry integrations matrix
+/// test`: a test saves nothing, so they end in nothing was posted.
+pub(crate) fn test_refusal_words(refusal: ConnectRefusal, homeserver: &str) -> String {
+    match refusal {
+        ConnectRefusal::TokenRefused => MATRIX_TEST_TOKEN_REFUSED.to_string(),
+        ConnectRefusal::Address | ConnectRefusal::Unreachable => {
+            MATRIX_TEST_UNREACHABLE.replace("{homeserver}", homeserver)
         }
     }
 }
@@ -356,4 +365,34 @@ pub(super) async fn send_matrix_test(
     let outcome = bot.send(&route.destination_ref, &message, &txn_id).await;
     let notice = test_notice(outcome, &route.destination_label);
     door.project_page(state, caller, headers, notice).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A refused test, at the page and at the command line, says nothing was
+    /// posted and never that nothing was saved: a test saves nothing.
+    #[test]
+    fn test_refusals_say_nothing_was_posted() {
+        for refusal in [
+            ConnectRefusal::TokenRefused,
+            ConnectRefusal::Address,
+            ConnectRefusal::Unreachable,
+        ] {
+            let words = test_refusal_words(refusal, "https://matrix.example.org");
+            assert!(
+                words.ends_with("Nothing was posted."),
+                "{refusal:?}: {words}"
+            );
+            assert!(
+                !words.contains("Nothing was saved."),
+                "{refusal:?}: {words}"
+            );
+        }
+        assert_eq!(
+            test_refusal_words(ConnectRefusal::Unreachable, "https://matrix.example.org"),
+            "Foundry could not reach https://matrix.example.org. Nothing was posted."
+        );
+    }
 }

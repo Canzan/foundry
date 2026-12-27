@@ -1406,6 +1406,98 @@ async fn then_cli_test_asked_server(world: &mut FoundryWorld) {
     );
 }
 
+/// The test door's words for a refused saved token: the page's sentence, which
+/// names the saved token and its repair (ratified 2026-12-25), never the connect
+/// form's "this token", which names a token the operator just typed.
+const CLI_TEST_TOKEN_REFUSED: &str =
+    "Discord did not accept the saved bot token. Replace the token to fix it. Nothing was posted.";
+
+#[then(
+    regex = r"^the command fails and says the saved bot token was not accepted and how to replace it$"
+)]
+async fn then_cli_test_token_refused(world: &mut FoundryWorld) {
+    let (code, out, err) = cli_result(world);
+    assert_ne!(
+        code, 0,
+        "WHAT: the command answered 0 for a saved token Discord refused. \
+         WHY: an operator script must be able to tell a dead token from a working one. \
+         HOW: exit non-zero; it printed {out:?} / {err:?}"
+    );
+    assert!(
+        err.contains(CLI_TEST_TOKEN_REFUSED),
+        "WHAT: the command does not name the saved token and its repair; it printed {err:?}. \
+         WHY: the operator gave this command no token, so `this token` points at nothing, \
+         and a cause without its repair leaves the operator to guess the fix; the Test \
+         connection button already answers in these words. \
+         HOW: print {CLI_TEST_TOKEN_REFUSED:?}"
+    );
+    assert!(
+        !err.contains("Discord did not accept this token"),
+        "WHAT: the command printed the connect form's words for a token it was not given. \
+         HOW: answer in the test's own words; it printed {err:?}"
+    );
+}
+
+#[then(regex = r"^the command says that nothing was posted$")]
+async fn then_cli_test_nothing_posted(world: &mut FoundryWorld) {
+    let (_, out, err) = cli_result(world);
+    let said = format!("{out}{err}");
+    assert!(
+        err.contains("Nothing was posted."),
+        "WHAT: the failed check does not say that nothing was posted; it printed {said:?}. \
+         WHY: every other answer of the test says what it posted, so a refusal that says \
+         nothing leaves the operator to ask whether a channel got a message. \
+         HOW: end the refusal with `Nothing was posted.`"
+    );
+    assert!(
+        !said.contains("Nothing was saved."),
+        "WHAT: the check says nothing was saved; it printed {said:?}. \
+         WHY: a test saves nothing on any answer, so the words describe a save that never \
+         could have happened. \
+         HOW: say `Nothing was posted.`, as the Test connection button does"
+    );
+}
+
+#[when(regex = r"^the operator asks the command line for help with the Discord test$")]
+async fn when_cli_test_help(world: &mut FoundryWorld) {
+    let result = run_cli(
+        world,
+        &["integrations", "discord", "test", "--help"],
+        &[],
+        None,
+    )
+    .await;
+    world.discord.cli = Some(result);
+}
+
+#[then(regex = r"^the command succeeds and shows how to test the Discord connection$")]
+async fn then_cli_test_help(world: &mut FoundryWorld) {
+    let (code, out, err) = cli_result(world);
+    assert_eq!(
+        code, 0,
+        "WHAT: `foundry integrations discord test --help` answered {code}. \
+         WHY: asking for help is no mistake, and a script reads non-zero as one. \
+         HOW: print the usage and exit 0; it printed {out:?} / {err:?}"
+    );
+    assert!(
+        out.contains("foundry integrations discord test --workspace"),
+        "WHAT: the help does not show the Discord test command; it printed {out:?} / {err:?}. \
+         HOW: print the usage on standard output"
+    );
+}
+
+#[then(regex = r"^the command asks for nothing it does not need to show help$")]
+async fn then_cli_help_asks_nothing(world: &mut FoundryWorld) {
+    let (_, out, err) = cli_result(world);
+    let said = format!("{out}{err}");
+    assert!(
+        !said.contains("is required"),
+        "WHAT: the help answered that an option is required; it printed {said:?}. \
+         WHY: an operator asks for help because they do not know the options yet. \
+         HOW: show the help before checking the options"
+    );
+}
+
 #[then(regex = r"^the command fails and says Foundry could not reach Discord$")]
 async fn then_cli_test_unreachable(world: &mut FoundryWorld) {
     let (code, out, err) = cli_result(world);

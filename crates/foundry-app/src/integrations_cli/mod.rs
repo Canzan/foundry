@@ -62,6 +62,10 @@ const USAGE: &str = "usage:
 /// Entry point for `foundry integrations …`. `args` are the words after
 /// `integrations`.
 pub fn run(args: &[String]) -> i32 {
+    if wants_help(args) {
+        println!("{USAGE}");
+        return 0;
+    }
     match plan(args) {
         Ok(command) => command.execute(),
         Err(message) => {
@@ -69,6 +73,12 @@ pub fn run(args: &[String]) -> i32 {
             2
         }
     }
+}
+
+/// `--help` or `-h` anywhere asks for the usage, before any option is
+/// checked: someone asking for help does not know the options yet.
+fn wants_help(args: &[String]) -> bool {
+    args.iter().any(|word| word == "--help" || word == "-h")
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -850,6 +860,16 @@ mod tests {
                 }
             );
         }
+    }
+
+    #[test]
+    fn help_is_asked_for_anywhere_and_only_by_its_flags() {
+        assert!(wants_help(&words("discord test --help")));
+        assert!(wants_help(&words("-h")));
+        assert!(wants_help(&words(
+            "route list --workspace W --help --as a@b.c"
+        )));
+        assert!(!wants_help(&words("discord test --workspace W --as a@b.c")));
     }
 
     #[test]

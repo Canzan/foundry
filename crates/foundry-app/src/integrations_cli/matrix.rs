@@ -2,6 +2,7 @@
 //! route to a room, as the Matrix pages do.
 
 use super::{boot, fail, ProjectScope};
+use crate::integrations::handlers::matrix_test_refusal_words;
 use crate::integrations::matrix::{ConnectRefusal, RoomRefusal};
 use foundry_integrations::{DestinationEnrolment, DestinationRef, ReasonCode};
 use foundry_services::integrations::{RouteDraft, MATRIX};
@@ -158,7 +159,7 @@ pub(super) async fn matrix_test(
         Err(refusal) => {
             eprintln!(
                 "{name}: {}",
-                refusal_words(refusal, &connection.external_id)
+                matrix_test_refusal_words(refusal, &connection.external_id)
             );
             4
         }

@@ -80,6 +80,7 @@ Feature: An operator runs Discord from the command line and sees it in the insta
     When the operator tests the Discord connection from the command line
     Then the command fails and says the Foundry bot is not in the saved Discord server
     And the command prints the add-bot link for the saved Discord bot's application
+    And the command says that nothing was posted
     And the command asked Discord about the saved server
     And no Discord channel holds a message
 
@@ -88,7 +89,8 @@ Feature: An operator runs Discord from the command line and sees it in the insta
     Given the operator has connected Discord from the command line
     And the bot's token has been revoked in Discord
     When the operator tests the Discord connection from the command line
-    Then the command fails and says the token was not accepted
+    Then the command fails and says the saved bot token was not accepted and how to replace it
+    And the command says that nothing was posted
     And the command says nothing about the bot being missing from the Discord server
     And no Discord channel holds a message
 
@@ -98,8 +100,15 @@ Feature: An operator runs Discord from the command line and sees it in the insta
     And Discord answers Foundry's question about the saved Discord server with something Foundry has no rule for
     When the operator tests the Discord connection from the command line
     Then the command fails and says Foundry could not reach Discord
+    And the command says that nothing was posted
     And the command says nothing about the bot being missing from the Discord server
     And no Discord channel holds a message
+
+  @driving_port
+  Scenario: The command line explains the Discord test command
+    When the operator asks the command line for help with the Discord test
+    Then the command succeeds and shows how to test the Discord connection
+    And the command asks for nothing it does not need to show help
 
   @eip-metrics @driving_port @contract-shape:bounded-change
   Scenario: The operator sends a Discord test message from the command line

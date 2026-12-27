@@ -6,7 +6,7 @@ use crate::integrations::discord::{
     authorize_url, ChannelRefusal, ConnectRefusal as DiscordRefusal,
 };
 use crate::integrations::handlers::{
-    discord_refusal_words, CANNOT_POST, DISCORD_WRONG_CHANNEL_TYPE,
+    discord_refusal_words, discord_test_refusal_words, CANNOT_POST, DISCORD_WRONG_CHANNEL_TYPE,
 };
 use foundry_integrations::{connection_test_message, encode_discord, ChannelOutcome};
 use foundry_services::integrations::{DiscordLogin, RouteDraft, DISCORD};
@@ -119,7 +119,8 @@ pub(super) async fn discord_connect(
 /// server, as the connect command and the workspace page's Test connection do:
 /// a connection the bot has left answers in the connect command's own words and
 /// offers the add-bot link, and every other refusal keeps its own words and
-/// offers no link. Without `channel` nothing is posted,
+/// offers no link. Every refusal is in the test's words, which end in nothing
+/// was posted (the Test connection button's). Without `channel` nothing is posted,
 /// as the Matrix test does; with it, the channel check a route makes runs and
 /// one test message goes there, as the route form's Send test does (K-7). A
 /// test is no delivery: nothing is saved.
@@ -152,7 +153,7 @@ pub(super) async fn discord_test(
     match bot.whoami().await {
         Ok(identity) => {
             if let Err(refusal) = bot.server(&connection.external_id).await {
-                eprintln!("{name}: {}", discord_refusal_words(refusal));
+                eprintln!("{name}: {}", discord_test_refusal_words(refusal));
                 if refusal == DiscordRefusal::NotInServer {
                     eprintln!(
                         "{name}: add the bot with {}",
@@ -194,7 +195,7 @@ pub(super) async fn discord_test(
             }
         }
         Err(refusal) => {
-            eprintln!("{name}: {}", discord_refusal_words(refusal));
+            eprintln!("{name}: {}", discord_test_refusal_words(refusal));
             4
         }
     }

@@ -116,12 +116,14 @@ pub use discord_setup::connect_discord;
 /// K-D1 to K-D3 in the words the connect page gives them: the operator
 /// command answers a refusal with the same sentence (ADR-EIP-008 Copy).
 pub(crate) use discord_setup::refusal_words as discord_refusal_words;
+pub(crate) use discord_test::cli_refusal_words as discord_test_refusal_words;
 pub use discord_test::test_discord;
 pub use instance::{
     confirm_slack_app, generate_secrets_key, move_to_secrets_key, remove_slack_app, save_slack_app,
     show_instance, show_slack_confirm, show_slack_remove, INSTANCE_PATH, MOVE_PATH, REPLACE_PATH,
     SECRETS_KEY_PATH, SLACK_APP_PATH, SLACK_CONFIRM_PATH, SLACK_REMOVE_PATH, START_OVER_PATH,
 };
+pub(crate) use matrix_setup::test_refusal_words as matrix_test_refusal_words;
 pub use matrix_setup::{connect_matrix, test_matrix};
 pub use routes::{
     create_route, delete_route, edit_route, pause_route, preview_route, resume_route, send_test,
