@@ -46,6 +46,16 @@ fn no_answer(retry_after: Option<Duration>) -> ChannelOutcome {
     }
 }
 
+/// Discord asked Foundry to wait: an answer, so it reads as the slow-down
+/// reason and never as silence (card t-1227, EXAMINE E21). The wait is
+/// unchanged, and so is the retry it leads to: `Transient` carries it on.
+fn slowed_down(retry_after: Option<Duration>) -> ChannelOutcome {
+    ChannelOutcome::Transient {
+        reason: ReasonCode::DiscordSlowDown,
+        retry_after,
+    }
+}
+
 /// The wait a 429 asks for: the body's `retry_after` (seconds, a float)
 /// first, else the `Retry-After` header (R-D5: a body that is not JSON leaves
 /// the header, and no answer at all leaves the backoff).
@@ -56,7 +66,7 @@ fn slow_down(answer: &DiscordAnswer<'_>) -> ChannelOutcome {
         .and_then(serde_json::Value::as_f64)
         .filter(|seconds| seconds.is_finite() && *seconds >= 0.0)
         .map(Duration::from_secs_f64);
-    no_answer(from_body.or(answer.retry_after))
+    slowed_down(from_body.or(answer.retry_after))
 }
 
 /// One answer to a Discord call, `None` when Discord gave none. Total over
@@ -131,7 +141,7 @@ mod tests {
                 retry_after: Some(Duration::from_secs(9)),
                 body: Some(&body),
             })),
-            no_answer(Some(Duration::from_secs(9)))
+            slowed_down(Some(Duration::from_secs(9)))
         );
     }
 
@@ -226,7 +236,7 @@ mod tests {
                 retry_after: Some(Duration::from_secs(9)),
                 body: Some(&body),
             })),
-            no_answer(Some(Duration::from_millis(1500)))
+            slowed_down(Some(Duration::from_millis(1500)))
         );
         assert_eq!(
             classify_discord(Some(DiscordAnswer {
@@ -234,7 +244,7 @@ mod tests {
                 retry_after: Some(Duration::from_secs(9)),
                 body: None,
             })),
-            no_answer(Some(Duration::from_secs(9)))
+            slowed_down(Some(Duration::from_secs(9)))
         );
     }
 }

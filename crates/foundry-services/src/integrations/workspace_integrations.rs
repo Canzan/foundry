@@ -15,6 +15,10 @@ pub struct WorkspaceIntegrations {
     pub matrix: Option<MatrixLine>,
     /// The workspace's Discord connection, when it has a live one.
     pub discord: Option<DiscordLine>,
+    /// The same connection, when Discord has taken it away (K-10's facts).
+    /// The line above stays: the server and the saved token are still there,
+    /// and a new bot token is what reconnects it (card t-1227, EXAMINE E19).
+    pub discord_lost: Option<LostSlack>,
     /// R-4 activity lines, newest first.
     pub activity: Vec<String>,
 }

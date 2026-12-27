@@ -16,6 +16,23 @@ minor-version breaking changes, flagged with a `BREAKING` heading.
 
 ### Fixed
 
+- **A lost Discord connection says so on the workspace integrations page.**
+  Its connection block reads "Needs attention:" with the words Foundry
+  already mails the admins ("Foundry lost its Discord connection for
+  <workspace> ... Routes are paused."), and the form below still offers a new
+  bot token. Before, the block read as a healthy connection and the loss
+  showed only as a dated Activity line.
+- **A Discord rate limit now says what Discord said.** A route's history and
+  the notices read "Discord asked Foundry to slow down" instead of "Discord
+  did not answer". Timeouts, server faults and answers Foundry has no rule
+  for still read "Discord did not answer", and the wait before the next
+  attempt is unchanged.
+- **`foundry integrations workspace status`** prints `discord-lost: yes|no`
+  after the Discord lines, as it already prints `slack-lost`, so an operator
+  can see a lost Discord connection from the command line.
+- **`foundry integrations discord test`** without `--channel` prints
+  `posted: nothing (no --channel given; bot and server checked)` instead of
+  `posted: nothing`, which read like a failed post beside `status: OK`.
 - **`foundry integrations discord test`** fails with exit 4 when the bot is
   no longer in the saved Discord server, and prints the connect command's
   words and the add-bot link, instead of printing `status: OK`.

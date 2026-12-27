@@ -76,18 +76,22 @@ pub(super) struct DiscordConnected {
     pub(super) connected: String,
     /// "saved {date}", never the token.
     pub(super) token_saved: String,
+    /// K-10 when Discord has taken the connection away: what the block says
+    /// under its attention marker. `None` while it works (card t-1227).
+    pub(super) lost: Option<String>,
 }
 
 impl DiscordConnected {
     /// The ratified line: the server Foundry stored at connect, joined to the
     /// workspace's `owner` (ADR-EIP-008, Copy, 2026-12-22).
-    pub(super) fn of(line: &DiscordLine, owner: Option<&str>) -> Self {
+    pub(super) fn of(line: &DiscordLine, owner: Option<&str>, lost: Option<String>) -> Self {
         Self {
             connected: match owner {
                 Some(owner) => format!("{} by {owner}", line.server_name),
                 None => line.server_name.clone(),
             },
             token_saved: line.token_saved.clone(),
+            lost,
         }
     }
 }

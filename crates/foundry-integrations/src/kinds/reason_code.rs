@@ -17,6 +17,9 @@ pub enum ReasonCode {
     /// Discord did not answer, or answered something no rule names
     /// (ADR-EIP-008 d6: the kind's `no_answer`).
     DiscordNoAnswer,
+    /// Discord asked Foundry to wait before it sends again (a 429): an answer,
+    /// never silence (card t-1227, EXAMINE E21).
+    DiscordSlowDown,
     /// The Foundry bot may not post in that Discord channel (ADR-EIP-008 d6).
     BotMissingPermission,
     LaneMissing,

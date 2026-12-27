@@ -233,6 +233,7 @@ pub(super) async fn workspace_page(
         slack_lost,
         matrix,
         discord,
+        discord_lost,
         activity,
     } = match caller
         .services
@@ -263,9 +264,10 @@ pub(super) async fn workspace_page(
     };
     let owner = owner.map(|person| person.display_name);
     // ADR-EIP-008's Copy joins the stored server name to that owner.
+    let discord_lost = discord_lost.map(|lost| lost_words(ChannelKind::Discord, &lost));
     let discord = discord
         .as_ref()
-        .map(|line| DiscordConnected::of(line, owner.as_deref()));
+        .map(|line| DiscordConnected::of(line, owner.as_deref(), discord_lost));
     let (csrf, set_cookie) = ensure_csrf_cookie(state, headers);
     let nav = caller.nav(state, csrf.clone()).await;
     // The services view above answers only a workspace admin, so the

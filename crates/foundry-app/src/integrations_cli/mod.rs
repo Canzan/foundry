@@ -464,6 +464,14 @@ async fn perform(command: Command, store: Store) -> i32 {
                             }
                             None => println!("discord: not connected"),
                         }
+                        println!(
+                            "discord-lost: {}",
+                            if view.discord_lost.is_some() {
+                                "yes"
+                            } else {
+                                "no"
+                            }
+                        );
                         println!("status: OK");
                         0
                     }

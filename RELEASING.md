@@ -378,6 +378,7 @@ single binary they are plain environment settings (`.env.example`).
 | `FOUNDRY_DATA_DIR` | none | Default `/var/lib/foundry`. Holds `instance.key` only when no operator key is set. Not mounted on Kubernetes |
 | `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLACK_SIGNING_SECRET` | Secret | Optional: the Slack app entered in the UI is used otherwise. All three or none; all three win over the saved app |
 | `SLACK_API_BASE_URL`, `SLACK_AUTHORIZE_URL` | none | Never set in a deploy (test seams; the defaults are Slack's) |
+| `FOUNDRY_DISCORD_API_BASE_URL` | ConfigMap | Never set in a deploy (a test seam; the default is `https://discord.com/api/v10`). Set only to point Foundry at a stand-in Discord; a private address also needs `FOUNDRY_OUTBOUND_ALLOW` |
 | `FOUNDRY_INTEGRATIONS_POLL_MS`, `_GIVE_UP_SECONDS`, `_LEASE_SECONDS` | none | Unset (defaults 1000, 86400, 45) |
 | `FOUNDRY_INTEGRATIONS_RELOAD_MS` | none | Unset (default 5000); a test knob, like `_POLL_MS`. Admitted from 1 to 20000 only: a slower poll now stops Foundry at start, because a server polling that slowly looks gone to the other servers of the same Foundry. Lower it before upgrading |
 

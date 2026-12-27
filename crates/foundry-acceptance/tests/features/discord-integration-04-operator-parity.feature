@@ -19,8 +19,11 @@
 #   - `foundry integrations discord connect` saves the connection the pages
 #     save, reading the bot token from standard input, never from an argument;
 #   - `foundry integrations discord test` checks the saved bot and posts
-#     nothing; with `--channel` it posts one test message to that channel
-#     (owner decision 2026-12-24, EXAMINE E24);
+#     nothing, and says why nothing was posted; with `--channel` it posts one
+#     test message to that channel (owner decision 2026-12-24, EXAMINE E24;
+#     the words of the no-channel form: card t-1227);
+#   - `foundry integrations workspace status` says whether the Discord
+#     connection is lost, as it already says it for Slack (card t-1227);
 #   - `foundry integrations discord test` fails and names the cause when the bot
 #     is no longer in the saved server, in the words the connect command uses,
 #     and keeps the OK answer for a working connection; each other cause the
@@ -66,12 +69,31 @@ Feature: An operator runs Discord from the command line and sees it in the insta
     Then the command fails and says the token was not accepted
     And Canzan Labs has no Discord connection
 
-  @eip-metrics @driving_port @contract-shape:unbounded-preservation
+  @eip-metrics @driving_port @di-fu-test-words @contract-shape:unbounded-preservation
   Scenario: The operator checks the Discord connection from the command line
     Given the operator has connected Discord from the command line
     When the operator tests the Discord connection from the command line
-    Then the command succeeds and reports that nothing was posted
+    Then the command succeeds and reports that nothing was posted because no channel was given
     And no Discord channel holds a message
+
+  # Card t-1227: an operator who reads the status must see a lost Discord
+  # connection, as they already see a lost Slack one.
+  @eip-metrics @driving_port @di-fu-status-healthy @contract-shape:bounded-change
+  Scenario: The operator reads that the Discord connection is not lost
+    Given the workspace integrations status says the Discord connection is not lost
+    And the operator has connected Discord from the command line
+    When the operator reads the workspace integrations status from the command line
+    Then the status names the Discord server "Canzan Labs HQ" and says the connection is not lost
+
+  @eip-metrics @error @driving_port @di-fu-status-lost @contract-shape:bounded-change
+  Scenario: The operator reads that the Discord connection is lost
+    Given the operator has connected Discord from the command line
+    And Lena has routed New issue on Identity Platform to the Discord channel #dev-log
+    And the bot's token has been revoked in Discord
+    And Sam has filed "Rotate LLDAP bind password" in Identity Platform
+    And Lena's Discord route to #dev-log reads "Paused: connection lost"
+    When the operator reads the workspace integrations status from the command line
+    Then the status says the Discord connection is lost
 
   @eip-metrics @error @driving_port @contract-shape:unbounded-preservation
   Scenario: The command line check fails when the bot is no longer in the saved Discord server

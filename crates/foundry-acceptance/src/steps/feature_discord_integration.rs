@@ -42,7 +42,7 @@
 
 use crate::support::discord_api::{self as dc, DiscordApi, Mood, PostedMessage};
 use crate::support::external_integration_plugins as eip;
-use crate::support::html_assertions::{parse, select_all};
+use crate::support::html_assertions::{parse, select_all, text_of};
 use crate::support::team_membership as tm;
 use crate::world::FoundryWorld;
 use cucumber::gherkin::Step;
@@ -198,6 +198,88 @@ async fn then_no_connection(world: &mut FoundryWorld) {
          connect writes NOTHING (ADR-EIP-008 d2, the K-D1/K-D2/K-D3 rule). \
          HOW: check the token, the bot and the server before the first write"
     );
+}
+
+/// The marker an admin looks for on a block that needs looking at: K-9's own
+/// word for a thing that needs attention.
+const ATTENTION: &str = "Needs attention";
+/// K-10 for this workspace's Discord connection, with the reason Discord gave
+/// (the shipped `ConnectionLostNotice` wording; no new copy).
+const DISCORD_LOST: &str =
+    "Foundry lost its Discord connection for Canzan Labs: Foundry's access was revoked. \
+     Routes are paused.";
+
+#[given(regex = r"^the Discord connection block needs no attention$")]
+async fn given_block_needs_no_attention(world: &mut FoundryWorld) {
+    let page = eip::get(world, "Priya", eip::WORKSPACE_INTEGRATIONS).await;
+    let block = connection_block(&page.body);
+    assert!(
+        !block.is_empty(),
+        "WHAT: the workspace integrations page carries no Discord connection block. \
+         WHY: the scenario starts from a connection the admin can read. \
+         HOW: connect Discord first; {}",
+        tm::describe(&page)
+    );
+    assert!(
+        !block.contains(ATTENTION) && !block.contains("Foundry lost its Discord connection"),
+        "WHAT: a healthy Discord connection block already reads {block:?}. \
+         WHY: a healthy connection is unchanged by this card: the marker means the \
+         connection is gone, so it must not be there while it works. \
+         HOW: show the marker only for a lost connection"
+    );
+}
+
+#[then(
+    regex = r"^the Discord connection block needs attention and says Foundry lost the connection$"
+)]
+async fn then_block_needs_attention(world: &mut FoundryWorld) {
+    let page = world
+        .eip
+        .when_answer
+        .clone()
+        .expect("the When opened the workspace integrations page");
+    let block = connection_block(&page.body);
+    assert!(
+        block.contains(ATTENTION),
+        "WHAT: the Discord connection block reads {block:?}, with no attention marker. \
+         WHY: an admin who reads only that block takes the connection for healthy, \
+         because the loss shows only as a dated Activity line (card t-1227, EXAMINE E19). \
+         HOW: mark the block of a lost connection, as Slack's lost arm marks its own; {}",
+        tm::describe(&page)
+    );
+    assert!(
+        block.contains(DISCORD_LOST),
+        "WHAT: the Discord connection block does not say {DISCORD_LOST:?}; it reads {block:?}. \
+         WHY: the block must say what happened in Foundry's own words (K-10), not leave the \
+         admin to find a dated Activity line. \
+         HOW: put the lost words in the block, as the Slack arm does"
+    );
+}
+
+#[then(regex = r"^the page still offers Priya a new bot token$")]
+async fn then_page_offers_new_token(world: &mut FoundryWorld) {
+    let page = world
+        .eip
+        .when_answer
+        .clone()
+        .expect("the When opened the workspace integrations page");
+    let section = discord_section(&page.body);
+    assert!(
+        section.contains("Replace token"),
+        "WHAT: the Discord section offers no way to replace the bot token; it reads {section:?}. \
+         WHY: a lost connection is told together with the way back: a new bot token is what \
+         reconnects Discord (the new-token scenario of this feature). \
+         HOW: keep the connect form, reading Replace token, beside the lost words"
+    );
+}
+
+/// The workspace's Discord connection block, as the admin reads it.
+fn connection_block(body: &str) -> String {
+    select_all(&parse(body), "[data-connection=\"discord\"]")
+        .iter()
+        .map(text_of)
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 #[then(regex = r"^Canzan Labs' Discord stays connected$")]
@@ -1008,7 +1090,14 @@ async fn then_cli_no_token(world: &mut FoundryWorld) {
     }
 }
 
-#[then(regex = r"^the command succeeds and reports that nothing was posted$")]
+/// The line the check without a channel prints in the place of a posted
+/// channel: nothing was posted, and why (card t-1227, EXAMINE E24's owner
+/// decision — this form only checks the bot).
+const POSTED_NOTHING: &str = "posted: nothing (no --channel given; bot and server checked)";
+
+#[then(
+    regex = r"^the command succeeds and reports that nothing was posted because no channel was given$"
+)]
 async fn then_cli_test_reports(world: &mut FoundryWorld) {
     let (code, out, err) = cli_result(world);
     assert_eq!(
@@ -1018,11 +1107,95 @@ async fn then_cli_test_reports(world: &mut FoundryWorld) {
          HOW: add the subcommand; it printed {out:?} / {err:?}"
     );
     assert!(
-        out.contains("status: OK") && out.contains("posted: nothing"),
-        "WHAT: the command does not print the line `posted: nothing`. \
-         WHY: the command contract is `key: value` lines and a trailing status, and a \
-         connection test posts nothing, as Matrix's does (integrations_cli/matrix.rs). \
-         HOW: print `posted: nothing` and `status: OK`; it printed {out:?}"
+        out.contains("status: OK") && out.contains(POSTED_NOTHING),
+        "WHAT: the command does not print the line `{POSTED_NOTHING}`. \
+         WHY: the command contract is `key: value` lines and a trailing status; beside \
+         `status: OK` a bare `posted: nothing` reads like a failed post, so the line says \
+         why nothing was posted (card t-1227). \
+         HOW: print `{POSTED_NOTHING}` and `status: OK`; it printed {out:?}"
+    );
+}
+
+#[when(regex = r"^the operator reads the workspace integrations status from the command line$")]
+async fn when_cli_status(world: &mut FoundryWorld) {
+    let result = workspace_status(world).await;
+    world.discord.cli = Some(result);
+}
+
+#[given(regex = r"^the workspace integrations status says the Discord connection is not lost$")]
+async fn given_cli_status_not_lost(world: &mut FoundryWorld) {
+    let (code, out, err) = workspace_status(world).await;
+    assert_eq!(
+        code, 0,
+        "WHAT: the status command answered {code}. \
+         WHY: the status is read before anything is connected too. \
+         HOW: answer the status; it printed {out:?} / {err:?}"
+    );
+    assert_lost_line(&out, "no");
+}
+
+#[then(regex = r"^the status says the Discord connection is lost$")]
+async fn then_cli_status_lost(world: &mut FoundryWorld) {
+    let (code, out, err) = cli_result(world);
+    assert_eq!(
+        code, 0,
+        "WHAT: the status command answered {code}. \
+         WHY: a lost connection is a fact the status reports, not a failure of the command. \
+         HOW: answer the status; it printed {out:?} / {err:?}"
+    );
+    assert_lost_line(&out, "yes");
+}
+
+#[then(
+    regex = r#"^the status names the Discord server "([^"]+)" and says the connection is not lost$"#
+)]
+async fn then_cli_status_healthy(world: &mut FoundryWorld, server: String) {
+    let (code, out, err) = cli_result(world);
+    assert_eq!(
+        code, 0,
+        "WHAT: the status command answered {code}. \
+         WHY: the operator reads the workspace's connections from the command line. \
+         HOW: answer the status; it printed {out:?} / {err:?}"
+    );
+    assert!(
+        out.contains(&format!("discord: {server}")),
+        "WHAT: the status does not name the Discord server {server:?}. \
+         WHY: the operator reads which server this workspace posts to. \
+         HOW: print `discord: <server name>`; it printed {out:?}"
+    );
+    assert_lost_line(&out, "no");
+}
+
+/// `foundry integrations workspace status`, as Priya's operator runs it.
+async fn workspace_status(world: &FoundryWorld) -> (i32, String, String) {
+    run_cli(
+        world,
+        &["integrations", "workspace", "status"],
+        &[("--workspace", tm::HOME), ("--as", "priya@canzan.dev")],
+        None,
+    )
+    .await
+}
+
+/// Exactly one `discord-lost:` line, and it reads `want`: the operator cannot
+/// read two answers to one question, and the line is there in every state (as
+/// `slack-lost` is).
+fn assert_lost_line(out: &str, want: &str) {
+    let lines: Vec<&str> = out
+        .lines()
+        .map(str::trim)
+        .filter(|line| line.starts_with("discord-lost:"))
+        .collect();
+    let wanted = format!("discord-lost: {want}");
+    assert_eq!(
+        lines,
+        vec![wanted.as_str()],
+        "WHAT: the status's Discord lost lines are {lines:?}, not one line reading \
+         `discord-lost: {want}`. \
+         WHY: an operator cannot see a lost Discord connection from the command line \
+         unless the status says so, in one answer, in every state — as `slack-lost` \
+         already does (card t-1227). \
+         HOW: print one `discord-lost: yes|no` after the Discord lines; it printed {out:?}"
     );
 }
 

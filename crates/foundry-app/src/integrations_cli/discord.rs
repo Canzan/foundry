@@ -165,7 +165,10 @@ pub(super) async fn discord_test(
             println!("server: {}", connection.external_id);
             println!("bot: {}", identity.user_id);
             let Some(channel) = channel else {
-                println!("posted: nothing");
+                // Beside `status: OK` a bare "nothing" reads like a failed
+                // post; this form only checks the bot (EXAMINE E24's owner
+                // decision), so the line says so (card t-1227).
+                println!("posted: nothing (no --channel given; bot and server checked)");
                 println!("status: OK");
                 return 0;
             };

@@ -405,7 +405,12 @@ pub(crate) async fn workspace_view(
     });
     let slack = current.filter(|c| c.state != LOST).map(connected_line);
     let matrix = live(MATRIX).map(matrix_line);
-    let discord = live(DISCORD).map(discord_line);
+    let discord_row = live(DISCORD);
+    let discord = discord_row.map(discord_line);
+    let discord_lost = discord_row.filter(|c| c.state == LOST).map(|c| LostSlack {
+        workspace_name: c.workspace_name.clone(),
+        reason: c.lost_reason.clone(),
+    });
     let activity = records
         .activity(workspace_id, ACTIVITY_LIMIT)
         .await?
@@ -417,6 +422,7 @@ pub(crate) async fn workspace_view(
         slack_lost,
         matrix,
         discord,
+        discord_lost,
         activity,
     })
 }

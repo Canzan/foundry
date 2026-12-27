@@ -22,9 +22,12 @@
 #     body that is not JSON) is transient — the delivery retries, the route is
 #     not paused and the connection is not lost;
 #   - a new token resumes the routes and delivers what waited;
-#   - Transient(DiscordNoAnswer, retry_after): the 429 answer is retried after
-#     the seconds the body names, and because both attempts carry the same
-#     nonce with enforce_nonce the channel holds exactly one message (d5).
+#   - the 429 answer is retried after the seconds the body names, and because
+#     both attempts carry the same nonce with enforce_nonce the channel holds
+#     exactly one message (d5); its history says Discord asked Foundry to slow
+#     down, never that Discord was silent (card t-1227, EXAMINE E21);
+#   - a lost connection says so in its own block on the workspace integrations
+#     page, not only in a dated Activity line (card t-1227, EXAMINE E19).
 #
 # Copy: BotMissingPermission's words "The Foundry bot cannot post in this
 # channel. Give it View Channel and Send Messages" are ADR-EIP-008 d6 verbatim.
@@ -144,7 +147,7 @@ Feature: A refused Discord send tells the lead what to fix, and loses nothing
     Then Lena's Discord route to #dev-log reads "Delivering"
     And #dev-log shows within 10 seconds a Discord message about AUTH-12
 
-  @error @kpi @contract-shape:bounded-change
+  @error @kpi @contract-shape:bounded-change @di-fu-slow-down-words
   Scenario: A request to slow down is honoured, and the channel still holds one message
     Given the Discord server will answer Foundry's next send with a request to slow down for 30 seconds
     And Sam has filed "Rotate LLDAP bind password" in Identity Platform
@@ -154,3 +157,18 @@ Feature: A refused Discord send tells the lead what to fix, and loses nothing
     And #dev-log shows a Discord message about AUTH-12
     And #dev-log holds exactly 1 Discord message
     And the Discord server was asked twice to post AUTH-12's message, both times with the same nonce
+    And the history of the Discord route to #dev-log reads "Delivered after 2 attempts (Discord asked Foundry to slow down)"
+
+  # E19: the admin who reads the connection block alone must see that the
+  # connection is gone. Before the token is revoked the block needs no
+  # attention; after it, the block itself says what happened and the way back
+  # (a new bot token) is still offered.
+  @error @di-fu-lost-block @contract-shape:bounded-change
+  Scenario: A lost Discord connection says so in its block on the workspace integrations page
+    Given the Discord connection block needs no attention
+    And the bot's token has been revoked in Discord
+    And Sam has filed "Rotate LLDAP bind password" in Identity Platform
+    And Lena's Discord route to #dev-log reads "Paused: connection lost"
+    When Priya opens the workspace integrations page
+    Then the Discord connection block needs attention and says Foundry lost the connection
+    And the page still offers Priya a new bot token

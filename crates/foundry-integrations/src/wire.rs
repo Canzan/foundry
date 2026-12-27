@@ -25,7 +25,7 @@ const CONTENT_LEVELS: [(ContentLevel, &str); 3] = [
 
 /// `(code, stored name, words)`. `{destination}` stands for the route's
 /// destination label.
-const REASONS: [(ReasonCode, &str, &str); 24] = [
+const REASONS: [(ReasonCode, &str, &str); 25] = [
     (
         ReasonCode::SlackNoAnswer,
         "slack_no_answer",
@@ -80,6 +80,11 @@ const REASONS: [(ReasonCode, &str, &str); 24] = [
         ReasonCode::DiscordNoAnswer,
         "discord_no_answer",
         "Discord did not answer",
+    ),
+    (
+        ReasonCode::DiscordSlowDown,
+        "discord_slow_down",
+        "Discord asked Foundry to slow down",
     ),
     (
         ReasonCode::BotMissingPermission,

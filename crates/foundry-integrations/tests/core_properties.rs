@@ -2275,7 +2275,7 @@ proptest! {
         let expected = if (200..300).contains(&status) {
             ChannelOutcome::Delivered
         } else if status == 429 {
-            ChannelOutcome::Transient { reason: ReasonCode::DiscordNoAnswer, retry_after: None }
+            ChannelOutcome::Transient { reason: ReasonCode::DiscordSlowDown, retry_after: None }
         } else if known {
             match code {
                 10003 => ChannelOutcome::RouteRefused { reason: ReasonCode::ChannelNotFound },
