@@ -78,10 +78,15 @@ Feature: An operator runs Discord from the command line and sees it in the insta
 
   # Card t-1227: an operator who reads the status must see a lost Discord
   # connection, as they already see a lost Slack one.
+  @eip-metrics @driving_port @di-fu-status-none @contract-shape:bounded-change
+  Scenario: The operator reads the status before Discord is connected
+    Given Canzan Labs has no Discord connection yet
+    When the operator reads the workspace integrations status from the command line
+    Then the status says the Discord connection is not lost
+
   @eip-metrics @driving_port @di-fu-status-healthy @contract-shape:bounded-change
   Scenario: The operator reads that the Discord connection is not lost
-    Given the workspace integrations status says the Discord connection is not lost
-    And the operator has connected Discord from the command line
+    Given the operator has connected Discord from the command line
     When the operator reads the workspace integrations status from the command line
     Then the status names the Discord server "Canzan Labs HQ" and says the connection is not lost
 

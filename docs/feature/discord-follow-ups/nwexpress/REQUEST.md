@@ -72,7 +72,12 @@ A2 (E21). Given the stand-in answers 429 with retry_after, the route history lin
    rate-limit words, not "Discord did not answer"; the message is still delivered once after the wait.
    Closed domain for "other no-answer cases keep the old words": the finite list of DiscordRefusal /
    classify outcomes in crates/foundry-integrations/src/discord/classify.rs other than 429; check: a
-   unit test table over that list, and core_properties.rs still passing.
+   unit test table over that list, and core_properties.rs green.
+   *Amended 2026-12-27 (round 1 review, finding OBL-CRAFT-1):* the table lives in
+   crates/foundry-integrations/tests/discord_rate_limit_words.rs (host decision on S113; the
+   src/discord/** path of the declaration below was a guess), and core_properties.rs is not
+   unchanged: its P-D3 property pins the classifier's whole table, so its 429 arm reads the new
+   reason. The arm moves with the rule; no assertion is weakened or removed.
 A3. `foundry integrations workspace status` prints exactly one `discord-lost: yes|no` line: `yes` for a
    lost connection, `no` for a healthy one and for no connection. Base output has no such line
    (mod.rs:459-465). Check: CLI acceptance or integrations_cli test for the three states.
@@ -89,7 +94,8 @@ acceptance lane alone with `scripts/test-in-lima.sh bash -c 'source scripts/eip-
 
 crates/foundry-acceptance/tests/features/discord-integration-*.feature | modify | new words for A1-A4
 crates/foundry-acceptance/src/steps/feature_discord_integration.rs | modify | steps read the new words and the lost marker
-crates/foundry-integrations/src/discord/** | add | unit table for 429 versus other no-answer outcomes
+crates/foundry-integrations/tests/discord_rate_limit_words.rs | add | unit table for 429 versus other no-answer outcomes (amended 2026-12-27: it replaces the guessed path crates/foundry-integrations/src/discord/**)
+crates/foundry-integrations/tests/core_properties.rs | modify | the 429 arm of P-D3 reads the new rate-limit reason (amended 2026-12-27)
 crates/foundry-app/src/integrations_cli/** | modify | discord-lost line and bot-only test words
 
 ## Limits and process
@@ -97,6 +103,9 @@ crates/foundry-app/src/integrations_cli/** | modify | discord-lost line and bot-
 Declared scratch folder: ~/.cache/nwave/lane-folders/foundry-9e7243884115/discord-follow-ups
 
 That folder is the reviewer's; do not write in it. Ends when a tool check refuses the violation.
+*Amended 2026-12-27:* the executor's scratch folder is the lane's own `.scratch` folder, as the
+review packet states; `.gitignore` now ignores it, so the lane can present a commit identity while it
+holds its evidence.
 
 Do not read or edit any file outside your lane. Ends when a tool check refuses the violation.
 

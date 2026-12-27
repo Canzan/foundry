@@ -223,9 +223,9 @@ pub const CHAT_EVENTS: [&str; 4] = [
 /// The content levels (D-3).
 pub const CONTENT_LEVELS: [&str; 3] = ["link_only", "summary", "summary_with_comment"];
 
-/// A lost Slack connection as its workspace's page tells it (K-10).
+/// A lost connection of any channel as its workspace's page tells it (K-10).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LostSlack {
+pub struct LostConnection {
     pub workspace_name: String,
     /// Why it was lost (`lost_reason`), when Foundry knows.
     pub reason: Option<String>,
@@ -399,7 +399,7 @@ pub(crate) async fn workspace_view(
             .find(|c| c.kind == kind && c.state != DISCONNECTED)
     };
     let current = live(SLACK);
-    let slack_lost = current.filter(|c| c.state == LOST).map(|c| LostSlack {
+    let slack_lost = current.filter(|c| c.state == LOST).map(|c| LostConnection {
         workspace_name: c.workspace_name.clone(),
         reason: c.lost_reason.clone(),
     });
@@ -407,10 +407,12 @@ pub(crate) async fn workspace_view(
     let matrix = live(MATRIX).map(matrix_line);
     let discord_row = live(DISCORD);
     let discord = discord_row.map(discord_line);
-    let discord_lost = discord_row.filter(|c| c.state == LOST).map(|c| LostSlack {
-        workspace_name: c.workspace_name.clone(),
-        reason: c.lost_reason.clone(),
-    });
+    let discord_lost = discord_row
+        .filter(|c| c.state == LOST)
+        .map(|c| LostConnection {
+            workspace_name: c.workspace_name.clone(),
+            reason: c.lost_reason.clone(),
+        });
     let activity = records
         .activity(workspace_id, ACTIVITY_LIMIT)
         .await?

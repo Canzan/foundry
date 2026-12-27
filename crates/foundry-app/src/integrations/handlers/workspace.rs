@@ -16,7 +16,7 @@ use axum::extract::State;
 use axum::http::HeaderMap;
 use axum::response::{IntoResponse, Redirect, Response};
 use foundry_integrations::{ChannelKind, ConnectionLostNotice, ReasonCode};
-use foundry_services::integrations::{LostSlack, WorkspaceIntegrations};
+use foundry_services::integrations::{LostConnection, WorkspaceIntegrations};
 use foundry_store::integrations::{DisconnectOutcome, DisconnectPreview};
 use tower_sessions::Session;
 
@@ -329,7 +329,7 @@ pub(super) async fn workspace_page(
 
 /// K-10 for the workspace's lost connection of `kind`, up to its Reconnect
 /// action: the workspace page's words, and the project page's.
-pub(crate) fn lost_words(kind: ChannelKind, lost: &LostSlack) -> String {
+pub(crate) fn lost_words(kind: ChannelKind, lost: &LostConnection) -> String {
     ConnectionLostNotice {
         kind,
         workspace: lost.workspace_name.clone(),

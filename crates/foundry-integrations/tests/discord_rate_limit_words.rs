@@ -6,10 +6,14 @@
 //! the wait a rate limit asks for is unchanged, so the delivery timing after
 //! one is unchanged too.
 //!
-//! The closed domain below is every answer the Discord table can reach: the
-//! rate limit, the three answers that mean the credential or the bot is gone,
-//! the two that mean the channel cannot be posted to, and the default — an
-//! answer no rule names, which is Discord not answering the question.
+//! The table below is every answer that must keep the words it already had:
+//! the answers that mean the credential or the bot is gone, the two that mean
+//! the channel cannot be posted to, and the default — an answer no rule names,
+//! which is Discord not answering the question. The rate limit itself is read
+//! by the property, over every wait it can name. Delivery (2xx) and the two
+//! codes that read as a revoked token or a missing permission by another route
+//! (50014, 50013) are not read again here: `classify_discord`'s own table test
+//! `the_table_reads_every_answer_discord_documents` already covers them.
 //!
 //! Pure: no I/O, no clock — `now` is passed in. Unit tier.
 
@@ -50,49 +54,17 @@ fn read_as(answer: Option<DiscordAnswer<'_>>) -> (String, Option<Duration>) {
 const SLOW_DOWN: &str = "Discord asked Foundry to slow down";
 const NO_ANSWER: &str = "Discord did not answer";
 
-/// Every answer Discord can give, in Foundry's own words, and the wait it
-/// leaves behind. The rate-limit rows are this card's promise; the others are
-/// the shipped words, read here so that the new row cannot be bought by
-/// changing them.
+/// Every answer that is not a rate limit, in Foundry's own words, and the wait
+/// it leaves behind: the shipped words, read here so that the new rate-limit
+/// reason cannot be bought by changing them.
 ///
 /// (A removed bot still reads "the Foundry app was removed from Slack" — the
 /// shipped text of that reason, written for Slack. That wording is not this
 /// card's to change; it is pinned here as it ships.)
 #[test]
 fn every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait() {
-    let slow_down_body = json!({ "retry_after": 30.0, "global": false });
     let unknown = json!({ "code": 123456, "message": "discord said so" });
-    let cases: [(&str, Option<DiscordAnswer<'_>>, &str, Option<Duration>); 11] = [
-        (
-            "a rate limit whose body names 30 seconds",
-            Some(DiscordAnswer {
-                status: 429,
-                retry_after: None,
-                body: Some(&slow_down_body),
-            }),
-            SLOW_DOWN,
-            Some(Duration::from_secs(30)),
-        ),
-        (
-            "a rate limit whose body is unreadable, with 9 seconds in its header",
-            Some(DiscordAnswer {
-                status: 429,
-                retry_after: Some(Duration::from_secs(9)),
-                body: None,
-            }),
-            SLOW_DOWN,
-            Some(Duration::from_secs(9)),
-        ),
-        (
-            "a rate limit that names no wait at all",
-            Some(DiscordAnswer {
-                status: 429,
-                retry_after: None,
-                body: None,
-            }),
-            SLOW_DOWN,
-            None,
-        ),
+    let cases: [(&str, Option<DiscordAnswer<'_>>, &str, Option<Duration>); 8] = [
         ("no answer at all", None, NO_ANSWER, None),
         (
             "a server fault",
@@ -171,16 +143,16 @@ fn every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait() {
         assert_eq!(
             words, expected_words,
             "WHAT: {what} reads as {words:?}, not {expected_words:?}. \
-             WHY: a rate limit is an answer — Discord asked Foundry to wait — and reading it as \
-             silence tells the admin the wrong thing, while every other answer keeps the words it \
-             already had (card t-1227, EXAMINE E21). \
+             WHY: the rate limit gets its own reason, and every other answer keeps the words it \
+             already had: an admin must not read new words for an answer that did not change \
+             (card t-1227, EXAMINE E21). \
              HOW: give the rate limit its own reason and leave the other rows alone"
         );
         assert_eq!(
             wait, expected_wait,
             "WHAT: {what} leaves a wait of {wait:?}, not {expected_wait:?}. \
-             WHY: the delivery timing after a rate limit is unchanged by this card: the wait is \
-             the one Discord asked for. \
+             WHY: the delivery timing of every answer is unchanged by this card: only the words \
+             of the rate limit change. \
              HOW: keep the wait the answer carries when you change its words"
         );
     }
@@ -229,53 +201,10 @@ proptest::proptest! {
     }
 }
 
-/// A delivery Discord asked Foundry to wait for, in the route's history: the
-/// stored answer is read back in the same words a person was promised.
-#[test]
-fn the_history_of_a_delivery_discord_asked_to_wait_for_says_so() {
-    let body = json!({ "retry_after": 30.0, "global": false });
-    let ChannelOutcome::Transient { reason, .. } = classify_discord(Some(DiscordAnswer {
-        status: 429,
-        retry_after: None,
-        body: Some(&body),
-    })) else {
-        panic!(
-            "WHAT: a rate limit is not a transient answer. \
-             WHY: the delivery must wait and be tried again, never be refused (ADR-EIP-008 d6). \
-             HOW: keep the rate limit transient while changing its words"
-        );
-    };
-    let delivered_after_waiting = DeliveryRecord {
-        channel: ChannelKind::Discord,
-        occurred_at: at(14, 2),
-        event_kind: "issue.created",
-        issue_key: Some("AUTH-12"),
-        status: "delivered",
-        attempts: 2,
-        first_attempt_at: Some(at(14, 2)),
-        finished_at: Some(at(14, 33)),
-        give_up_at: at(14, 2) + time::Duration::hours(24),
-        lease_until: None,
-        next_attempt_at: None,
-        last_vendor_reason: Some(reason.wire_name()),
-        final_reason: None,
-        slowed_down: false,
-    };
-    assert_eq!(
-        delivered_after_waiting.line(DEST, at(14, 35)),
-        "14:33 · New issue · AUTH-12 · Delivered after 2 attempts (Discord asked Foundry to slow down)",
-        "WHAT: the history line of a delivery Discord rate-limited does not say that Discord \
-         asked Foundry to wait. \
-         WHY: the history is read by the admin who wants to know why a message took two \
-         attempts; \"Discord did not answer\" says Discord was silent, which it was not \
-         (card t-1227, EXAMINE E21). \
-         HOW: store the rate limit's own reason and give it words that say Discord asked \
-         Foundry to slow down"
-    );
-}
-
-/// The same answer, read where the delivery is still waiting: the line says
-/// what Foundry is waiting for and when it tries again.
+/// The stored answer, read where the delivery is still waiting: the line says
+/// what Foundry is waiting for and when it tries again. (The line of a delivery
+/// that already succeeded after waiting is observed through the public port by
+/// the scenario `@di-fu-slow-down-words`, so it is not read again here.)
 #[test]
 fn a_delivery_still_waiting_on_discord_says_what_it_waits_for() {
     let body = json!({ "retry_after": 30.0, "global": false });

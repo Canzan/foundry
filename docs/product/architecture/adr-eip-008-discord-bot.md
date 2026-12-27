@@ -95,7 +95,7 @@ ADR-EIP-002 (durable after-commit delivery), ADR-EIP-004 (secrets at rest) and A
    | Answer | Outcome |
    |---|---|
    | 2xx | `Delivered` |
-   | 429 | `Transient(DiscordNoAnswer, retry_after)`; body `retry_after` (seconds) first, else `Retry-After` |
+   | 429 | ~~`Transient(DiscordNoAnswer, retry_after)`~~ *Amended 2026-12-27:* `Transient(DiscordSlowDown, retry_after)`; body `retry_after` (seconds) first, else `Retry-After` |
    | 401, or code 40001 / 50014 | `ConnectionRefused(TokenRevoked)` |
    | code 10004 (Unknown Guild) | `ConnectionRefused(AppRemoved)`: the bot left or was removed from the server |
    | code 10003 (Unknown Channel) | `RouteRefused(ChannelNotFound)` |
@@ -105,6 +105,11 @@ ADR-EIP-002 (durable after-commit delivery), ADR-EIP-004 (secrets at rest) and A
    New `ReasonCode`s: `DiscordNoAnswer` (the kind's `no_answer()`) and `BotMissingPermission`
    ("The Foundry bot cannot post in this channel. Give it View Channel and Send Messages").
    `DestinationCheck::clears(BotMissingPermission)` is `can_post`.
+   *Amended 2026-12-27 (card t-1227):* a rate limit has its own reason, `DiscordSlowDown`
+   ("Discord asked Foundry to slow down"), so that it no longer reads as no answer at all. It names
+   the cause only: like `DiscordNoAnswer` it is a `Transient` outcome with the same `retry_after`, it
+   does not set the sticky `slowed_down` flag, and the pacing of the destination and the delivery
+   timing after a 429 are unchanged.
 7. **HTTP.** All Discord calls go through `OutboundHttp` (ADR-EIP-006 decision 6): the address judge,
    no redirects, no proxy, timeouts of 5 s connect and 10 s total. There is no new client constructor,
    so check-arch `integrations-outbound-client-seam` is unchanged. The base URL is

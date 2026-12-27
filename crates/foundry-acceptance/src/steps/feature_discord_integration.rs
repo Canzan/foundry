@@ -1122,13 +1122,25 @@ async fn when_cli_status(world: &mut FoundryWorld) {
     world.discord.cli = Some(result);
 }
 
-#[given(regex = r"^the workspace integrations status says the Discord connection is not lost$")]
-async fn given_cli_status_not_lost(world: &mut FoundryWorld) {
-    let (code, out, err) = workspace_status(world).await;
+#[given(regex = r"^Canzan Labs has no Discord connection yet$")]
+async fn given_no_connection_yet(world: &mut FoundryWorld) {
+    let stored = stored_connections(world).await;
+    assert_eq!(
+        stored, 0,
+        "WHAT: Canzan Labs already has {stored} Discord connection(s). \
+         WHY: this scenario starts before Discord is connected at all. \
+         HOW: connect nothing before this step"
+    );
+}
+
+#[then(regex = r"^the status says the Discord connection is not lost$")]
+async fn then_cli_status_not_lost(world: &mut FoundryWorld) {
+    let (code, out, err) = cli_result(world);
     assert_eq!(
         code, 0,
         "WHAT: the status command answered {code}. \
-         WHY: the status is read before anything is connected too. \
+         WHY: the status is read before anything is connected too, and no connection is not a \
+         failure of the command. \
          HOW: answer the status; it printed {out:?} / {err:?}"
     );
     assert_lost_line(&out, "no");

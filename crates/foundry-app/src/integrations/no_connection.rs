@@ -20,7 +20,7 @@ use super::handlers::{
     lost_words, unavailable_words, INSTANCE_PATH, NO_CHAT_CONNECTION, WORKSPACE_PATH,
 };
 use foundry_integrations::{ChannelKind, ConnectionState};
-use foundry_services::integrations::LostSlack;
+use foundry_services::integrations::LostConnection;
 use foundry_store::integrations::ConnectionRow;
 
 /// W-2 for Slack: no Foundry Slack app on this instance.
@@ -128,7 +128,7 @@ pub enum SharedConnection {
     /// W-6: routes post through it; `label` names what it connects to.
     Connected { label: String },
     /// K-10: the vendor took it away; routes are paused.
-    Lost(LostSlack),
+    Lost(LostConnection),
     /// K-19: saved, but this Foundry cannot read it.
     Unreadable,
 }
@@ -142,7 +142,7 @@ impl SharedConnection {
         let opens = opens?;
         Some(
             if ConnectionState::from_wire_name(&row.state) == Some(ConnectionState::Lost) {
-                Self::Lost(LostSlack {
+                Self::Lost(LostConnection {
                     workspace_name: row.workspace_name.clone(),
                     reason: row.lost_reason.clone(),
                 })
@@ -418,7 +418,7 @@ mod tests {
     ));
 
     fn lost(reason: &str) -> SharedConnection {
-        SharedConnection::Lost(LostSlack {
+        SharedConnection::Lost(LostConnection {
             workspace_name: "Canzan Labs".to_string(),
             reason: Some(reason.to_string()),
         })
