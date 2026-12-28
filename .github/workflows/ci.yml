@@ -1,4 +1,5 @@
-# Foundry CI — runs on every push to main and every PR.
+# Foundry CI — runs only on demand (workflow_dispatch). Forgejo
+# (.forgejo/workflows/ci.yml) is the CI that runs on every push.
 #
 # SINGLE SOURCE OF TRUTH: this workflow runs exactly ONE command —
 # `cargo xtask ci` — the same gate a developer runs locally before pushing
@@ -20,10 +21,7 @@
 name: ci
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 # Cancel in-progress runs of this workflow for the same ref when a new
 # commit lands. Reduces queue time on PRs pushed in quick succession.

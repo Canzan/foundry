@@ -1,8 +1,9 @@
 # Foundry container release workflow.
 #
-# Two triggers:
-#   - push to main          -> publishes `:main` + `:sha-<7chars>`
-#   - tag push `v*.*.*`     -> publishes `:X.Y.Z`, `:X.Y`, `:latest`
+# Runs only on demand (workflow_dispatch); Forgejo builds and publishes on push.
+# The ref you run it on picks the tags:
+#   - run on main           -> publishes `:main` + `:sha-<7chars>`
+#   - run on tag `v*.*.*`   -> publishes `:X.Y.Z`, `:X.Y`, `:latest`
 #                              (metadata-action's {{version}} drops the
 #                              leading `v`, so the git tag v0.3.0 -> image
 #                              tag 0.3.0)
@@ -28,9 +29,6 @@
 name: release
 
 on:
-  push:
-    branches: [main]
-    tags: ["v*.*.*"]
   workflow_dispatch:
 
 permissions:

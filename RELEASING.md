@@ -59,8 +59,9 @@ git tag -s vX.Y.Z -m "vX.Y.Z"   # signed tags strongly recommended
 git push origin main
 git push origin vX.Y.Z
 
-# 5. .github/workflows/release.yml fires automatically on the tag
-#    push. It builds linux/amd64 + linux/arm64, signs with cosign
+# 5. To publish to ghcr.io, start .github/workflows/release.yml by
+#    hand on the tag: gh workflow run release.yml --ref vX.Y.Z
+#    It runs only on demand. It builds linux/amd64 + linux/arm64, signs with cosign
 #    keyless, generates an SPDX SBOM, and publishes to:
 #
 #      ghcr.io/<owner>/foundry:vX.Y.Z

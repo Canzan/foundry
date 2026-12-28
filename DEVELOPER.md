@@ -332,19 +332,21 @@ is harder to review than five PRs that each turn one green.
 
 ## Continuous Integration
 
-`.github/workflows/ci.yml` runs a **single job** on every push to `main` and
-every PR: `cargo xtask ci` — the same gate you run locally. Nothing runs in CI
-that you can't run locally, which is the whole point. A Forgejo mirror runs a
-near-identical pipeline in `.forgejo/workflows/ci.yml`.
+`.forgejo/workflows/ci.yml` runs on every push to `main`: the same gates you
+run locally with `cargo xtask ci`. Nothing runs in CI that you can't run
+locally, which is the whole point. `.github/workflows/ci.yml` runs the same
+`cargo xtask ci` job on GitHub, but only when you start it by hand
+(`gh workflow run ci.yml`).
 
 To add a check to CI, see [The local gate](#the-local-gate--cargo-xtask-ci).
 
 ### Releases
 
 See [`RELEASING.md`](./RELEASING.md). Cutting a release is
-`git tag vX.Y.Z && git push origin vX.Y.Z`; the release workflow
-(`.github/workflows/release.yml`) handles multi-arch image builds, cosign keyless
-signing, and SBOM generation.
+`git tag vX.Y.Z && git push origin vX.Y.Z`. The GitHub release workflow
+(`.github/workflows/release.yml`) runs only on demand
+(`gh workflow run release.yml --ref vX.Y.Z`); it handles multi-arch image builds,
+cosign keyless signing, and SBOM generation for ghcr.io.
 
 ### Dependabot
 
