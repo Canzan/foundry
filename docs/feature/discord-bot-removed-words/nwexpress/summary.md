@@ -1,0 +1,795 @@
+# nwexpress summary
+
+kit: 7983397e7da7f593c1ad97dec33656ddf415e0335d8edf7ad6768fb3a306440b commit: none
+
+## Request coverage
+
+- S1: Card: t-1228
+  - not-testable (challenge this): the card's identity, not a promise
+- S2: Two follow-ups that the independent review of discord-follow-ups (commit 3002a7cc, round 2) recorded as notes.
+  - not-testable (challenge this): where the two follow-ups come from
+- S3: 1.
+  - not-testable (challenge this): a list marker
+- S4: Wrong vendor in the words for a removed Discord bot.
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S5: When Discord answers 404 with code 10004
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S6: (the bot was taken out of the server), crates/foundry-integrations/src/discord/classify.rs:25 maps it to
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S7: ReasonCode::AppRemoved.
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S8: The words of that reason are Slack's (crates/foundry-integrations/src/wire.rs:54-58):
+  - promises: P1, P3
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+  - tests P3: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- S9: "the Foundry app was removed from Slack".
+  - promises: P3
+  - tests P3: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- S10: ConnectionLostNotice::words
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S11: (crates/foundry-integrations/src/status.rs) joins them to the subject, so on the base an admin of a
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S12: Discord connection reads, on the workspace integrations page, the project page and in the email body:
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S13: "Foundry lost its Discord connection for Canzan Labs: the Foundry app was removed from Slack.
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S14: Routes are paused."
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S15: The base pins those words for Discord at crates/foundry-integrations/tests/discord_rate_limit_words.rs:107-118
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S16: (row "a bot taken out of the server"), with the note at :61-63 that the wording was not that card's to change.
+  - not-testable (challenge this): a comment in a test file is not observable behaviour, so it carries no scenario; it changes with the row it explains
+- S17: The lost reason is stored as its wire name in the connection row (lost_reason 'app_removed'), so rows
+  - promises: P2
+  - tests P2: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- S18: written by the base carry the same name.
+  - promises: P2
+  - tests P2: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- S19: 2.
+  - not-testable (challenge this): a list marker
+- S20: Copied "lost" line in the CLI.
+  - not-testable (challenge this): a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+- S21: `foundry integrations workspace status`
+  - not-testable (challenge this): a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+- S22: (crates/foundry-app/src/integrations_cli/mod.rs:437-476) prints `slack-lost: yes|no` (:445-452) and
+  - not-testable (challenge this): a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+- S23: `discord-lost: yes|no` (:466-473) with two copies of the same six-line expression.
+  - not-testable (challenge this): a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+- S24: One named helper
+  - not-testable (challenge this): a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+- S25: should own the line.
+  - not-testable (challenge this): a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+- S26: - The words of a removed Discord bot name Discord, everywhere Foundry shows that reason for a Discord connection
+  - promises: P1, P5
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+  - tests P5: the_history_of_a_discord_route_whose_bot_was_removed_names_discord
+- S27: or route: the lost-connection words (workspace page block, project page, email) and the route history/status words.
+  - promises: P1, P5
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+  - tests P5: the_history_of_a_discord_route_whose_bot_was_removed_names_discord
+- S28: - The Slack words of the same situation stay byte for byte as they ship.
+  - promises: P3
+  - tests P3: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- S29: - One helper prints the `<channel>-lost: yes|no` line of `foundry integrations workspace status`; the output of the
+  - not-testable (challenge this): a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+- S30: command stays byte for byte as it ships.
+  - not-testable (challenge this): a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+- S31: - Update the note at crates/foundry-integrations/tests/discord_rate_limit_words.rs:61-63 so it no longer says the
+  - not-testable (challenge this): a comment in a test file is not observable behaviour; the review reads it
+- S32: Slack words are pinned for Discord.
+  - not-testable (challenge this): the same comment, which no public surface shows
+- S33: - Owner chose Express route, size S, both items in one delivery (2026-12-28).
+  - not-testable (challenge this): a process decision of the owner
+- S34: - Deployment independence (AGENTS.md): no Canzan host, cluster or repo name in code, tests or docs.
+  - not-testable (challenge this): a standing constraint read from the diff, not an observation
+- S35: - No migration and no change to stored data: a Discord connection already stored lost with lost_reason
+  - promises: P2
+  - tests P2: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- S36: 'app_removed' must also read the Discord words, so the words depend on the channel kind, not on a new stored name
+  - promises: P2
+  - tests P2: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- S37: alone.
+  - promises: P2
+  - tests P2: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- S38: - Commit on the lane branch only.
+  - not-testable (challenge this): a process instruction
+- S39: Do not push.
+  - not-testable (challenge this): a process instruction
+- S40: The root integrates.
+  - not-testable (challenge this): a process instruction
+- S41: A1.
+  - not-testable (challenge this): a criterion label
+- S42: Removed bot, Discord words.
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S43: For a Discord connection lost because Discord answered 404 code 10004, the
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S44: lost-connection words read "Foundry lost its Discord connection for Canzan Labs: the Foundry bot was removed from
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S45: the Discord server.
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S46: Routes are paused." Base output (see "Base outputs" below):
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S47: "...: the Foundry app was removed from Slack.
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S48: Routes are paused."
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S49: Checks: (a) a new acceptance scenario in crates/foundry-acceptance/tests/features/discord-integration-03-refusals.feature,
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S50: tag @di-bw-removed-block: Given the Foundry bot has been removed from the Discord server (existing step,
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S51: feature_discord_integration.rs:98) and a filed issue, When Priya opens the workspace integrations page, Then the
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S52: page reads the full sentence above; (b) the row "a bot taken out of the server" of
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S53: discord_rate_limit_words.rs reads Discord words, not Slack words.
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S54: A2.
+  - not-testable (challenge this): a criterion label
+- S55: Stored rows.
+  - promises: P2
+  - tests P2: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- S56: A Discord connection row stored lost with lost_reason 'app_removed' (as the base writes it) reads
+  - promises: P2
+  - tests P2: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- S57: the same Discord words as A1.
+  - promises: P2
+  - tests P2: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- S58: Check: a unit test over the words function for (ChannelKind::Discord,
+  - promises: P2
+  - tests P2: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- S59: reason from wire name "app_removed").
+  - promises: P2
+  - tests P2: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- S60: A3.
+  - not-testable (challenge this): a criterion label
+- S61: Slack unchanged.
+  - promises: P3
+  - tests P3: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- S62: Closed domain: the five places that pin the Slack words —
+  - promises: P3
+  - tests P3: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- S63: crates/foundry-acceptance/tests/features/external-integration-plugins-03-broken-connection.feature:52 and :131,
+  - promises: P3
+  - tests P3: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- S64: crates/foundry-acceptance/tests/features/integrations-wayfinding.feature:226,
+  - promises: P3
+  - tests P3: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- S65: crates/foundry-integrations/tests/event_messages.rs:391,
+  - promises: P3
+  - tests P3: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- S66: crates/foundry-app/src/integrations/no_connection.rs:411.
+  - promises: P3
+  - tests P3: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- S67: Each keeps its text unchanged and passes [domain: the five places listed in A3].
+  - promises: P3
+  - tests P3: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- S68: A4.
+  - not-testable (challenge this): a criterion label
+- S69: Other reasons unchanged.
+  - promises: P4
+  - tests P4: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S70: The other rows of discord_rate_limit_words.rs keep their text [domain: the rows of the table at discord_rate_limit_words.rs:65-140 other than "a bot taken out of the server"].
+  - promises: P4
+  - tests P4: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S71: The other ReasonCode words entries keep their text [domain: the entries of REASONS in crates/foundry-integrations/src/wire.rs other than the one a removed Discord bot reads].
+  - promises: P4
+  - tests P4: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S72: Check: git diff of wire.rs shows no changed text in other entries; the unit table passes.
+  - promises: P4
+  - tests P4: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S73: A5.
+  - not-testable (challenge this): a criterion label
+- S74: CLI helper.
+  - not-testable (challenge this): a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+- S75: In crates/foundry-app/src/integrations_cli/mod.rs exactly one function formats the
+  - not-testable (challenge this): a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+- S76: `<name>-lost: yes|no` line, and both the slack-lost and discord-lost lines are printed through it.
+  - not-testable (challenge this): a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+- S77: The bytes of `foundry integrations workspace status` stay as they ship.
+  - not-testable (challenge this): a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+- S78: Check: the three status scenarios
+  - not-testable (challenge this): a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+- S79: (@di-fu-status-none, @di-fu-status-healthy, @di-fu-status-lost) pass unchanged [domain: the scenarios of discord-integration-04-operator-parity.feature tagged di-fu-status-*]; `grep -c -- '-lost: {}'` over that file
+  - not-testable (challenge this): a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+- S80: (or the helper's own format string) shows one format site.
+  - not-testable (challenge this): a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+- S81: Contract folders to run once before READY: the six @di-fu-* scenarios, @di-bw-removed-block, the
+  - not-testable (challenge this): a run instruction for this delivery
+- S82: external-integration-plugins-03 and integrations-wayfinding features, and `cargo test -p foundry-integrations`.
+  - not-testable (challenge this): a run instruction for this delivery
+- S83: Base outputs (commit b74b5270, the lane base):
+  - not-testable (challenge this): a statement about the base commit
+- S84: - `cargo test -p foundry-integrations --test discord_rate_limit_words -- --exact every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait`
+  - not-testable (challenge this): a statement about the base commit, which the RED run observes
+- S85: passes on the base, run inside Forgejo `ci / build + test` for b74b5270 (state success).
+  - not-testable (challenge this): a statement about a Forgejo run of the base
+- S86: That test asserts at
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S87: discord_rate_limit_words.rs:107-118 that the Discord answer 404/10004 reads "the Foundry app was removed from Slack".
+  - promises: P1
+  - tests P1: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- S88: - The lost-connection sentence is the composition in crates/foundry-integrations/src/status.rs
+  - not-testable (challenge this): a statement about where the sentence is composed
+- S89: (ConnectionLostNotice::words: "{subject}: {reason}.
+  - not-testable (challenge this): the composition the notice uses
+- S90: Routes are paused.") over that reason; its subject for
+  - not-testable (challenge this): the tail of the same statement
+- S91: ChannelKind::Discord is "Foundry lost its Discord connection for {workspace}".
+  - not-testable (challenge this): a statement about the subject
+- S92: The full base sentence is therefore
+  - not-testable (challenge this): the tail of the same statement
+- S93: "Foundry lost its Discord connection for Canzan Labs: the Foundry app was removed from Slack.
+  - not-testable (challenge this): the base sentence itself
+- S94: Routes are paused."
+  - not-testable (challenge this): the tail of the base sentence
+- S95: This sentence is read from code, not yet run; the executor's RED run of @di-bw-removed-block observes it.
+  - not-testable (challenge this): a statement about what the RED observes
+- S96: crates/foundry-acceptance/tests/features/discord-integration-03-refusals.feature | modify | new scenario @di-bw-removed-block for A1
+  - not-testable (challenge this): a declaration of which test file changes
+- S97: crates/foundry-acceptance/src/steps/feature_discord_integration.rs | modify | a step that reads the full lost words on the workspace page, if no existing step does
+  - not-testable (challenge this): a declaration of which test file changes
+- S98: crates/foundry-integrations/tests/discord_rate_limit_words.rs | modify | the removed-bot row reads Discord words; the note at :61-63 changes
+  - not-testable (challenge this): a declaration of which test file changes
+- S99: crates/foundry-integrations/tests/event_messages.rs | modify | A2: Discord lost notice for a stored app_removed reason
+  - not-testable (challenge this): a declaration of which test file changes
+- S100: crates/foundry-integrations/tests/core_properties.rs | modify | only if the removed-bot reason changes the P-D3 table at :2282
+  - not-testable (challenge this): a declaration of which test file changes
+- S101: crates/foundry-app/src/integrations/no_connection.rs | modify | only its tests module, if the words function moves
+  - not-testable (challenge this): a declaration of which test file changes
+- S102: The RED evidence is a JUnit report of a run of the new tests failing on the base commit.
+  - not-testable (challenge this): an instruction about the evidence
+- S103: Keep it where the executor declares it, in the workspace, not in docs/feature.
+  - not-testable (challenge this): an instruction about where the evidence lives
+- S104: Name the base commit and the candidate commit beside it in the closing record.
+  - not-testable (challenge this): an instruction about the closing record
+
+## Edge matrix
+
+- I1.empty: a workspace with no Discord connection => the block offers Connect Discord and names no reason | self-probe: not probed | pre-feature not probed
+- I1.unknown: a connection stored lost with a reason name no release knows => the block reads the subject and "Routes are paused." with no reason clause | self-probe: not probed | pre-feature not probed
+- I1.malformed: a connection stored lost with an empty lost_reason => the same subject-only sentence, with no panic and no half sentence | self-probe: not probed | pre-feature not probed
+- I1.dependency-gone: n/a (challenge this): the page reads the stored connection row only; Discord is not called to render it
+- I1.repeated: the page opened twice by the same admin => the same sentence both times, and nothing is written by a read | self-probe: not probed | pre-feature not probed
+- I1.concurrent: n/a (challenge this): the page writes nothing, so two readers cannot disagree about a row neither changes
+- I1.crash: n/a (challenge this): a page read saves nothing to lose
+- I2.empty: a workspace whose admin list is empty => no email is sent and nothing fails | self-probe: not probed | pre-feature not probed
+- I2.unknown: a lost_reason no release knows => the body reads the subject and "Routes are paused." with no reason clause | self-probe: not probed | pre-feature not probed
+- I2.malformed: a lost_reason that is not a wire name => the same subject-only body | self-probe: not probed | pre-feature not probed
+- I2.dependency-gone: the relay does not answer => the notice is still composed and the relay refusal is the shipped email path, unchanged here | self-probe: not probed | pre-feature not probed
+- I2.repeated: two refused sends on one connection => one email, which the shipped compare-and-set already guarantees | self-probe: not probed | pre-feature not probed
+- I2.concurrent: two deliveries refused at the same moment => the connection turns lost once, so the words are composed once | self-probe: not probed | pre-feature not probed
+- I2.crash: n/a (challenge this): this change alters words, not the writing or the sending of the mail
+- I3.empty: a route with no delivery => the history lists no line, which differs from a line that reads an unknown reason | self-probe: not probed | pre-feature not probed
+- I3.unknown: a stored last answer no release knows => the line reads "Retrying" with no reason in brackets | self-probe: not probed | pre-feature not probed
+- I3.malformed: a stored last answer that is not a wire name => the same "Retrying" with no brackets | self-probe: not probed | pre-feature not probed
+- I3.dependency-gone: n/a (challenge this): a history line is built from stored facts only, never from a call to Discord
+- I3.repeated: the same stored row read twice => the same line both times | self-probe: not probed | pre-feature not probed
+- I3.concurrent: n/a (challenge this): reading a line writes nothing
+- I3.crash: n/a (challenge this): reading a line writes nothing
+- I4.empty: no Slack and no Discord connection => "slack-lost: no" and "discord-lost: no", beside "not connected" | self-probe: not probed | pre-feature not probed
+- I4.unknown: n/a (challenge this): the line reads a yes or a no, so it has no third value to read
+- I4.malformed: n/a (challenge this): a lost connection is a row or nothing, and the line says which of the two it is
+- I4.dependency-gone: the store cannot be reached => the command fails through the shipped fail path and prints no status line | self-probe: not probed | pre-feature not probed
+- I4.repeated: the command run twice => the same bytes both times, and nothing written | self-probe: not probed | pre-feature not probed
+- I4.concurrent: n/a (challenge this): the command only reads
+- I4.crash: n/a (challenge this): the command only reads
+- I5.empty: no answer at all => "Discord did not answer", the shipped default | self-probe: not probed | pre-feature not probed
+- I5.unknown: an answer whose code no rule names => "Discord did not answer", bounded by the 24-hour give-up | self-probe: not probed | pre-feature not probed
+- I5.malformed: a body that is not JSON => "Discord did not answer", and a 429 falls back to the Retry-After header | self-probe: not probed | pre-feature not probed
+- I5.dependency-gone: a refused connection is no answer at all => the transient reason, never a lost connection | self-probe: not probed | pre-feature not probed
+- I5.repeated: the same answer read twice => the same reason both times, because the reading is pure | self-probe: not probed | pre-feature not probed
+- I5.concurrent: n/a (challenge this): the reading is a pure function of one answer
+- I5.crash: n/a (challenge this): the reading saves nothing
+
+## Definition of done
+
+- SC1 (P1): not-held (no held self-probe case)
+  - GIVEN Canzan Labs has a Discord connection and 1 route to "#dev-log", and the Discord server answers the next send 404 with code 10004
+  - WHEN Sam files an issue and Priya opens the workspace integrations page
+  - THEN the Discord connection block reads "Foundry lost its Discord connection for Canzan Labs: the Foundry bot was removed from the Discord server. Routes are paused."
+  - test: A bot taken out of the Discord server says so in Discord's own words
+- SC2 (P1): not-held (no held self-probe case)
+  - GIVEN the Discord server answers a send 404 with a body whose code is 10004
+  - WHEN that answer is read in Foundry words for the route to "#dev-log"
+  - THEN it reads "the Foundry bot was removed from the Discord server"
+  - test: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- SC3 (P2): not-held (no held self-probe case)
+  - GIVEN a Discord connection of "Canzan Labs" stored lost with lost_reason "app_removed"
+  - WHEN its admins are told what happened
+  - THEN they read "Foundry lost its Discord connection for Canzan Labs: the Foundry bot was removed from the Discord server. Routes are paused."
+  - test: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- SC4 (P3): not-held (no held self-probe case)
+  - GIVEN a Slack connection of "Canzan Labs" stored lost with lost_reason "app_removed"
+  - WHEN its admins are told what happened
+  - THEN they read "Foundry lost its Slack connection for Canzan Labs: the Foundry app was removed from Slack. Routes are paused."
+  - test: a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+- SC5 (P4): not-held (no held self-probe case)
+  - GIVEN the 7 other answers of the Discord table (no answer at all, a 500, an answer no rule names, a refusal that says nothing, 401 with 40001, 404 with 10003, 403 with 50001)
+  - WHEN each is read in Foundry words
+  - THEN the first 4 read "Discord did not answer", then "Foundry's access was revoked", "#dev-log was not found" and "The Foundry bot cannot post in this channel. Give it View Channel and Send Messages", each with the wait it carries
+  - test: every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+- SC6 (P5): not-held (no held self-probe case)
+  - GIVEN a pending Discord delivery of AUTH-12 to "#dev-log" whose stored last answer is "app_removed"
+  - WHEN the route history line is read at 14:05
+  - THEN it reads "14:02 · New issue · AUTH-12 · Retrying (the Foundry bot was removed from the Discord server)"
+  - test: the_history_of_a_discord_route_whose_bot_was_removed_names_discord
+
+## Questions for the owner
+
+- S7: May ADR-EIP-008 d6 and d9 be amended in the style the ADR already uses for card t-1227, an Amended line naming the new reason, so the document and the code agree?
+  - existing behaviour: docs/product/architecture/adr-eip-008-discord-bot.md:100 and :124 state the outcome of code 10004 as ConnectionRefused(AppRemoved), so a new reason leaves the ADR naming a mapping the code no longer has
+  - status: ANSWERED
+  - answer: ADR-EIP-008 d6 and d9 are amended in the style the ADR already uses, an Amended line naming card t-1228 and the new reason, so the document and the code say the same thing. No owner was present; the decision is mine and is recorded here.
+- S27: Should the reason be read as the kind of channel it belongs to at every place that knows the kind, the lost notice, the derived route status and the history line, rather than only in the lost-connection words?
+  - existing behaviour: a Discord route whose connection is lost reads "Paused: connection lost" (crates/foundry-integrations/src/status.rs:113-117, rule 3 of DDR-19) and never names the reason, so the removed-bot words reach an admin through the lost-connection notice, through a route problem or retrying head, and through the history line, not through the lost status line
+  - status: ANSWERED
+  - answer: The reason is read as the kind of channel it belongs to at every place that knows the kind: the lost-connection notice, the derived route status and the history line. The lost status line keeps its own words, "Paused: connection lost", because this card does not change which status a lost connection has. No owner was present; the decision is mine.
+- S36: Should Discord get its own reason for the answer it gives from now on and a stored app_removed be read as that reason on a Discord connection, so that both a new row and an old row read the Discord words and nothing stored is migrated?
+  - existing behaviour: the crate's own way of naming a vendor's own answer is a vendor's own ReasonCode (SlackNoAnswer beside DiscordNoAnswer, and card t-1227's DiscordSlowDown, crates/foundry-integrations/src/wire.rs:28-170), and ReasonCode::words takes no channel kind (wire.rs:219-228), so a rule read only from the stored name would leave the Discord table at crates/foundry-integrations/tests/discord_rate_limit_words.rs reading Slack's words for what Discord answered
+  - status: ANSWERED
+  - answer: Both halves are built. Discord gets its own reason for the answer it gives from now on, and a stored app_removed is read as that reason on a Discord connection, so a row written by the base reads the Discord words and no stored name is migrated. No owner was present; the decision is mine.
+- S100: May the P-D3 table change with the classifier, declared as a changed test file but compiled and passed only by the GREEN run, with the RED run compiling the two test targets that do build against the base?
+  - existing behaviour: the P-D3 table at crates/foundry-integrations/tests/core_properties.rs:2282 names ReasonCode::AppRemoved for code 10004; a new reason makes that file reference a variant the base commit does not have, so the file cannot be compiled against the pre-feature tree
+  - status: ANSWERED
+  - answer: The P-D3 table changes with the classifier. It is declared as a changed test file, it is not among the targets the RED run compiles, because it names a reason the base commit does not have, and the GREEN run compiles and passes it. No owner was present; the decision is mine.
+- S102: Should the RED and GREEN runs go through scripts/test-in-lima.sh from the lane worktree, whose production source at RED time is the base commit with only the new test files over it, with the recorded command reporting that run's own log?
+  - existing behaviour: scripts/test-in-lima.sh syncs what git tracks or would track and refuses anything that is not a git checkout, and AGENTS.md forbids running tests on Docker on the Mac, so the RED cannot run inside the recording tool's copy of the base commit
+  - status: ANSWERED
+  - answer: The RED and GREEN runs go through scripts/test-in-lima.sh from the lane worktree, whose production source at RED time is the base commit with only the new test files over it, and the recorded command reports that run's own log. This is the same limit and the same answer card t-1227 recorded for S106. No owner was present; the decision is mine.
+
+## Observed side effects (git, BASE to HEAD)
+
+- M CHANGELOG.md (+8 -0 lines)
+- M crates/foundry-acceptance/src/steps/feature_discord_integration.rs (+29 -5 lines)
+- M crates/foundry-acceptance/src/support/discord_api.rs (+2 -2 lines)
+- M crates/foundry-acceptance/tests/features/discord-integration-03-refusals.feature (+19 -2 lines)
+- M crates/foundry-app/src/integrations_cli/mod.rs (+13 -16 lines)
+- M crates/foundry-integrations/src/discord/classify.rs (+3 -3 lines)
+- M crates/foundry-integrations/src/history.rs (+9 -2 lines)
+- M crates/foundry-integrations/src/kinds/reason_code.rs (+6 -0 lines)
+- M crates/foundry-integrations/src/status.rs (+3 -3 lines)
+- M crates/foundry-integrations/src/wire.rs (+29 -1 lines)
+- M crates/foundry-integrations/tests/core_properties.rs (+1 -1 lines)
+- M crates/foundry-integrations/tests/discord_rate_limit_words.rs (+100 -11 lines)
+- M crates/foundry-integrations/tests/event_messages.rs (+40 -0 lines)
+- A docs/feature/discord-bot-removed-words/nwexpress/REQUEST.md (+123 -0 lines)
+- M docs/product/architecture/adr-eip-008-discord-bot.md (+7 -2 lines)
+
+## Commits (git log, BASE to HEAD)
+
+- 5f5c16f0 fix(integrations): a removed Discord bot says so in Discord's own words
+- e180290e refactor(integrations): apply the round-1 review findings
+
+## Review
+
+- candidate frozen: commit:5f5c16f0896d8419b70faaedf67a52fada961c6c (recorded 2026-12-28T15:55:25+00:00)
+- candidate frozen: tree:9c1e15c55e96e4628b3f626699f5a248382ff8538b13e825ec67675227f57a8f (recorded 2026-12-28T16:07:58+00:00)
+- candidate frozen: tree:caf54659daa869f629aebe3fb43ad062ce34df69d8026dc080b2d251f1912bff (recorded 2026-12-28T16:08:59+00:00)
+- candidate frozen: tree:d811dee0721c0b48e63b01cff62ea79baceaac9149a0274dea607e1762dff741 (recorded 2026-12-28T16:46:25+00:00)
+- candidate frozen: commit:e180290e28937a687ca24d2fc3148366bbc16162 (recorded 2026-12-28T17:32:10+00:00)
+- verdict: rejected by nw-software-crafter-reviewer for commit:5f5c16f0896d8419b70faaedf67a52fada961c6c (recorded 2026-12-28T16:06:19+00:00); it holds for that identity only
+- verdict: accepted by nw-software-crafter-reviewer for commit:e180290e28937a687ca24d2fc3148366bbc16162 (recorded 2026-12-28T17:35:15+00:00); it holds for that identity only
+- unverified: PRD-ITEM (not-judged: No handoff record exists for this candidate: the express route records the handoff after the review closes (REQUEST.md:123), so no per-Request item list is yet bound to commit:e180290e.); it blocks nothing and is not a yes
+- unverified: EVID-12 (not-judged: No summary or handoff record exists for this candidate: the express route records the closing outputs (test tiers, the not-verified list) after the review closes, so there is no guarantee list to check support for yet.); it blocks nothing and is not a yes
+
+- handoff claims: 22 of 35 checked sentences are not backed by the diff and are left out of the summary
+## 1. oracle: Frame the work and write the oracle (revision 1)
+
+- **request**:
+  - docs/feature/discord-bot-removed-words/nwexpress/REQUEST.md
+- **promises**:
+  - P1: A Discord connection Foundry lost because the bot was taken out of the server reads "Foundry lost its Discord connection for Canzan Labs: the Foundry bot was removed from the Discord server. Routes are paused." wherever Foundry tells an admin about that loss.
+  - P2: A Discord connection already stored lost under the name the earlier release wrote (lost_reason app_removed) reads those same Discord words, so nothing stored is migrated.
+  - P3: A Slack connection lost because the Foundry Slack app was removed keeps the words it ships, "the Foundry app was removed from Slack", byte for byte.
+  - P4: Every other answer Discord gives, and every other reason entry, keeps the words it ships.
+  - P5: A Discord route's history and derived status read a removed bot in Discord's words, including a delivery whose stored answer is the earlier name.
+- **sentence_map**:
+  - S1 => not-testable: the card's identity, not a promise
+  - S2 => not-testable: where the two follow-ups come from
+  - S3 => not-testable: a list marker
+  - S4 => P1
+  - S5 => P1
+  - S6 => P1
+  - S7 => P1
+  - S8 => P1,P3
+  - S9 => P3
+  - S10 => P1
+  - S11 => P1
+  - S12 => P1
+  - S13 => P1
+  - S14 => P1
+  - S15 => P1
+  - S16 => not-testable: a comment in a test file is not observable behaviour, so it carries no scenario; it changes with the row it explains
+  - S17 => P2
+  - S18 => P2
+  - S19 => not-testable: a list marker
+  - S20 => not-testable: a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+  - S21 => not-testable: a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+  - S22 => not-testable: a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+  - S23 => not-testable: a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+  - S24 => not-testable: a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+  - S25 => not-testable: a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+  - S26 => P1,P5
+  - S27 => P1,P5
+  - S28 => P3
+  - S29 => not-testable: a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+  - S30 => not-testable: a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+  - S31 => not-testable: a comment in a test file is not observable behaviour; the review reads it
+  - S32 => not-testable: the same comment, which no public surface shows
+  - S33 => not-testable: a process decision of the owner
+  - S34 => not-testable: a standing constraint read from the diff, not an observation
+  - S35 => P2
+  - S36 => P2
+  - S37 => P2
+  - S38 => not-testable: a process instruction
+  - S39 => not-testable: a process instruction
+  - S40 => not-testable: a process instruction
+  - S41 => not-testable: a criterion label
+  - S42 => P1
+  - S43 => P1
+  - S44 => P1
+  - S45 => P1
+  - S46 => P1
+  - S47 => P1
+  - S48 => P1
+  - S49 => P1
+  - S50 => P1
+  - S51 => P1
+  - S52 => P1
+  - S53 => P1
+  - S54 => not-testable: a criterion label
+  - S55 => P2
+  - S56 => P2
+  - S57 => P2
+  - S58 => P2
+  - S59 => P2
+  - S60 => not-testable: a criterion label
+  - S61 => P3
+  - S62 => P3
+  - S63 => P3
+  - S64 => P3
+  - S65 => P3
+  - S66 => P3
+  - S67 => P3
+  - S68 => not-testable: a criterion label
+  - S69 => P4
+  - S70 => P4
+  - S71 => P4
+  - S72 => P4
+  - S73 => not-testable: a criterion label
+  - S74 => not-testable: a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+  - S75 => not-testable: a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+  - S76 => not-testable: a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+  - S77 => not-testable: a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+  - S78 => not-testable: a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+  - S79 => not-testable: a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+  - S80 => not-testable: a change of structure with no change of behaviour, so there is no new observation to state; the bytes the command prints stay as they ship, which the three shipped @di-fu-status scenarios keep, and a check that is already green is never a red
+  - S81 => not-testable: a run instruction for this delivery
+  - S82 => not-testable: a run instruction for this delivery
+  - S83 => not-testable: a statement about the base commit
+  - S84 => not-testable: a statement about the base commit, which the RED run observes
+  - S85 => not-testable: a statement about a Forgejo run of the base
+  - S86 => P1
+  - S87 => P1
+  - S88 => not-testable: a statement about where the sentence is composed
+  - S89 => not-testable: the composition the notice uses
+  - S90 => not-testable: the tail of the same statement
+  - S91 => not-testable: a statement about the subject
+  - S92 => not-testable: the tail of the same statement
+  - S93 => not-testable: the base sentence itself
+  - S94 => not-testable: the tail of the base sentence
+  - S95 => not-testable: a statement about what the RED observes
+  - S96 => not-testable: a declaration of which test file changes
+  - S97 => not-testable: a declaration of which test file changes
+  - S98 => not-testable: a declaration of which test file changes
+  - S99 => not-testable: a declaration of which test file changes
+  - S100 => not-testable: a declaration of which test file changes
+  - S101 => not-testable: a declaration of which test file changes
+  - S102 => not-testable: an instruction about the evidence
+  - S103 => not-testable: an instruction about where the evidence lives
+  - S104 => not-testable: an instruction about the closing record
+- **scenarios**:
+  - SC1 | P1 | GIVEN Canzan Labs has a Discord connection and 1 route to "#dev-log", and the Discord server answers the next send 404 with code 10004 | WHEN Sam files an issue and Priya opens the workspace integrations page | THEN the Discord connection block reads "Foundry lost its Discord connection for Canzan Labs: the Foundry bot was removed from the Discord server. Routes are paused."
+  - SC2 | P1 | GIVEN the Discord server answers a send 404 with a body whose code is 10004 | WHEN that answer is read in Foundry words for the route to "#dev-log" | THEN it reads "the Foundry bot was removed from the Discord server"
+  - SC3 | P2 | GIVEN a Discord connection of "Canzan Labs" stored lost with lost_reason "app_removed" | WHEN its admins are told what happened | THEN they read "Foundry lost its Discord connection for Canzan Labs: the Foundry bot was removed from the Discord server. Routes are paused."
+  - SC4 | P3 | GIVEN a Slack connection of "Canzan Labs" stored lost with lost_reason "app_removed" | WHEN its admins are told what happened | THEN they read "Foundry lost its Slack connection for Canzan Labs: the Foundry app was removed from Slack. Routes are paused."
+  - SC5 | P4 | GIVEN the 7 other answers of the Discord table (no answer at all, a 500, an answer no rule names, a refusal that says nothing, 401 with 40001, 404 with 10003, 403 with 50001) | WHEN each is read in Foundry words | THEN the first 4 read "Discord did not answer", then "Foundry's access was revoked", "#dev-log was not found" and "The Foundry bot cannot post in this channel. Give it View Channel and Send Messages", each with the wait it carries
+  - SC6 | P5 | GIVEN a pending Discord delivery of AUTH-12 to "#dev-log" whose stored last answer is "app_removed" | WHEN the route history line is read at 14:05 | THEN it reads "14:02 · New issue · AUTH-12 · Retrying (the Foundry bot was removed from the Discord server)"
+- **conflicts**:
+  - S1 | NONE | read docs/feature/discord-bot-removed-words/nwexpress/REQUEST.md: the card id names no behaviour
+  - S2 | NONE | read docs/feature/discord-follow-ups/nwexpress/summary.md DEC4: the same two notes are recorded there
+  - S3 | NONE | the numeral opens item 1 and promises nothing
+  - S4 | NONE | read crates/foundry-integrations/src/wire.rs:53-58: the words of that reason name Slack
+  - S5 | NONE | read crates/foundry-integrations/src/discord/classify.rs:20-26: 404 is read through the body's code
+  - S6 | NONE | read crates/foundry-integrations/src/discord/classify.rs:25: the row maps 10004 as the card says
+  - S7 | CONFLICT | docs/product/architecture/adr-eip-008-discord-bot.md:100 and :124 state the outcome of code 10004 as ConnectionRefused(AppRemoved), so a new reason leaves the ADR naming a mapping the code no longer has | May ADR-EIP-008 d6 and d9 be amended in the style the ADR already uses for card t-1227, an Amended line naming the new reason, so the document and the code agree?
+  - S8 | NONE | read crates/foundry-integrations/src/wire.rs:53-58: the entry is exactly where the card says
+  - S9 | NONE | read crates/foundry-integrations/src/wire.rs:57: the shipped text is that sentence
+  - S10 | NONE | read crates/foundry-integrations/src/status.rs:176-184: words joins the subject and the reason
+  - S11 | NONE | read crates/foundry-integrations/src/status.rs:166-174: the subject names the kind's display name
+  - S12 | NONE | read handlers/workspace.rs:255-267 and :332-339, integrations/no_connection.rs:170 and integrations/worker.rs:519-528: the page block, the project page and the email all compose the same notice
+  - S13 | NONE | composed the base sentence from status.rs:176-184 over wire.rs:57: it is the sentence the card quotes
+  - S14 | NONE | read crates/foundry-integrations/src/status.rs:183: the tail of the notice is that sentence
+  - S15 | NONE | read crates/foundry-integrations/tests/discord_rate_limit_words.rs:105-119: the row pins the Slack words
+  - S16 | NONE | read crates/foundry-integrations/tests/discord_rate_limit_words.rs:61-63: the note says the wording was not that card's to change
+  - S17 | NONE | read crates/foundry-store/src/integrations/recording.rs:214-217: lost_reason is written as the wire name
+  - S18 | NONE | read crates/foundry-store/src/integrations/recording.rs:88-91: a ConnectionRefused writes the vendor reason as it stands
+  - S19 | NONE | the numeral opens item 2 and promises nothing
+  - S20 | NONE | read crates/foundry-app/src/integrations_cli/mod.rs:445-452 and :467-474: the same expression twice
+  - S21 | NONE | read crates/foundry-app/src/integrations_cli/mod.rs:437: the command is WorkspaceStatus
+  - S22 | NONE | read crates/foundry-app/src/integrations_cli/mod.rs: the command runs :437-477 and slack-lost is at :445-452, as the card says
+  - S23 | NONE | read crates/foundry-app/src/integrations_cli/mod.rs:467-474: discord-lost sits one line below the card's locator :466-473, a stale line number and not a difference of behaviour
+  - S24 | NONE | no helper for that line exists in crates/foundry-app/src/integrations_cli/mod.rs today
+  - S25 | NONE | both copies print the line inline, so no owner holds it
+  - S26 | NONE | read crates/foundry-integrations/src/status.rs and history.rs: every place that shows a reason reads it through ReasonCode::words
+  - S27 | CONFLICT | a Discord route whose connection is lost reads "Paused: connection lost" (crates/foundry-integrations/src/status.rs:113-117, rule 3 of DDR-19) and never names the reason, so the removed-bot words reach an admin through the lost-connection notice, through a route problem or retrying head, and through the history line, not through the lost status line | Should the reason be read as the kind of channel it belongs to at every place that knows the kind, the lost notice, the derived route status and the history line, rather than only in the lost-connection words?
+  - S28 | NONE | read the five places of A3: each pins the shipped Slack sentence
+  - S29 | NONE | read crates/foundry-app/src/integrations_cli/mod.rs:445-452 and :467-474: the two lines are printed, not formatted into a value
+  - S30 | NONE | the three di-fu-status scenarios of discord-integration-04-operator-parity.feature read those bytes
+  - S31 | NONE | read crates/foundry-integrations/tests/discord_rate_limit_words.rs:61-63: the note is the one the card names
+  - S32 | NONE | the note is prose in a test file, and a test may pin no prose
+  - S33 | NONE | read the request's owner decisions: the route and the size are settled
+  - S34 | NONE | AGENTS.md forbids naming Canzan Dev or Prod hosts, clusters or repos; the change names none
+  - S35 | NONE | no migration of lost_reason exists in crates/foundry-store/migrations and none is added
+  - S36 | CONFLICT | the crate's own way of naming a vendor's own answer is a vendor's own ReasonCode (SlackNoAnswer beside DiscordNoAnswer, and card t-1227's DiscordSlowDown, crates/foundry-integrations/src/wire.rs:28-170), and ReasonCode::words takes no channel kind (wire.rs:219-228), so a rule read only from the stored name would leave the Discord table at crates/foundry-integrations/tests/discord_rate_limit_words.rs reading Slack's words for what Discord answered | Should Discord get its own reason for the answer it gives from now on and a stored app_removed be read as that reason on a Discord connection, so that both a new row and an old row read the Discord words and nothing stored is migrated?
+  - S37 | NONE | the sentence closes the owner's rule about the stored name
+  - S38 | NONE | the lane branch is lane/discord-bot-removed-words
+  - S39 | NONE | nothing in the delivery pushes
+  - S40 | NONE | integration is the root's step, not this delivery's
+  - S41 | NONE | the label opens A1
+  - S42 | NONE | the title of A1 names the behaviour item 1 describes
+  - S43 | NONE | read crates/foundry-integrations/src/discord/classify.rs:25: that answer is what loses the connection
+  - S44 | NONE | read crates/foundry-integrations/src/status.rs:176-184: the notice would read those words once the reason names Discord
+  - S45 | NONE | the fragment closes the sentence A1 asks for
+  - S46 | NONE | the fragment closes the sentence and opens the base output
+  - S47 | NONE | composed from status.rs:176-184 over wire.rs:57: the base reads that sentence
+  - S48 | NONE | the fragment closes the base sentence
+  - S49 | NONE | read crates/foundry-acceptance/tests/features/discord-integration-03-refusals.feature: the feature holds the Discord refusal scenarios and no scenario reads the full lost sentence yet
+  - S50 | NONE | read crates/foundry-acceptance/src/steps/feature_discord_integration.rs:98: the Given step exists as the card says
+  - S51 | NONE | read crates/foundry-acceptance/src/steps/feature_external_integration_plugins.rs:142-146: Priya opens the workspace integrations page through the shipped step, and no Then step reads the whole sentence of the block yet
+  - S52 | NONE | read crates/foundry-acceptance/src/steps/feature_discord_integration.rs:252-256: the shipped Then reads one fixed sentence for a revoked token only
+  - S53 | NONE | read crates/foundry-integrations/tests/discord_rate_limit_words.rs:116: the row reads the Slack words today
+  - S54 | NONE | the label opens A2
+  - S55 | NONE | the title of A2 names the stored-row behaviour
+  - S56 | NONE | read crates/foundry-store/src/integrations/recording.rs:214-217: that is the name the base writes
+  - S57 | NONE | the same words as A1 are asked for, so one text serves both
+  - S58 | NONE | read crates/foundry-integrations/src/status.rs:176-184: the notice is the words function that takes the kind
+  - S59 | NONE | read crates/foundry-integrations/src/wire.rs:205-209: from_wire_name reads the stored name
+  - S60 | NONE | the label opens A3
+  - S61 | NONE | the title of A3 names the Slack side
+  - S62 | NONE | counted the five places the card lists and found each one
+  - S63 | NONE | read external-integration-plugins-03-broken-connection.feature:52 and :131: both pin the Slack sentence
+  - S64 | NONE | read integrations-wayfinding.feature:226: it pins the Slack sentence
+  - S65 | NONE | read crates/foundry-integrations/tests/event_messages.rs:391: it pins the Slack sentence
+  - S66 | NONE | read crates/foundry-app/src/integrations/no_connection.rs:411: its LOST_SLACK constant pins the Slack sentence
+  - S67 | NONE | each of the five reads a Slack connection, whose kind the change leaves alone
+  - S68 | NONE | the label opens A4
+  - S69 | NONE | the title of A4 names the other reasons
+  - S70 | NONE | read crates/foundry-integrations/tests/discord_rate_limit_words.rs:65-140: seven rows beside the removed bot
+  - S71 | NONE | read crates/foundry-integrations/src/wire.rs:28-170: the other entries of REASONS
+  - S72 | NONE | a git diff of wire.rs is the check the card names, and it is mechanical
+  - S73 | NONE | the label opens A5
+  - S74 | NONE | the title of A5 names the helper
+  - S75 | NONE | read crates/foundry-app/src/integrations_cli/mod.rs: no function formats that line today
+  - S76 | NONE | both lines are printed inline, so neither goes through a helper yet
+  - S77 | NONE | read crates/foundry-app/src/integrations_cli/mod.rs:445-477: the bytes are the ones the status scenarios read
+  - S78 | NONE | read discord-integration-04-operator-parity.feature:81-101: the three di-fu-status scenarios read those lines
+  - S79 | NONE | a helper whose format string is <channel>-lost: {} leaves exactly one occurrence of -lost: {} in the file, which is what the card's grep counts
+  - S80 | NONE | the count the card asks for is one, which one helper gives
+  - S81 | NONE | read discord-integration-04-operator-parity.feature and -03-refusals.feature: the named tags exist
+  - S82 | NONE | cargo test -p foundry-integrations is the crate's own suite
+  - S83 | NONE | git log says the lane base is b74b5270
+  - S84 | NONE | read crates/foundry-integrations/tests/discord_rate_limit_words.rs:116: the base row asserts the Slack words, so the base test passes
+  - S85 | NONE | the base commit is the lane base and its CI state is not this delivery's to change
+  - S86 | NONE | read crates/foundry-integrations/tests/discord_rate_limit_words.rs:105-119: the assertion is where the card says
+  - S87 | NONE | read crates/foundry-integrations/tests/discord_rate_limit_words.rs:116: the asserted text is the Slack sentence
+  - S88 | NONE | read crates/foundry-integrations/src/status.rs:176-184
+  - S89 | NONE | read crates/foundry-integrations/src/status.rs:183: the format is that one
+  - S90 | NONE | read crates/foundry-integrations/src/status.rs:183
+  - S91 | NONE | read crates/foundry-integrations/src/status.rs:166-174 and wire.rs:180-189: the display name of Discord is Discord
+  - S92 | NONE | the base sentence follows from the two parts read above
+  - S93 | NONE | composed from status.rs:176-184 over wire.rs:57
+  - S94 | NONE | read crates/foundry-integrations/src/status.rs:183
+  - S95 | NONE | the RED run of the new scenario reads the base page, so the sentence is observed and not only read
+  - S96 | NONE | the feature file exists and holds the Discord refusal scenarios
+  - S97 | NONE | no shipped Then step reads the whole lost sentence, so a step is added
+  - S98 | NONE | the row and the note are both in that file
+  - S99 | NONE | read crates/foundry-integrations/tests/event_messages.rs:375-400: the lost-notice table lives there
+  - S100 | CONFLICT | the P-D3 table at crates/foundry-integrations/tests/core_properties.rs:2282 names ReasonCode::AppRemoved for code 10004; a new reason makes that file reference a variant the base commit does not have, so the file cannot be compiled against the pre-feature tree | May the P-D3 table change with the classifier, declared as a changed test file but compiled and passed only by the GREEN run, with the RED run compiling the two test targets that do build against the base?
+  - S101 | NONE | read crates/foundry-app/src/integrations/no_connection.rs:170: the words function stays where it is, so its tests module needs no change
+  - S102 | CONFLICT | scripts/test-in-lima.sh syncs what git tracks or would track and refuses anything that is not a git checkout, and AGENTS.md forbids running tests on Docker on the Mac, so the RED cannot run inside the recording tool's copy of the base commit | Should the RED and GREEN runs go through scripts/test-in-lima.sh from the lane worktree, whose production source at RED time is the base commit with only the new test files over it, with the recorded command reporting that run's own log?
+  - S103 | NONE | the workspace of this run is the folder nwexpress made, outside docs/feature
+  - S104 | NONE | git log gives both commits
+- **decisions**:
+  - S7: ADR-EIP-008 d6 and d9 are amended in the style the ADR already uses, an Amended line naming card t-1228 and the new reason, so the document and the code say the same thing. No owner was present; the decision is mine and is recorded here.
+  - S27: The reason is read as the kind of channel it belongs to at every place that knows the kind: the lost-connection notice, the derived route status and the history line. The lost status line keeps its own words, "Paused: connection lost", because this card does not change which status a lost connection has. No owner was present; the decision is mine.
+  - S36: Both halves are built. Discord gets its own reason for the answer it gives from now on, and a stored app_removed is read as that reason on a Discord connection, so a row written by the base reads the Discord words and no stored name is migrated. No owner was present; the decision is mine.
+  - S100: The P-D3 table changes with the classifier. It is declared as a changed test file, it is not among the targets the RED run compiles, because it names a reason the base commit does not have, and the GREEN run compiles and passes it. No owner was present; the decision is mine.
+  - S102: The RED and GREEN runs go through scripts/test-in-lima.sh from the lane worktree, whose production source at RED time is the base commit with only the new test files over it, and the recorded command reports that run's own log. This is the same limit and the same answer card t-1227 recorded for S106. No owner was present; the decision is mine.
+  - DEC1: The new reason is ReasonCode::DiscordBotRemoved, stored as discord_bot_removed, because the crate already names a vendor's own answer with a vendor's own reason (DiscordNoAnswer, DiscordSlowDown). Its words are "the Foundry bot was removed from the Discord server", the sentence the card's A1 quotes.
+  - DEC2: ReasonCode keeps the signature of words(destination); the kind is applied by reading the stored reason as its channel kind before the words are asked for. That keeps every shipped call site and every shipped test compiling, and it is why the oracle files build against the base commit and can be seen red there.
+- **mapping**:
+  - P1 => every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+  - P2 => a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+  - P3 => a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+  - P4 => every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+  - P5 => the_history_of_a_discord_route_whose_bot_was_removed_names_discord
+- **covers_scenarios**:
+  - SC1 => A bot taken out of the Discord server says so in Discord's own words
+  - SC2 => every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+  - SC3 => a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+  - SC4 => a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words
+  - SC5 => every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+  - SC6 => the_history_of_a_discord_route_whose_bot_was_removed_names_discord
+- **predictions**:
+  - SC1 => base differs
+  - SC2 => base differs
+  - SC3 => base differs
+  - SC4 => base held
+  - SC5 => base held
+  - SC6 => base differs
+- **interfaces**:
+  - I1: the workspace integrations page of a workspace, and the Discord connection block on it
+  - I2: the connection-lost email one admin of a workspace receives
+  - I3: a Discord route's history, one line per delivery
+  - I4: foundry integrations workspace status, the operator's command line
+  - I5: Foundry's reading of one answer from the Discord API into a reason and an outcome
+- **matrix**:
+  - I1.empty => a workspace with no Discord connection => the block offers Connect Discord and names no reason
+  - I1.unknown => a connection stored lost with a reason name no release knows => the block reads the subject and "Routes are paused." with no reason clause
+  - I1.malformed => a connection stored lost with an empty lost_reason => the same subject-only sentence, with no panic and no half sentence
+  - I1.dependency-gone => n/a: the page reads the stored connection row only; Discord is not called to render it
+  - I1.repeated => the page opened twice by the same admin => the same sentence both times, and nothing is written by a read
+  - I1.concurrent => n/a: the page writes nothing, so two readers cannot disagree about a row neither changes
+  - I1.crash => n/a: a page read saves nothing to lose
+  - I2.empty => a workspace whose admin list is empty => no email is sent and nothing fails
+  - I2.unknown => a lost_reason no release knows => the body reads the subject and "Routes are paused." with no reason clause
+  - I2.malformed => a lost_reason that is not a wire name => the same subject-only body
+  - I2.dependency-gone => the relay does not answer => the notice is still composed and the relay refusal is the shipped email path, unchanged here
+  - I2.repeated => two refused sends on one connection => one email, which the shipped compare-and-set already guarantees
+  - I2.concurrent => two deliveries refused at the same moment => the connection turns lost once, so the words are composed once
+  - I2.crash => n/a: this change alters words, not the writing or the sending of the mail
+  - I3.empty => a route with no delivery => the history lists no line, which differs from a line that reads an unknown reason
+  - I3.unknown => a stored last answer no release knows => the line reads "Retrying" with no reason in brackets
+  - I3.malformed => a stored last answer that is not a wire name => the same "Retrying" with no brackets
+  - I3.dependency-gone => n/a: a history line is built from stored facts only, never from a call to Discord
+  - I3.repeated => the same stored row read twice => the same line both times
+  - I3.concurrent => n/a: reading a line writes nothing
+  - I3.crash => n/a: reading a line writes nothing
+  - I4.empty => no Slack and no Discord connection => "slack-lost: no" and "discord-lost: no", beside "not connected"
+  - I4.unknown => n/a: the line reads a yes or a no, so it has no third value to read
+  - I4.malformed => n/a: a lost connection is a row or nothing, and the line says which of the two it is
+  - I4.dependency-gone => the store cannot be reached => the command fails through the shipped fail path and prints no status line
+  - I4.repeated => the command run twice => the same bytes both times, and nothing written
+  - I4.concurrent => n/a: the command only reads
+  - I4.crash => n/a: the command only reads
+  - I5.empty => no answer at all => "Discord did not answer", the shipped default
+  - I5.unknown => an answer whose code no rule names => "Discord did not answer", bounded by the 24-hour give-up
+  - I5.malformed => a body that is not JSON => "Discord did not answer", and a 429 falls back to the Retry-After header
+  - I5.dependency-gone => a refused connection is no answer at all => the transient reason, never a lost connection
+  - I5.repeated => the same answer read twice => the same reason both times, because the reading is pure
+  - I5.concurrent => n/a: the reading is a pure function of one answer
+  - I5.crash => n/a: the reading saves nothing
+- **laws**:
+  - LAW0 | none: the rule holds over a closed finite domain, 5 channel kinds by the entries of REASONS, so it is read by exhaustive tables and not by generated inputs (nw-property-based-testing 2.2); the shipped property over every wait Discord can name is unchanged and still runs.
+- **messages**:
+  - MSG1 | a Discord connection whose bot Discord took out of the server, read on the workspace integrations page | Foundry lost its Discord connection for the workspace and its routes are paused | the Foundry bot was removed from the Discord server | add the bot back to the server and give Foundry a bot token again with the form below, which reads Replace token | test=then_block_reads
+- **tests**:
+  - crates/foundry-integrations/tests/discord_rate_limit_words.rs
+  - crates/foundry-integrations/tests/event_messages.rs
+  - crates/foundry-acceptance/tests/features/discord-integration-03-refusals.feature
+  - crates/foundry-acceptance/src/steps/feature_discord_integration.rs
+  - crates/foundry-integrations/tests/core_properties.rs
+- **red**: `bash ~/Projects/canzan/foundry/lanes/discord-bot-removed-words/.scratch/run-oracle.sh ~/Projects/canzan/foundry/lanes/discord-bot-removed-words/.scratch/red.log .scratch/red-junit.xml` exited 1 in 0.05s
+  - failing on the pre-feature tree (4): every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait, a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words, the_history_of_a_discord_route_whose_bot_was_removed_names_discord, A bot taken out of the Discord server says so in Discord's own words
+  - tests (read from the run): 0 errors, 4 failures, 23 passed, 0 skipped, 27 tests in 0.00s
+  - slowest: 0.00s call a_delivery_still_waiting_on_discord_says_what_it_waits_for
+  - slowest: 0.00s call the_history_of_a_discord_route_whose_bot_was_removed_names_discord
+  - slowest: 0.00s call every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait
+  - slowest: 0.00s call a_rate_limit_always_reads_as_the_wait_discord_asked_for
+  - slowest: 0.00s call a_burst_by_an_unknown_actor_reads_as_a_foundry_member
+  - slowest: 0.00s call a_burst_of_any_kind_is_sendable_without_its_issue
+  - slowest: 0.00s call a_burst_of_deletes_is_one_line_with_no_link
+  - slowest: 0.00s call a_burst_of_moves_names_the_lane_they_went_to
+  - slowest: 0.00s call a_burst_of_new_issues_or_comments_is_one_line
+  - slowest: 0.00s call a_burst_reads_the_same_at_every_content_level
+  ```text
+  junit_from_log: 27 results, 4 failed, read from ~/Projects/canzan/foundry/lanes/discord-bot-removed-words/.scratch/red.log -> .scratch/red-junit.xml
+  ```
+- **results**:
+  - .scratch/red-junit.xml
+
+## 4. craft: Craft the change (revision 2)
+
+- **green**: `bash ~/Projects/canzan/foundry/lanes/discord-bot-removed-words/.scratch/run-oracle.sh ~/Projects/canzan/foundry/lanes/discord-bot-removed-words/.scratch/green2.log target/express/green-junit.xml` exited 0 in 0.06s
+  - tests (read from the run): 0 errors, 0 failures, 100 passed, 0 skipped, 100 tests in 0.00s
+  - slowest: 0.00s call slack_reads_a_title_with_control_characters_as_written
+  - slowest: 0.00s call a_delivery_without_an_issue_key_has_no_key_part
+  - slowest: 0.00s call delivered_after_twice_with_a_recorded_reason_names_that_reason
+  - slowest: 0.00s call delivered_after_unanswered_attempts_says_the_vendor_did_not_answer
+  - slowest: 0.00s call delivered_after_slack_asked_to_slow_down_names_the_attempts_and_why
+  - slowest: 0.00s call an_event_outside_the_catalogue_reads_as_its_stored_name
+  - slowest: 0.00s call delivered_at_the_first_attempt_reads_delivered
+  - slowest: 0.00s call every_event_reads_by_its_display_name
+  - slowest: 0.00s call failed_for_another_reason_names_it_in_foundrys_words
+  - slowest: 0.00s call pending_at_its_give_up_time_with_no_live_lease_has_given_up
+  ```text
+  junit_from_log: 100 results, 0 failed, read from ~/Projects/canzan/foundry/lanes/discord-bot-removed-words/.scratch/green2.log -> target/express/green-junit.xml
+  ```
+- **results**:
+  - target/express/green-junit.xml
+- **scorecard**: `cargo fmt --all -- --check` exited 0 in 1.212s
+- **typesafe**: refused: the run's own JEV CONSENT line (jev: unauthorized in .nwave/config.json)
+
+## 5. selfreview: Self-review (revision 2)
+
+
+## 6. handoff: Hand off (revision 1)
+
+- **summary** (sentences the diff backs):
+  - What was delivered.
+  - An admin of a Discord connection that Discord lost because the bot was taken
+out of the server now reads "Foundry lost its Discord connection for Canzan Labs: the Foundry bot
+was removed from the Discord server.
+  - Routes are paused.".
+  - How it is built.
+  - A
+connection stored lost under the name the earlier release wrote, app_removed, is read on a Discord
+connection as that reason by ReasonCode::on_channel, a closed table of one row.
+  - The probes.
+  - Test tiers.
+  - a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words sits in a
+target reporting 22 tests in 0.00s; the_history_of_a_discord_route_whose_bot_was_removed_names_discord
+and the_status_of_a_discord_route_whose_bot_was_removed_names_discord sit in a target reporting 5
+tests in 0.01s, so each is far inside the 10 ms budget.
+  - The scenario "A bot taken out of the Discord
+server says so in Discord's own words" is an integration test, the acceptance lane with the
+in-process Discord double and the shared Postgres container; its own elapsed time was not measured
+separately from its lane.
+  - ADR-EIP-008 d6 and d9 carry an Amended line naming the new
+reason, in the style the ADR already uses, so the document and the code agree.
+  - Both halves of
+the owner's rule are built: Discord's own reason for what it answers now, and the kind-reading of the
+name already stored.
+  - One stale locator in the request: the discord-lost line is at
+integrations_cli/mod.rs:467-474, one line below the :466-473 the card names.
+  - Nothing is pushed: the
+root integrates.
+- **not_verified**:
+  - The P-D3 table change at crates/foundry-integrations/tests/core_properties.rs:2282 was never seen red: it names a reason the base commit does not have, so that file cannot compile against the pre-feature tree and was left out of the targets the RED run compiled. It is covered by the GREEN run only.
+  - The RED and GREEN runs were not executed inside the recording tool's own copy of the base commit; they ran in the Lima VM from the lane worktree and the recorded command reports that run's log, so the tool observed the report and not the compiler. No log carries a header naming the candidate commit; the candidate is bound to the runs by this record alone.
+  - The recorded JUnit report of the accepted candidate names 100 results. It is not the whole oracle: the six acceptance lanes of that run are evidenced by their own exit codes and scenario counts in .scratch/round2.log, not by that report.
+  - Three lanes were not re-run on the accepted candidate and stand on their round-1 green: @di-fu-test-words, @di-fu-slow-down-words and the integrations-wayfinding feature. The round-2 delta changes no reason and no word, and the reviewer accepted them on reuse rather than as run on this candidate.
+  - The connection-lost email body and the project page block were not observed at a public port in this delivery. Both compose the same ConnectionLostNotice the workspace page scenario observed; no scenario read the mail or the project page for this reason.
+  - The eip-03 selection skips the container lanes the shipped selection skips (needs-matrix, needs-smtp, eip-replica, eip-metrics, slow), so the scenarios of external-integration-plugins-03 that carry those tags were not run here.
+  - cargo xtask ci was not run: push is not this delivery's step. Only cargo xtask smoke ran.
+  - No CI run exists for either candidate commit; the root integrates and pushes.
+  - The per-scenario elapsed time of the new acceptance scenario was not measured; only its lane's exit status and step counts were read.
+  - The seven author rows of the self-review catalogue were not answered: they are declared for sizes M and L and this delivery is S, and two of them (a structure test for the layout, a refusal the change adds) have no truthful yes here, because the change adds no file and adds no refusal of an input.
+  - Nothing was asked of Jev: the run's JEV CONSENT line refuses it (jev: unauthorized in .nwave/config.json), so no question was transmitted and no judgment of it was used.
+- **pre-review receipt** (run by the tool when this record was written):
+  - candidate: commit e180290e28937a687ca24d2fc3148366bbc16162
+  - no checks declared
