@@ -20,6 +20,12 @@ pub enum ReasonCode {
     /// Discord asked Foundry to wait before it sends again (a 429): an answer,
     /// never silence (card t-1227, EXAMINE E21).
     DiscordSlowDown,
+    /// The Foundry bot was taken out of the Discord server (404 with code
+    /// 10004): the loss a removed Slack app is for Slack, in Discord's own
+    /// words (card t-1228). A connection stored lost before this reason
+    /// existed carries `app_removed`, which [`ReasonCode::on_channel`] reads
+    /// as this one for a Discord connection.
+    DiscordBotRemoved,
     /// The Foundry bot may not post in that Discord channel (ADR-EIP-008 d6).
     BotMissingPermission,
     LaneMissing,

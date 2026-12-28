@@ -25,7 +25,7 @@ const CONTENT_LEVELS: [(ContentLevel, &str); 3] = [
 
 /// `(code, stored name, words)`. `{destination}` stands for the route's
 /// destination label.
-const REASONS: [(ReasonCode, &str, &str); 25] = [
+const REASONS: [(ReasonCode, &str, &str); 26] = [
     (
         ReasonCode::SlackNoAnswer,
         "slack_no_answer",
@@ -87,6 +87,11 @@ const REASONS: [(ReasonCode, &str, &str); 25] = [
         "Discord asked Foundry to slow down",
     ),
     (
+        ReasonCode::DiscordBotRemoved,
+        "discord_bot_removed",
+        "the Foundry bot was removed from the Discord server",
+    ),
+    (
         ReasonCode::BotMissingPermission,
         "bot_missing_permission",
         "The Foundry bot cannot post in this channel. Give it View Channel and Send Messages",
@@ -136,6 +141,17 @@ const REASONS: [(ReasonCode, &str, &str); 25] = [
         "this Foundry cannot read its saved connection",
     ),
 ];
+
+/// `(kind, stored reason, the reason it reads as on that kind)`. The words of
+/// a few reasons name one vendor, and the same loss on another kind reads as
+/// that kind's own reason (card t-1228). This is how a row stored before the
+/// kind had its own reason still reads the right words: nothing stored is
+/// migrated, and the stored name keeps its own entry in `REASONS`.
+const KIND_REASONS: [(ChannelKind, ReasonCode, ReasonCode); 1] = [(
+    ChannelKind::Discord,
+    ReasonCode::AppRemoved,
+    ReasonCode::DiscordBotRemoved,
+)];
 
 fn by_name<T: Copy>(table: &[(T, &str)], wire: &str) -> Option<T> {
     table
@@ -216,7 +232,19 @@ impl ReasonCode {
             .map_or("", |(_, name, _)| name)
     }
 
+    /// This reason as the admin of a `kind` connection reads it: a reason
+    /// whose words name one vendor reads, on another kind, that kind's own
+    /// reason (card t-1228). Every other reason is itself.
+    pub fn on_channel(self, kind: ChannelKind) -> ReasonCode {
+        KIND_REASONS
+            .iter()
+            .find(|(on, stored, _)| *on == kind && *stored == self)
+            .map_or(self, |(_, _, reads_as)| *reads_as)
+    }
+
     /// The reason in Foundry's words, for the route named by `destination`.
+    /// Ask [`ReasonCode::on_channel`] first wherever the kind of connection is
+    /// known, so that a reason whose words name a vendor names the right one.
     pub fn words(self, destination: &str) -> String {
         REASONS
             .iter()

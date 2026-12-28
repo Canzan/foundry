@@ -80,7 +80,7 @@ impl RouteStatus {
             Some(ConnectionState::Connected) | None => {}
         }
         if let Some(reason) = facts.problem {
-            return RouteStatus::NeedsAttention(Attention::Problem(reason));
+            return RouteStatus::NeedsAttention(Attention::Problem(reason.on_channel(facts.kind)));
         }
         if let Some(label) = &facts.missing_lane {
             return RouteStatus::NeedsAttention(Attention::LaneMissing {
@@ -93,7 +93,7 @@ impl RouteStatus {
             });
         }
         if let Some(reason) = facts.head_failed {
-            return RouteStatus::Retrying(reason);
+            return RouteStatus::Retrying(reason.map(|reason| reason.on_channel(facts.kind)));
         }
         RouteStatus::Delivering {
             last_delivery: facts.last_delivered_at,
@@ -175,7 +175,7 @@ impl ConnectionLostNotice {
     pub fn words(&self) -> String {
         let why = self
             .reason
-            .map(|reason| format!(": {}", reason.words("")))
+            .map(|reason| format!(": {}", reason.on_channel(self.kind).words("")))
             .unwrap_or_default();
         format!("{}{why}. Routes are paused.", self.subject())
     }

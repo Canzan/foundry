@@ -22,7 +22,7 @@ const UNAUTHORIZED: u16 = 401;
 const REFUSALS: [(u64, ChannelOutcome); 5] = [
     (40001, connection(ReasonCode::TokenRevoked)),
     (50014, connection(ReasonCode::TokenRevoked)),
-    (10004, connection(ReasonCode::AppRemoved)),
+    (10004, connection(ReasonCode::DiscordBotRemoved)),
     (10003, route(ReasonCode::ChannelNotFound)),
     (50001, route(ReasonCode::BotMissingPermission)),
 ];
@@ -164,7 +164,7 @@ mod tests {
         assert_eq!(
             answered(404, 10004),
             ChannelOutcome::ConnectionRefused {
-                reason: ReasonCode::AppRemoved
+                reason: ReasonCode::DiscordBotRemoved
             }
         );
         assert_eq!(
@@ -208,7 +208,7 @@ mod tests {
         assert_eq!(read(401, 50014), ReasonCode::TokenRevoked);
         // A 401 with a code Foundry does not know is still the credential's.
         assert_eq!(read(401, 0), ReasonCode::TokenRevoked);
-        assert_eq!(read(404, 10004), ReasonCode::AppRemoved);
+        assert_eq!(read(404, 10004), ReasonCode::DiscordBotRemoved);
         assert_eq!(read(404, 10003), ReasonCode::ChannelNotFound);
         assert_eq!(read(403, 50001), ReasonCode::BotMissingPermission);
         assert_eq!(read(403, 50013), ReasonCode::BotMissingPermission);

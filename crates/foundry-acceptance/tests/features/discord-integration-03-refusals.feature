@@ -27,7 +27,9 @@
 #     exactly one message (d5); its history says Discord asked Foundry to slow
 #     down, never that Discord was silent (card t-1227, EXAMINE E21);
 #   - a lost connection says so in its own block on the workspace integrations
-#     page, not only in a dated Activity line (card t-1227, EXAMINE E19).
+#     page, not only in a dated Activity line (card t-1227, EXAMINE E19);
+#   - a connection lost because the bot was taken out of the server says that
+#     in Discord's own words, never Slack's (card t-1228).
 #
 # Copy: BotMissingPermission's words "The Foundry bot cannot post in this
 # channel. Give it View Channel and Send Messages" are ADR-EIP-008 d6 verbatim.
@@ -35,7 +37,10 @@
 # subject "Foundry lost its Discord connection for Canzan Labs" are the
 # inherited K-9 / K-10 / R-10 wordings (RouteStatus, ConnectionLostNotice) with
 # the kind's display name, not new copy. ChannelNotFound's words
-# "{destination} was not found" are the shipped reason text.
+# "{destination} was not found" are the shipped reason text. "the Foundry bot
+# was removed from the Discord server" is card t-1228's wording for Discord's
+# own answer to a bot taken out of the server; Slack's words for a removed
+# Slack app are untouched.
 #
 # The "no raw vendor text" oracle: every refusal the double sends carries the
 # marker "discord-raw-leak-sentinel" in its message field; the scenarios assert
@@ -172,3 +177,15 @@ Feature: A refused Discord send tells the lead what to fix, and loses nothing
     When Priya opens the workspace integrations page
     Then the Discord connection block needs attention and says Foundry lost the connection
     And the page still offers Priya a new bot token
+
+  # A bot taken out of the server is Discord's own answer (404 / code 10004).
+  # Before this card the block told the admin of a Discord connection that "the
+  # Foundry app was removed from Slack", which names a product they never
+  # touched and a fix they cannot make (card t-1228).
+  @error @di-bw-removed-block @contract-shape:bounded-change
+  Scenario: A bot taken out of the Discord server says so in Discord's own words
+    Given the Foundry bot has been removed from the Discord server
+    And Sam has filed "Rotate LLDAP bind password" in Identity Platform
+    And Lena's Discord route to #dev-log reads "Paused: connection lost"
+    When Priya opens the workspace integrations page
+    Then the Discord connection block reads "Foundry lost its Discord connection for Canzan Labs: the Foundry bot was removed from the Discord server. Routes are paused."

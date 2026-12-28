@@ -2,11 +2,12 @@
 //! reads as in Foundry's words, and how long Foundry then waits.
 //!
 //! A rate limit is an answer: Discord said "slow down". It must read as that,
-//! and not as silence. Every other answer keeps the words it already had, and
+//! and not as silence. Every answer reads in words written for Discord, and
 //! the wait a rate limit asks for is unchanged, so the delivery timing after
 //! one is unchanged too.
 //!
-//! The table below is every answer that must keep the words it already had:
+//! The table below is the words every answer reads as (card t-1228 gave a bot
+//! taken out of the server Discord's own words; the other rows are unchanged):
 //! the answers that mean the credential or the bot is gone, the two that mean
 //! the channel cannot be posted to, and the default — an answer no rule names,
 //! which is Discord not answering the question. The rate limit itself is read
@@ -58,9 +59,10 @@ const NO_ANSWER: &str = "Discord did not answer";
 /// it leaves behind: the shipped words, read here so that the new rate-limit
 /// reason cannot be bought by changing them.
 ///
-/// (A removed bot still reads "the Foundry app was removed from Slack" — the
-/// shipped text of that reason, written for Slack. That wording is not this
-/// card's to change; it is pinned here as it ships.)
+/// (A removed bot reads "the Foundry bot was removed from the Discord server":
+/// a bot taken out of a Discord server is Discord's own answer, so it has its
+/// own reason and no Discord connection reads Slack's words for it. Slack's
+/// own words for a removed Slack app are unchanged — card t-1228.)
 #[test]
 fn every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait() {
     let unknown = json!({ "code": 123456, "message": "discord said so" });
@@ -113,7 +115,7 @@ fn every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait() {
                 retry_after: None,
                 body: Some(&json!({ "code": 10004 })),
             }),
-            "the Foundry app was removed from Slack",
+            "the Foundry bot was removed from the Discord server",
             None,
         ),
         (
@@ -143,10 +145,10 @@ fn every_answer_discord_gives_reads_as_foundrys_own_words_and_keeps_its_wait() {
         assert_eq!(
             words, expected_words,
             "WHAT: {what} reads as {words:?}, not {expected_words:?}. \
-             WHY: the rate limit gets its own reason, and every other answer keeps the words it \
-             already had: an admin must not read new words for an answer that did not change \
-             (card t-1227, EXAMINE E21). \
-             HOW: give the rate limit its own reason and leave the other rows alone"
+             WHY: every answer Discord gives reads in words written for Discord, and an admin \
+             must not read new words for an answer that did not change (card t-1227, EXAMINE \
+             E21; card t-1228 for a bot taken out of the server). \
+             HOW: give that answer its own reason and leave the other rows alone"
         );
         assert_eq!(
             wait, expected_wait,
@@ -242,5 +244,38 @@ fn a_delivery_still_waiting_on_discord_says_what_it_waits_for() {
          WHY: the admin reading the route's history must see that Discord asked Foundry to \
          wait, not that Discord was silent (card t-1227, EXAMINE E21). \
          HOW: store the rate limit's own reason and give it words that say so"
+    );
+}
+
+/// The history of a Discord route whose bot was taken out of the server, read
+/// from the name an earlier release stored for it ("app_removed"): the line
+/// names Discord, because nothing stored is migrated (card t-1228).
+#[test]
+fn the_history_of_a_discord_route_whose_bot_was_removed_names_discord() {
+    let refused = DeliveryRecord {
+        channel: ChannelKind::Discord,
+        occurred_at: at(14, 2),
+        event_kind: "issue.created",
+        issue_key: Some("AUTH-12"),
+        status: "pending",
+        attempts: 1,
+        first_attempt_at: Some(at(14, 2)),
+        finished_at: None,
+        give_up_at: at(14, 2) + time::Duration::hours(24),
+        lease_until: None,
+        next_attempt_at: None,
+        last_vendor_reason: Some("app_removed"),
+        final_reason: None,
+        slowed_down: false,
+    };
+    assert_eq!(
+        refused.line(DEST, at(14, 5)),
+        "14:02 · New issue · AUTH-12 · Retrying (the Foundry bot was removed from the Discord server)",
+        "WHAT: the history line of a Discord route reads another vendor's words for a bot taken \
+         out of the Discord server. \
+         WHY: the admin reading the history is told which product to fix; Slack's words name a \
+         product this route never touched, and the rows an earlier release stored carry the \
+         name it wrote, so they must read Discord's words too (card t-1228). \
+         HOW: read a stored reason as the kind of channel the delivery belongs to"
     );
 }

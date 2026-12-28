@@ -169,7 +169,7 @@ pub enum Mood {
     /// `GET /users/@me` answers a person, not a bot (K-D2).
     NotABot,
     /// `GET /guilds/{server}` answers 404 / code 10004 (K-D3, and
-    /// `AppRemoved` once a connection is saved).
+    /// `DiscordBotRemoved` once a connection is saved).
     BotNotInServer,
     /// `GET /guilds/{server}` alone answers 500 with a body that is not JSON:
     /// who the bot is still answers, so nothing is known about the saved
@@ -180,7 +180,7 @@ pub enum Mood {
     MissingPermission(u32),
     /// A send is refused 404 with code 10003 — `RouteRefused(ChannelNotFound)`.
     ChannelGone,
-    /// A send is refused 404 with code 10004 — `ConnectionRefused(AppRemoved)`.
+    /// A send is refused 404 with code 10004 — `ConnectionRefused(DiscordBotRemoved)`.
     BotRemoved,
     /// A send is refused 401 with code 50014 (Invalid Bot Token) —
     /// `ConnectionRefused`, the second way a token stops working.

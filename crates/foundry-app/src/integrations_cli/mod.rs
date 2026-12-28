@@ -442,14 +442,7 @@ async fn perform(command: Command, store: Store) -> i32 {
                             "slack: {}",
                             view.slack.as_deref().unwrap_or("not connected")
                         );
-                        println!(
-                            "slack-lost: {}",
-                            if view.slack_lost.is_some() {
-                                "yes"
-                            } else {
-                                "no"
-                            }
-                        );
+                        print_lost("slack", view.slack_lost.is_some());
                         match view.matrix {
                             Some(matrix) => {
                                 println!("matrix: {}", matrix.connected);
@@ -464,14 +457,7 @@ async fn perform(command: Command, store: Store) -> i32 {
                             }
                             None => println!("discord: not connected"),
                         }
-                        println!(
-                            "discord-lost: {}",
-                            if view.discord_lost.is_some() {
-                                "yes"
-                            } else {
-                                "no"
-                            }
-                        );
+                        print_lost("discord", view.discord_lost.is_some());
                         println!("status: OK");
                         0
                     }
@@ -642,6 +628,13 @@ async fn perform(command: Command, store: Store) -> i32 {
             Err(code) => code,
         },
     }
+}
+
+/// One line of `foundry integrations workspace status`: whether the
+/// workspace's connection of `channel` is lost. Every chat channel reads the
+/// same words, so one place owns them (card t-1228).
+fn print_lost(channel: &str, lost: bool) {
+    println!("{channel}-lost: {}", if lost { "yes" } else { "no" });
 }
 
 fn describe_route_outcome(outcome: &foundry_store::integrations::RouteChangeOutcome) -> String {

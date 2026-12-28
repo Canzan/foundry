@@ -97,7 +97,7 @@ ADR-EIP-002 (durable after-commit delivery), ADR-EIP-004 (secrets at rest) and A
    | 2xx | `Delivered` |
    | 429 | ~~`Transient(DiscordNoAnswer, retry_after)`~~ *Amended 2026-12-27:* `Transient(DiscordSlowDown, retry_after)`; body `retry_after` (seconds) first, else `Retry-After` |
    | 401, or code 40001 / 50014 | `ConnectionRefused(TokenRevoked)` |
-   | code 10004 (Unknown Guild) | `ConnectionRefused(AppRemoved)`: the bot left or was removed from the server |
+   | code 10004 (Unknown Guild) | ~~`ConnectionRefused(AppRemoved)`~~ *Amended 2026-12-28 (card t-1228):* `ConnectionRefused(DiscordBotRemoved)`: the bot left or was removed from the server |
    | code 10003 (Unknown Channel) | `RouteRefused(ChannelNotFound)` |
    | code 50001 / 50013 | `RouteRefused(BotMissingPermission)` |
    | anything else, no answer, not JSON | `Transient(DiscordNoAnswer, None)`, bounded by the 24-hour give-up |
@@ -121,8 +121,13 @@ ADR-EIP-002 (durable after-commit delivery), ADR-EIP-004 (secrets at rest) and A
 8. **Probe.** `probe()` validates the base URL's shape at boot. Each connection is verified by
    `GET /users/@me` at connect and on token replacement.
 9. **No gateway, no inbound.** Foundry opens no WebSocket to Discord and receives no Discord events in
-   v1. A bot removed from the server shows as `ConnectionRefused(AppRemoved)` on the next send. Routes
+   v1. A bot removed from the server shows as `ConnectionRefused(DiscordBotRemoved)` on the next send. Routes
    pause, and admins get the connection-lost mail (`ConnectionLostNotice`). This is the Slack path for a refusal.
+   *Amended 2026-12-28 (card t-1228):* the reason is Discord's own, `DiscordBotRemoved`
+   ("the Foundry bot was removed from the Discord server"), because `AppRemoved`'s shipped words name Slack and
+   an admin of a Discord connection read them. Slack's words are unchanged. A connection stored lost under
+   `app_removed` is read on a Discord connection as `DiscordBotRemoved` (`ReasonCode::on_channel`), so no stored
+   name is migrated and nothing in the store changes.
 
 ## Copy (ratified by the user, 2026-12-22)
 

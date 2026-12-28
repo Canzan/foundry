@@ -256,6 +256,26 @@ async fn then_block_needs_attention(world: &mut FoundryWorld) {
     );
 }
 
+/// The whole sentence the block says, read as the admin reads it: the words
+/// name the product the admin can act on (card t-1228).
+#[then(regex = r#"^the Discord connection block reads "(.+)"$"#)]
+async fn then_block_reads(world: &mut FoundryWorld, words: String) {
+    let page = world
+        .eip
+        .when_answer
+        .clone()
+        .expect("the When opened the workspace integrations page");
+    let block = connection_block(&page.body);
+    assert!(
+        block.contains(&words),
+        "WHAT: the Discord connection block does not say {words:?}; it reads {block:?}. \
+         WHY: an admin of a Discord connection must read what happened on Discord and the fix \
+         they can make; another vendor's words name a product they never touched (card t-1228). \
+         HOW: give the answer Discord gave its own reason, and read a stored reason as the kind \
+         of connection it belongs to"
+    );
+}
+
 #[then(regex = r"^the page still offers Priya a new bot token$")]
 async fn then_page_offers_new_token(world: &mut FoundryWorld) {
     let page = world

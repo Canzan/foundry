@@ -16,6 +16,14 @@ minor-version breaking changes, flagged with a `BREAKING` heading.
 
 ### Fixed
 
+- **A removed Discord bot is named in Discord's words.** When Discord answers
+  that the Foundry bot is no longer in the server, the lost-connection block,
+  the project page, the connection-lost email and the route history read "the
+  Foundry bot was removed from the Discord server". Before, they read "the
+  Foundry app was removed from Slack", which named a product the Discord admin
+  never touched. A connection already stored lost under the earlier name reads
+  the Discord words too, so nothing stored changes. Slack's own words for a
+  removed Slack app are unchanged.
 - **A lost Discord connection says so on the workspace integrations page.**
   Its connection block reads "Needs attention:" with the words Foundry
   already mails the admins ("Foundry lost its Discord connection for

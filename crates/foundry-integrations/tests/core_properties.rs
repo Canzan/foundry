@@ -2279,7 +2279,7 @@ proptest! {
         } else if known {
             match code {
                 10003 => ChannelOutcome::RouteRefused { reason: ReasonCode::ChannelNotFound },
-                10004 => ChannelOutcome::ConnectionRefused { reason: ReasonCode::AppRemoved },
+                10004 => ChannelOutcome::ConnectionRefused { reason: ReasonCode::DiscordBotRemoved },
                 50001 | 50013 => ChannelOutcome::RouteRefused { reason: ReasonCode::BotMissingPermission },
                 _ => ChannelOutcome::ConnectionRefused { reason: ReasonCode::TokenRevoked },
             }

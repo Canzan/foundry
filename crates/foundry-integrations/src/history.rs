@@ -85,7 +85,7 @@ impl DeliveryRecord<'_> {
                 "Failed: gave up after 24 hours{}",
                 aside(self.retry_reason(), destination)
             ),
-            Standing::Ended(word) => match reason(self.final_reason) {
+            Standing::Ended(word) => match self.stored_reason(self.final_reason) {
                 Some(r) => format!("{word}: {}", r.words(destination)),
                 None => word.to_string(),
             },
@@ -100,13 +100,20 @@ impl DeliveryRecord<'_> {
         if self.slowed_down {
             return Some(ReasonCode::SlackSlowDown);
         }
-        reason(self.last_vendor_reason).or_else(|| {
+        self.stored_reason(self.last_vendor_reason).or_else(|| {
             if self.attempts > 0 {
                 self.channel.no_answer()
             } else {
                 None
             }
         })
+    }
+
+    /// A stored reason, read as the kind of channel this delivery belongs to:
+    /// a reason whose words name one vendor names this delivery's own vendor
+    /// (card t-1228).
+    fn stored_reason(&self, stored: Option<&str>) -> Option<ReasonCode> {
+        reason(stored).map(|reason| reason.on_channel(self.channel))
     }
 
     /// Not yet tried, being tried, or retrying after a recorded answer.

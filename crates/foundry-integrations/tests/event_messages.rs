@@ -399,3 +399,43 @@ fn a_lost_connection_reads_r10_and_k10() {
         "Foundry lost its Matrix connection for Canzan Labs. Routes are paused."
     );
 }
+
+/// K-10 for a Discord connection Foundry lost because the bot was taken out of
+/// the server (card t-1228): the reason names Discord, and a connection stored
+/// lost under the name the earlier release wrote ("app_removed") reads the same
+/// words, so nothing stored is migrated. A Slack connection stored under that
+/// same name keeps the words it ships.
+#[test]
+fn a_discord_connection_lost_because_its_bot_was_removed_says_so_in_discords_words() {
+    use foundry_integrations::{ChannelKind, ConnectionLostNotice, ReasonCode};
+    let notice = |kind, stored: &str| ConnectionLostNotice {
+        kind,
+        workspace: "Canzan Labs".to_string(),
+        reason: ReasonCode::from_wire_name(stored),
+    };
+    const DISCORD_LOST: &str = "Foundry lost its Discord connection for Canzan Labs: \
+         the Foundry bot was removed from the Discord server. Routes are paused.";
+    for stored in ["discord_bot_removed", "app_removed"] {
+        assert_eq!(
+            notice(ChannelKind::Discord, stored).words(),
+            DISCORD_LOST,
+            "WHAT: a Discord connection lost under the stored reason {stored:?} does not read \
+             {DISCORD_LOST:?}. \
+             WHY: the admin of a Discord connection is told what happened on Discord; Slack's \
+             words for the same loss send them to the wrong product, and a row written before \
+             Discord had its own reason must read the Discord words too, because no stored \
+             name is migrated (card t-1228). \
+             HOW: read the reason as the kind of connection it belongs to"
+        );
+    }
+    assert_eq!(
+        notice(ChannelKind::Slack, "app_removed").words(),
+        "Foundry lost its Slack connection for Canzan Labs: the Foundry app was removed from \
+         Slack. Routes are paused.",
+        "WHAT: a Slack connection lost because its app was removed no longer reads the words it \
+         ships. \
+         WHY: those words are shipped text that this card does not change; a Slack admin reads \
+         about Slack (card t-1228). \
+         HOW: give Discord its own reason instead of rewriting the shared one"
+    );
+}
