@@ -19,7 +19,8 @@
 //! Pure: no I/O, no clock — `now` is passed in. Unit tier.
 
 use foundry_integrations::{
-    classify_discord, ChannelKind, ChannelOutcome, DeliveryRecord, DiscordAnswer,
+    classify_discord, ChannelKind, ChannelOutcome, ConnectionState, DeliveryRecord, DiscordAnswer,
+    ReasonCode, RouteFacts, RouteStatus,
 };
 use serde_json::json;
 use std::time::Duration;
@@ -277,5 +278,58 @@ fn the_history_of_a_discord_route_whose_bot_was_removed_names_discord() {
          product this route never touched, and the rows an earlier release stored carry the \
          name it wrote, so they must read Discord's words too (card t-1228). \
          HOW: read a stored reason as the kind of channel the delivery belongs to"
+    );
+}
+
+/// The status a Discord route's page reads when its bot was taken out of the
+/// server, read from the name an earlier release stored for it
+/// ("app_removed"): the route's stored problem and the head delivery that
+/// keeps failing both name Discord, and a Slack route's words are unchanged,
+/// because nothing stored is migrated (card t-1228).
+#[test]
+fn the_status_of_a_discord_route_whose_bot_was_removed_names_discord() {
+    const REMOVED: &str = "the Foundry bot was removed from the Discord server";
+    let stored = ReasonCode::from_wire_name("app_removed").expect(
+        "WHAT: \"app_removed\" is no longer a reason Foundry can read. \
+         WHY: it is the name an earlier release stored for a removed app or bot, and nothing \
+         stored is migrated (card t-1228). \
+         HOW: keep the stored name in the reason table",
+    );
+    let facts = |kind, problem, head_failed| RouteFacts {
+        kind,
+        paused: false,
+        connection_state: Some(ConnectionState::Connected),
+        problem,
+        missing_lane: None,
+        newest_finished: None,
+        head_failed,
+        last_delivered_at: None,
+    };
+    let reads = |facts: RouteFacts| RouteStatus::derive(&facts).words(DEST);
+
+    assert_eq!(
+        reads(facts(ChannelKind::Discord, Some(stored), None)),
+        format!("Needs attention: {REMOVED}"),
+        "WHAT: the problem of a Discord route reads another vendor's words for a bot taken out \
+         of the Discord server. \
+         WHY: the admin opening the route is told which product to fix, and Slack's words name a \
+         product this route never touched (card t-1228). \
+         HOW: read a stored reason as the kind of channel the route delivers to"
+    );
+    assert_eq!(
+        reads(facts(ChannelKind::Discord, None, Some(Some(stored)))),
+        format!("Retrying: {REMOVED}"),
+        "WHAT: a Discord route that keeps retrying does not say in Discord's words why. \
+         WHY: the retrying status carries the vendor's latest reason, so it must name the vendor \
+         that gave it (card t-1228). \
+         HOW: read the head delivery's reason as the kind of channel the route delivers to"
+    );
+    assert_eq!(
+        reads(facts(ChannelKind::Slack, Some(stored), None)),
+        "Needs attention: the Foundry app was removed from Slack",
+        "WHAT: a Slack route whose app was removed no longer reads Slack's own words. \
+         WHY: the words of a removed Slack app ship as they are and this card changes none of \
+         them (card t-1228). \
+         HOW: read the stored reason as its own channel kind, leaving every other kind alone"
     );
 }

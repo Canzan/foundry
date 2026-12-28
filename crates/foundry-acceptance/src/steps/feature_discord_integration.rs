@@ -247,30 +247,34 @@ async fn then_block_needs_attention(world: &mut FoundryWorld) {
          HOW: mark the block of a lost connection, as Slack's lost arm marks its own; {}",
         tm::describe(&page)
     );
-    assert!(
-        block.contains(DISCORD_LOST),
-        "WHAT: the Discord connection block does not say {DISCORD_LOST:?}; it reads {block:?}. \
-         WHY: the block must say what happened in Foundry's own words (K-10), not leave the \
-         admin to find a dated Activity line. \
-         HOW: put the lost words in the block, as the Slack arm does"
-    );
+    assert_block_says(world, DISCORD_LOST);
 }
 
 /// The whole sentence the block says, read as the admin reads it: the words
 /// name the product the admin can act on (card t-1228).
 #[then(regex = r#"^the Discord connection block reads "(.+)"$"#)]
 async fn then_block_reads(world: &mut FoundryWorld, words: String) {
-    let page = world
-        .eip
-        .when_answer
-        .clone()
-        .expect("the When opened the workspace integrations page");
-    let block = connection_block(&page.body);
+    assert_block_says(world, &words);
+}
+
+/// What the Discord connection block says, read as the admin reads it: one
+/// place owns the reading, so a step that names the whole sentence and a step
+/// that names only the lost words assert the same thing (card t-1228).
+fn assert_block_says(world: &FoundryWorld, words: &str) {
+    let block = connection_block(
+        &world
+            .eip
+            .when_answer
+            .as_ref()
+            .expect("the When opened the workspace integrations page")
+            .body,
+    );
     assert!(
-        block.contains(&words),
+        block.contains(words),
         "WHAT: the Discord connection block does not say {words:?}; it reads {block:?}. \
-         WHY: an admin of a Discord connection must read what happened on Discord and the fix \
-         they can make; another vendor's words name a product they never touched (card t-1228). \
+         WHY: an admin of a Discord connection must read what happened on Discord in Foundry's \
+         own words (K-10) and the fix they can make; another vendor's words name a product they \
+         never touched (card t-1227, EXAMINE E19; card t-1228). \
          HOW: give the answer Discord gave its own reason, and read a stored reason as the kind \
          of connection it belongs to"
     );
