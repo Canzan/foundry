@@ -111,9 +111,13 @@ Rules that hold for the whole set:
   configured").
 - **Stimulus**: the admin opens the workspace integrations page on an instance
   started without a secrets key, and on one started with it.
-- **Expected observation**: without the key, the page does not offer Discord and
-  says, in Foundry's words, that a secrets key is needed; the connect path
-  cannot be used to save a token. With the key, Discord is offered (E1).
+- **Expected observation**: without the key, the page does not offer Discord, and
+  the connect path cannot be used to save a token. With the key, Discord is
+  offered (E1).
+- **Correction (2026-12-29, examiner)**: this row first also asked that the page
+  "says, in Foundry's words, that a secrets key is needed". That clause is
+  removed. The contract does not promise that sentence. Promise 1 says only that
+  Discord is offered when Foundry has its secrets key configured.
 - **How observed**: two probe runs, one state with the key absent and one with it
   present (`examine-foundry start <state>` / `rotate-secrets` as the available
   states allow); `get` the integrations page and `post` the connect path in both.

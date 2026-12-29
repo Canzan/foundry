@@ -21,7 +21,7 @@ No product source, test, step file, ADR or feature document was read.
 | E4 | pass | — |
 | E5 | pass | — |
 | E6 | pass | — |
-| E7 | fail | expectation_defect (owner: examiner) — product follows the published rule |
+| E7 | pass | — (corrected row; earlier fail as expectation_defect) |
 | E8 | pass | — |
 | E9 | pass | — |
 | E10 | pass | — |
@@ -120,7 +120,7 @@ No product source, test, step file, ADR or feature document was read.
   Discord is not named in that sentence although a Discord route exists.
   Referred to candidate review as wording, not a promise breach.
 
-## E7 — Discord offered only with a secrets key configured — fail (expectation_defect, owner: examiner)
+## E7 — Discord offered only with a secrets key configured — pass
 
 - Stimulus: `start instance-key-no-secrets-key`, then
   `get Priya workspace/integrations` and
@@ -129,12 +129,15 @@ No product source, test, step file, ADR or feature document was read.
   Discord section and no Discord control at all. The connect path answers
   `Discord was not connected. Nothing changed.` and nothing is saved.
   With the key present (state `discord-connected`) Discord is offered (E1).
-- Correction: the promise says only "Discord is offered only when Foundry has
-  its secrets key configured", and the product keeps that rule exactly. The
-  fixed row additionally required the page to "say, in Foundry's words, that a
-  secrets key is needed"; the contract does not promise that sentence. The row
-  misreads the contract, so it is recorded as `expectation_defect` and its text
-  is kept unchanged.
+- Correction (2026-12-29, examiner): the row first also required the page to
+  "say, in Foundry's words, that a secrets key is needed". The contract does not
+  promise that sentence, so the examiner removed that clause from the row. The
+  corrected row asks only what promise 1 promises. The observation above meets
+  it: without the key the page does not offer Discord, the connect path saves no
+  token, and with the key Discord is offered. The row thus passes. History: this
+  row first read `fail (expectation_defect, owner: examiner)`, because the row
+  itself misread the contract. The product always kept the published rule. The
+  observation above was not re-captured; it is the same capture.
 - Observation referred to review (not a promise breach): Matrix explains its
   absence (`Matrix is not set up on this Foundry yet. An instance operator sets
   it up once.`) while Discord is silently absent — an admin is told nothing.
@@ -588,9 +591,12 @@ setting turns it on and it asks for no token.
 
 ## Overall verdict
 
-**rejected**: of the 28 fixed rows, 27 pass on captured public evidence and one
-does not. The one unmet row, `E7`, fails as an `expectation_defect` the examiner
-owns; the product follows the published rule there. No product promise is now
+**accepted**: 28 of 28 fixed rows pass on captured public evidence. `E7` now
+passes after the examiner's explicit correction of that row. The row asked for a
+sentence about the secrets key that promise 1 does not promise. The corrected
+row asks only what the contract promises, and the `E7` observation already
+captured meets it. That observation was not re-captured on a newer candidate.
+No product promise is now
 contradicted by a captured public event, and no row is `not-observed`: `E23`,
 `E24`, `E25` and `E27` were all re-observed and pass. `E24` passed on
 re-observation with the `--channel` form the command's own usage declares —
@@ -601,9 +607,9 @@ command printed `posted: #dev-log` with `exit: 0`; its earlier
 that the no-`--channel` form only checks the bot. So the operator command line
 connects Discord, creates a working route, refuses a voice channel in Foundry's
 words and sends a test message, and the metrics name Discord in the same series
-as Slack and Matrix, with a delivery and a refusal both moving them. The verdict
-stays `rejected` only because a fixed expectation is unmet; the correction it
-calls for is the examiner's own explicit correction of `E7`, not product code.
+as Slack and Matrix, with a delivery and a refusal both moving them. The earlier
+`rejected` verdict rested only on that one unmet row. The correction it called
+for was the examiner's own explicit correction of `E7`, not product code.
 The global-absence parts of `E22` and `E28`, the missing deployment
 documentation of `FOUNDRY_DISCORD_API_BASE_URL`, the unmarked connection block of
 `E19`, the Discord-blind `integrations workspace status` output and the
