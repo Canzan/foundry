@@ -471,3 +471,68 @@ async fn an_upload_through_the_issue_address_downloads_byte_identical_from_that_
         "the downloaded bytes are the uploaded bytes"
     );
 }
+
+/// An upload over the cap is answered with a 413 that the client can read,
+/// even when it sends the whole body before it reads the answer.
+///
+/// The cap check refuses on the declared `Content-Length` before the body is
+/// read. If the server answers and closes with the body still unread, the
+/// kernel resets the connection: the client's write fails, or the reset
+/// discards the 413 before the client reads it. A browser and the acceptance
+/// client both send the body first, so the refusal must read (and discard)
+/// the body before it answers. Driven over a real socket, because the
+/// in-process `oneshot` path has no connection to reset.
+#[tokio::test]
+async fn an_upload_over_the_cap_sent_in_full_reads_the_413() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    let w = world().await;
+    let yuki = sign_in(&w.h.router, YUKI).await;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind");
+    let addr = listener.local_addr().expect("local addr");
+    let router = w.h.router.clone();
+    tokio::spawn(async move { axum::serve(listener, router).await });
+
+    let cap = foundry_app::DEFAULT_FILE_UPLOAD_MAX_MB as usize * 1024 * 1024;
+    let boundary = "attachment-over-cap-boundary";
+    let mut body = format!(
+        "--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; \
+         filename=\"huge-video.mov\"\r\nContent-Type: video/quicktime\r\n\r\n"
+    )
+    .into_bytes();
+    body.resize(body.len() + 2 * cap + cap / 2, b'x');
+    body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
+    let head = format!(
+        "POST /team/backend/project/api/issues/1/attachments HTTP/1.1\r\n\
+         Host: {addr}\r\n\
+         Cookie: foundry_csrf={CSRF}; {yuki}\r\n\
+         x-csrf-token: {CSRF}\r\n\
+         Content-Type: multipart/form-data; boundary={boundary}\r\n\
+         Content-Length: {}\r\n\
+         Connection: close\r\n\r\n",
+        body.len()
+    );
+
+    let mut sock = tokio::net::TcpStream::connect(addr).await.expect("connect");
+    sock.write_all(head.as_bytes()).await.expect("write head");
+    sock.write_all(&body)
+        .await
+        .expect("the server reads the whole over-cap body before it answers");
+    let mut answer = Vec::new();
+    tokio::time::timeout(Duration::from_secs(30), sock.read_to_end(&mut answer))
+        .await
+        .expect("the answer arrives in time")
+        .expect("the client reads the answer");
+    let answer = String::from_utf8_lossy(&answer);
+    assert!(
+        answer.starts_with("HTTP/1.1 413"),
+        "the client reads a 413, got: {}",
+        answer.lines().next().unwrap_or("")
+    );
+    assert!(
+        answer.contains("the configured limit of 10 megabytes"),
+        "the 413 body names the configured limit"
+    );
+}

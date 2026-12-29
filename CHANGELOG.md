@@ -16,6 +16,13 @@ minor-version breaking changes, flagged with a `BREAKING` heading.
 
 ### Fixed
 
+- **An attachment over the size limit always gets its refusal.** When a file
+  is larger than `FILE_UPLOAD_MAX_MB`, Foundry now reads the rest of the upload
+  (at most 64 MiB, for at most 10 seconds) and then answers with the 413 page.
+  Before, it answered before it read the upload. The connection could then
+  reset, and the browser showed a connection error, not the page that names
+  the limit.
+
 - **A removed Discord bot is named in Discord's words.** When Discord answers
   that the Foundry bot is no longer in the server, the lost-connection block,
   the project page, the connection-lost email and the route history read "the

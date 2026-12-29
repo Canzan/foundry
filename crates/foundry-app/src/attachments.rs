@@ -16,8 +16,14 @@
 //! Authorisation mirrors comments / issues — sign-in -> team-member ->
 //! issue lookup -> store call. The per-route `DefaultBodyLimit::max(N)`
 //! middleware enforces the size cap BEFORE the multipart extractor
-//! starts buffering, so a 25 MB upload to a 10 MB instance fails at
-//! the body-bytes boundary rather than spending the upload's bandwidth.
+//! starts buffering, so a 25 MB upload to a 10 MB instance is never
+//! buffered. An upload whose declared `Content-Length` is over the cap is
+//! refused before the multipart extractor runs, but its body is read and
+//! discarded first (bounded by [`OVER_CAP_DRAIN_MAX_BYTES`] and
+//! [`OVER_CAP_DRAIN_TIMEOUT`]): a server that answers and closes with the
+//! body unread makes the kernel reset the connection, and the reset can
+//! discard the 413 before the client, which sends the whole body first,
+//! reads it.
 //!
 //! Filename sanitization: we strip path separators (`/`, `\`) and
 //! control characters before persisting. We do NOT sniff content-type
@@ -31,7 +37,8 @@ use crate::session::SESSION_KEY_USER_ID;
 use crate::views::{AttachmentRow, ErrorFragment, PayloadTooLarge};
 use crate::AppState;
 use askama::Template;
-use axum::extract::{DefaultBodyLimit, Multipart, Path, State};
+use axum::body::Body;
+use axum::extract::{DefaultBodyLimit, FromRequest, Multipart, Path, Request, State};
 use axum::http::header::{
     HeaderMap, HeaderValue, CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_TYPE, LOCATION,
 };
@@ -40,8 +47,17 @@ use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::Router;
 use foundry_store::{AttachmentInsertError, IssueLookupRow};
+use futures::StreamExt as _;
 use sha2::{Digest, Sha256};
+use std::time::Duration;
 use tower_sessions::Session;
+
+/// The most bytes of an over-cap upload the server reads and discards before
+/// it sends the 413. Past this, it answers anyway and the connection closes.
+pub const OVER_CAP_DRAIN_MAX_BYTES: u64 = 64 * 1024 * 1024;
+
+/// The longest the server reads an over-cap upload before it sends the 413.
+pub const OVER_CAP_DRAIN_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Construct the US-11 routes with their per-route body-size limit.
 /// The size cap is computed from `state.file_upload_max_mb` at router
@@ -66,17 +82,17 @@ pub async fn submit_upload(
     Path((team_slug, project_slug, issue_number)): Path<(String, String, i32)>,
     session: Session,
     headers: HeaderMap,
-    multipart: Multipart,
+    request: Request,
 ) -> Response {
     let Some(user) = signed_in_user(&session).await else {
         return unauthorized_response();
     };
 
     // Upfront Content-Length cap. axum's `DefaultBodyLimit` only fires
-    // when the limited body is actually CONSUMED — by then the client
-    // has already streamed most of the (rejected) bytes and observes
-    // a `Connection reset by peer` instead of the 413 we send. Short-
-    // circuit here so the client receives a clean 413 response.
+    // when the limited body is actually CONSUMED, and stops reading at the
+    // cap with the rest unread. Refuse here on the declared length, but read
+    // and discard the body first: answering with it unread makes the kernel
+    // reset the connection, which can lose the 413 before the client reads it.
     let cap_bytes = state.file_upload_max_mb.saturating_mul(1024 * 1024);
     if let Some(declared) = headers
         .get(CONTENT_LENGTH)
@@ -84,6 +100,7 @@ pub async fn submit_upload(
         .and_then(|s| s.parse::<u64>().ok())
     {
         if declared > cap_bytes {
+            discard_body(request.into_body()).await;
             return payload_too_large(state.file_upload_max_mb);
         }
     }
@@ -107,6 +124,10 @@ pub async fn submit_upload(
     // Pull the first file part. Returns 413 if the body exceeds the
     // per-route DefaultBodyLimit cap (axum surfaces this as a
     // PayloadTooLarge error from `next_field`).
+    let multipart = match Multipart::from_request(request, &state).await {
+        Ok(multipart) => multipart,
+        Err(rejection) => return rejection.into_response(),
+    };
     let (filename, content_type, bytes) = match extract_file_part(multipart).await {
         Ok(parts) => parts,
         Err(UploadError::TooLarge) => return payload_too_large(state.file_upload_max_mb),
@@ -301,6 +322,23 @@ async fn extract_file_part(
             }
         }
     }
+}
+
+/// Read and drop a refused upload's body, so the 413 that follows reaches the
+/// client. Bounded by [`OVER_CAP_DRAIN_MAX_BYTES`] and
+/// [`OVER_CAP_DRAIN_TIMEOUT`]; a read error ends it early. Nothing is kept.
+async fn discard_body(body: Body) {
+    let mut chunks = body.into_data_stream();
+    let mut read: u64 = 0;
+    let _ = tokio::time::timeout(OVER_CAP_DRAIN_TIMEOUT, async {
+        while let Some(Ok(chunk)) = chunks.next().await {
+            read = read.saturating_add(chunk.len() as u64);
+            if read >= OVER_CAP_DRAIN_MAX_BYTES {
+                break;
+            }
+        }
+    })
+    .await;
 }
 
 fn sanitize_filename(input: &str) -> String {
